@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { W, H, DURATION, SANTA_W, SANTA_Y, GIFT, createState, step } from "../lib/catcher";
-import { sfx, isMuted, setMuted } from "../lib/sound";
+import { sfx, useAudio } from "../lib/sound";
 import ScoreBox from "./ScoreBox";
 
 function drawScene(ctx, s) {
@@ -51,9 +51,9 @@ export default function CatcherGame({ onExit }) {
   const [phase, setPhase] = useState("ready"); // ready | playing | over
   const [hud, setHud] = useState({ score: 0, left: DURATION });
   const [sum, setSum] = useState(null);
-  const [muted, setMut] = useState(true);
+  const audio = useAudio();
+  const muted = !audio.on;
   const [pops, setPops] = useState([]);
-  useEffect(() => setMut(isMuted()), []);
 
   const render = useCallback(() => {
     const cv = canvasRef.current;
@@ -147,7 +147,7 @@ export default function CatcherGame({ onExit }) {
       <div className="hudbar">
         <div className="hud"><span>Skor</span><b data-testid="score">{hud.score}</b></div>
         <div className="hud"><span>Masa</span><b data-testid="time">{hud.left}s</b></div>
-        <button type="button" className="btn small ghost" aria-pressed={!muted} onClick={() => { setMuted(!muted); setMut(!muted); if (muted) sfx("catch"); }}>
+        <button type="button" className="btn small ghost" aria-pressed={!muted} onClick={audio.toggle}>
           {muted ? "🔇 Bunyi: Mati" : "🔊 Bunyi: Hidup"}
         </button>
       </div>

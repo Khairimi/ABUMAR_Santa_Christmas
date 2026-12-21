@@ -2,6 +2,7 @@ import "./globals.css";
 import Snow from "../components/Snow";
 import Nav from "../components/Nav";
 import Credit from "../components/Credit";
+import AudioControl from "../components/AudioControl";
 
 export const metadata = {
   title: "ABUMAR Secret Santa 2026",
@@ -22,6 +23,7 @@ export default function RootLayout({ children }) {
         <a className="skip" href="#kandungan">Langkau ke kandungan</a>
         <Snow />
         <Nav />
+        <AudioControl />
         <div id="kandungan" className="shell">
           {children}
           <Credit />

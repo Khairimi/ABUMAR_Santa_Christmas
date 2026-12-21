@@ -14,6 +14,15 @@ Designed & Developed by Emi · Computer Science · Mobile Computing
 | Leaderboard (skor keluarga) | `/papan-markah` | Tidak |
 | Pentadbir (konsol selamat) | `/admin` | Kata laluan pentadbir |
 
+## Muzik dan bunyi
+
+- Muzik latar Krismas ialah susunan instrumental asli melodi Jingle Bells (domain awam), dijana terus oleh pelayar (Web Audio): kotak muzik, bass, kord dan loceng kereta salji. Tiada fail audio, tiada rakaman pihak ketiga.
+- Pelayar telefon hanya membenarkan bunyi selepas sentuhan pertama, jadi muzik bermula apabila pengguna menyentuh skrin buat kali pertama (atau menekan butang bunyi).
+- Butang terapung **Bunyi / Senyap** di penjuru kanan atas sentiasa kelihatan. Satu sentuhan mematikan SEMUA bunyi (muzik dan kesan permainan). Pilihan diingati pada peranti itu sahaja.
+- Muzik berterusan apabila berpindah halaman, berhenti apabila tab disembunyikan dan disambung semula apabila kembali. Volum muzik sengaja rendah.
+- Kesan permainan berasingan: kutip hadiah, hadiah emas, padan kad, menang.
+- Di iPhone, suis senyap (ringer) boleh menyenyapkan bunyi pelayar. Jika tiada bunyi, semak suis di sisi telefon dan volum media.
+
 ## Keselamatan (ringkas)
 
 - Semua semakan berlaku di **pelayan**. Pelayar tidak pernah menerima senarai penerima.
@@ -71,8 +80,11 @@ Ujian (pelayan dev di port 3100, dengan pemboleh ubah di atas):
 
 ```bash
 node scripts/test-units.mjs                 # enjin permainan, kiraan detik, integriti, undian
+node scripts/test-env.mjs                   # pemilihan pasangan URL/token pangkalan data
+node scripts/test-audio.mjs                 # susunan muzik
 BASE=http://localhost:3100 node scripts/test.mjs      # API (~2.5 minit, termasuk luput token)
 BASE=http://localhost:3100 python3 scripts/test-ui.py # UI Playwright (perlu Chrome + playwright)
+BASE=http://localhost:3100 python3 scripts/test-audio-ui.py # ujian muzik/bunyi (volum, senyap, navigasi)
 ```
 
 `test-ui.py` mengundi dan menjana kod pada pelayan sasaran, jadi jalankannya pada pelayan dev yang baru dimulakan.

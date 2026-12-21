@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MODES, newGame, flip, resolveMismatch, seconds, score as calcScore } from "../lib/memory";
 import { Icon, ICON_LABEL } from "./GameIcons";
-import { sfx, isMuted, setMuted } from "../lib/sound";
+import { sfx, useAudio } from "../lib/sound";
 import { fireConfetti } from "../lib/confetti";
 import ScoreBox from "./ScoreBox";
 
@@ -10,9 +10,9 @@ export default function MemoryGame({ onExit }) {
   const [mode, setMode] = useState(null); // null = choose difficulty
   const [g, setG] = useState(null);
   const [now, setNow] = useState(0);
-  const [muted, setMut] = useState(true);
+  const audio = useAudio();
+  const muted = !audio.on;
   const timer = useRef(null);
-  useEffect(() => setMut(isMuted()), []);
 
   const begin = useCallback((m) => {
     clearTimeout(timer.current);
@@ -67,7 +67,7 @@ export default function MemoryGame({ onExit }) {
       <div className="hudbar">
         <div className="hud"><span>Langkah</span><b data-testid="moves">{g.moves}</b></div>
         <div className="hud"><span>Masa</span><b data-testid="mtime">{secs}s</b></div>
-        <button type="button" className="btn small ghost" aria-pressed={!muted} onClick={() => { setMuted(!muted); setMut(!muted); }}>
+        <button type="button" className="btn small ghost" aria-pressed={!muted} onClick={audio.toggle}>
           {muted ? "🔇 Bunyi: Mati" : "🔊 Bunyi: Hidup"}
         </button>
       </div>
