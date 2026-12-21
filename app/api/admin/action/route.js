@@ -1,10 +1,12 @@
 import { db, K, GK } from "../../../../lib/store";
-import { getNames, cleanName } from "../../../../lib/data";
-import { IDS } from "../../../../lib/participants";
+import { getNames, cleanName, getActiveIds, getAssignment } from "../../../../lib/data";
+import { IDS, plannedBudget } from "../../../../lib/participants";
+import { planRemoval, stateFingerprint } from "../../../../lib/repair";
+import { randomInt } from "node:crypto";
 import { randomDerangement, validateAssignment } from "../../../../lib/draw";
 import { klToIso } from "../../../../lib/countdown";
 import { GAMES } from "../../../../lib/scores";
-import { json, fail, readBody, sameOriginJson, isAdmin, randomPin, pinFp, makePinRecord } from "../../../../lib/security";
+import { json, fail, readBody, sameOriginJson, isAdmin, randomPin, pinFp, makePinRecord, newToken } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -56,13 +58,14 @@ export async function POST(req) {
   try {
     const body = await readBody(req);
     const d = db();
-    const validId = typeof body.id === "string" && IDS.includes(body.id);
+    const ACTIVE = await getActiveIds(); // people still taking part (withdrawn people are excluded everywhere)
+    const validId = typeof body.id === "string" && ACTIVE.includes(body.id);
 
     // ---- one-time secure draw ----
     if (body.action === "draw") {
       if (body.confirm !== "UNDI") return json({ error: "Pengesahan tidak betul." }, 400);
-      const map = randomDerangement(IDS);
-      const bad = validateAssignment(IDS, map);
+      const map = randomDerangement(ACTIVE);
+      const bad = validateAssignment(ACTIVE, map);
       if (bad) return json({ error: "Undian gagal disahkan: " + bad }, 500);
       const saved = await d.set(K.assign, map, { nx: true }); // NX: only the very first draw is ever saved
       if (saved === null) return json({ error: "Undian sudah dibuat dan dikunci. Tidak boleh diundi semula.", alreadyDrawn: true }, 409);
@@ -76,11 +79,119 @@ export async function POST(req) {
       const r = await withPinLock(d, async () => {
         await syncIndex(d);
         const pins = {};
-        for (const id of body.all === true ? IDS : [body.id]) pins[id] = await issuePin(d, id);
+        for (const id of body.all === true ? ACTIVE : [body.id]) pins[id] = await issuePin(d, id);
         return pins;
       });
       if (r.busy) return json({ error: "Sedang memproses kod rahsia lain. Cuba lagi sebentar.", busy: true }, 409);
       return json({ ok: true, pins: r.value });
+    }
+
+    // ---- participant withdrawal + assignment repair (two steps: preview, then explicit confirmation) ----
+    if (body.action === "repair-preview") {
+      const remove = Array.isArray(body.remove) ? body.remove.filter((x) => typeof x === "string") : [];
+      const [assign, drawnAt, epoch, names] = await Promise.all([getAssignment(), d.get(K.drawnAt), d.get(K.epoch), getNames()]);
+      const viewedRecs = await Promise.all(ACTIVE.map((id) => d.get(K.viewed(id))));
+      const viewed = new Set(ACTIVE.filter((_, i) => viewedRecs[i]));
+      const plan = planRemoval({ ids: ACTIVE, removeIds: remove, assign, viewed, rng: () => randomInt(0, 1000000) / 1000000 });
+      if (plan.error) return json({ error: plan.error }, 400);
+      const removedSet = new Set(remove);
+      const fp = stateFingerprint({ assign, removed: IDS.filter((x) => !ACTIVE.includes(x)), epoch, drawnAt });
+      const planId = newToken();
+      // The new assignment stays on the server; only the plan id goes back to the browser.
+      await d.set(K.repairPlan(planId), { fp, remove, newAssign: plan.newAssign, changes: plan.changes.map((c) => ({ giver: c.giver, forced: c.forced })), viewedAtPreview: [...viewed], at: Date.now() }, { ex: 600 });
+      const resetCount = plan.changes.filter((c) => c.wasRevealed).length;
+      const revealedLeaving = remove.filter((id) => viewed.has(id)).length;
+      return json({
+        ok: true,
+        planId,
+        expiresInSec: 600,
+        noDraw: plan.noDraw,
+        removed: remove.map((id) => ({ id, name: names[id], hadRevealed: viewed.has(id) })),
+        activeBefore: ACTIVE.length,
+        activeAfter: plan.active.length,
+        plannedBudgetAfter: plannedBudget(plan.active.length),
+        forced: plan.forced,
+        extra: plan.extra,
+        changed: plan.changes.map((c) => ({ id: c.giver, name: names[c.giver], forced: c.forced, wasRevealed: c.wasRevealed, from: names[c.from], to: names[c.to] })),
+        revealedBefore: viewed.size,
+        revealedKept: [...viewed].filter((id) => !removedSet.has(id) && !plan.changes.some((c) => c.giver === id)).length,
+        revealedReset: resetCount,
+        revealedAfter: viewed.size - revealedLeaving - resetCount,
+        unchangedCount: plan.active.length - plan.changes.length,
+      });
+    }
+
+    if (body.action === "repair-apply") {
+      if (body.confirm !== "KELUARKAN") return json({ error: "Pengesahan tidak betul. Taip KELUARKAN untuk meneruskan." }, 400);
+      if (typeof body.planId !== "string" || body.planId.length < 20 || body.planId.length > 100) return json({ error: "Pratonton tidak sah." }, 400);
+      const plan = await d.get(K.repairPlan(body.planId));
+      if (!plan) return json({ error: "Pratonton telah tamat tempoh atau sudah digunakan. Sila pratonton semula.", stale: true }, 410);
+
+      // 1) Pause reveals, 2) block PIN operations, 3) let any reveal already in flight finish, 4) re-check, 5) write everything at once.
+      if ((await d.set(K.maint, Date.now(), { nx: true, ex: 90 })) === null) return json({ error: "Pembetulan lain sedang berjalan. Cuba lagi sebentar.", busy: true }, 409);
+      let pinLocked = false;
+      try {
+        if ((await d.set(K.pinlock, Date.now(), { nx: true, ex: 30 })) === null) return json({ error: "Operasi kod rahsia sedang berjalan. Cuba lagi sebentar.", busy: true }, 409);
+        pinLocked = true;
+        await new Promise((r) => setTimeout(r, 1500));
+
+        const [assign, drawnAt, epoch, active] = await Promise.all([getAssignment(), d.get(K.drawnAt), d.get(K.epoch), getActiveIds()]);
+        const fpNow = stateFingerprint({ assign, removed: IDS.filter((x) => !active.includes(x)), epoch, drawnAt });
+        if (fpNow !== plan.fp || !plan.remove.every((id) => active.includes(id))) {
+          await d.del(K.repairPlan(body.planId));
+          return json({ error: "Data telah berubah sejak pratonton. Tiada apa-apa diubah. Sila pratonton semula.", stale: true }, 409);
+        }
+        // Someone who was NOT revealed at preview time but revealed since must not have their (unforced) assignment changed.
+        const nowViewedRecs = await Promise.all(active.map((id) => d.get(K.viewed(id))));
+        const nowViewed = new Set(active.filter((_, i) => nowViewedRecs[i]));
+        const was = new Set(plan.viewedAtPreview);
+        if (plan.changes.some((c) => !c.forced && nowViewed.has(c.giver) && !was.has(c.giver))) {
+          await d.del(K.repairPlan(body.planId));
+          return json({ error: "Seorang peserta baru sahaja membuka hadiah dan terkesan oleh pelan ini. Tiada apa-apa diubah. Sila pratonton semula.", stale: true }, 409);
+        }
+
+        const pinRecs = await Promise.all(plan.remove.map((id) => d.get(K.pin(id))));
+        const now = Date.now();
+        const changedIds = plan.changes.map((c) => c.giver);
+        const changedInfo = plan.changes.map((c) => ({ id: c.giver, wasRevealed: nowViewed.has(c.giver) }));
+        const log = [...((await d.get(K.repairLog)) || []), { at: now, removed: plan.remove, changed: changedInfo, activeCount: active.length - plan.remove.length }].slice(-10);
+
+        const t = d.multi(); // one atomic transaction: all of it happens, or none of it
+        if (assign && plan.newAssign) {
+          t.set(K.assignPrev, { at: now, removed: plan.remove, assign }); // backup of the old map
+          t.set(K.assign, plan.newAssign);
+        }
+        plan.remove.forEach((id, i) => {
+          t.hset(K.removed, { [id]: { at: now } });
+          t.del(K.pin(id)); // revokes their access
+          t.del(K.viewed(id));
+          t.del(K.tries(id));
+          t.del(K.lock(id));
+          if (pinRecs[i] && pinRecs[i].fp) t.hdel(K.pinfp, pinRecs[i].fp);
+        });
+        changedIds.forEach((g) => t.del(K.viewed(g))); // viewing status resets ONLY where the recipient changed
+        t.incr(K.epoch); // voids every outstanding reveal token
+        t.set(K.repairLog, log);
+        await t.exec();
+
+        // Verify what was actually saved.
+        const [after, activeAfter] = await Promise.all([getAssignment(), getActiveIds()]);
+        const bad = after ? validateAssignment(activeAfter, after) : null;
+        await d.del(K.repairPlan(body.planId));
+        if (bad || activeAfter.length !== active.length - plan.remove.length) return json({ error: "Perubahan disimpan tetapi pengesahan akhir gagal (" + (bad || "bilangan") + "). Semak tab Integriti segera. Salinan lama ada dalam sandaran.", verifyFailed: true }, 500);
+
+        const names = await getNames();
+        return json({
+          ok: true,
+          activeCount: activeAfter.length,
+          plannedBudget: plannedBudget(activeAfter.length),
+          removed: plan.remove.map((id) => ({ id, name: names[id] })),
+          changed: changedInfo.map((c) => ({ id: c.id, name: names[c.id], wasRevealed: c.wasRevealed })),
+        });
+      } finally {
+        if (pinLocked) await d.del(K.pinlock);
+        await d.del(K.maint);
+      }
     }
 
     if (body.action === "unlock") {

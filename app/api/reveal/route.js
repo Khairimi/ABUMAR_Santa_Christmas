@@ -1,5 +1,5 @@
 import { db, K } from "../../../lib/store";
-import { getNames, getAssignment } from "../../../lib/data";
+import { getNames, getAssignment, getActiveIds, isMaintenance, MAINTENANCE_RESPONSE } from "../../../lib/data";
 import { IDS, MAX_ATTEMPTS, LOCK_SECONDS, TOKEN_TTL_SECONDS } from "../../../lib/participants";
 import { json, fail, readBody, sameOriginJson, isPin, checkPin, hit, remaining, clientIp, newToken, tokenHash } from "../../../lib/security";
 
@@ -19,6 +19,11 @@ export async function POST(req) {
 
     const d = db();
     const ip = clientIp(req);
+
+    // Someone who has withdrawn can no longer sign in (their PIN is deleted too).
+    if (!(await getActiveIds()).includes(id)) return json({ error: "Peserta ini tidak lagi menyertai pertukaran hadiah.", withdrawn: true }, 403);
+    // While an administrator is applying a repair, reveals pause for a few seconds.
+    if (await isMaintenance()) return json(MAINTENANCE_RESPONSE, 503);
 
     // Account lockout: starts at the 5th wrong PIN and lasts LOCK_SECONDS. Even the correct PIN is refused.
     const lockLeft = await remaining(K.lock(id));
@@ -53,7 +58,8 @@ export async function POST(req) {
     if (!assign || !assign[id]) return json({ error: "Undian belum dibuat. Sila tunggu pengumuman pentadbir.", notDrawn: true }, 409);
 
     const token = newToken();
-    await d.set(K.tok(tokenHash(token)), { id, at: Date.now() }, { ex: TOKEN_TTL_SECONDS });
+    const epoch = (await d.get(K.epoch)) || 0; // a repair bumps this, which cancels every older token
+    await d.set(K.tok(tokenHash(token)), { id, at: Date.now(), epoch }, { ex: TOKEN_TTL_SECONDS });
     const names = await getNames();
     return json({ giver: names[id], token, expiresInSec: TOKEN_TTL_SECONDS });
   } catch (e) {

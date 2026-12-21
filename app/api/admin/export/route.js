@@ -1,6 +1,5 @@
 import { db, K } from "../../../../lib/store";
-import { getNames } from "../../../../lib/data";
-import { IDS } from "../../../../lib/participants";
+import { getNames, getActiveIds } from "../../../../lib/data";
 import { isAdmin, remaining, json, fail } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +18,7 @@ export async function GET(req) {
     const d = db();
     const names = await getNames();
     const lines = [["Nama", "Kod dijana", "Sudah dibuka", "Masa dibuka (Waktu Malaysia)", "Terkunci"].join(",")];
-    for (const id of IDS) {
+    for (const id of await getActiveIds()) {
       const [pin, viewed, lock] = await Promise.all([d.get(K.pin(id)), d.get(K.viewed(id)), remaining(K.lock(id))]);
       const when = viewed ? new Date(viewed.at + 8 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 16) : "";
       lines.push([names[id], pin ? "Ya" : "Tidak", viewed ? "Ya" : "Tidak", when, lock > 0 ? "Ya" : "Tidak"].map(cell).join(","));

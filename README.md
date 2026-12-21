@@ -42,6 +42,21 @@ Designed & Developed by Emi · Computer Science · Mobile Computing
 - **Papan markah permainan tidak kalis tipu.** Pelayan menyemak had skor dan masa yang munasabah serta menghadkan penghantaran, tetapi pemain yang bertekad masih boleh menipu. Ia untuk keseronokan keluarga.
 - Kod 4 digit mempunyai 10,000 kemungkinan. Had 5 percubaan + kunci 15 minit menjadikan meneka tidak praktikal, tetapi jangan kongsi kod.
 
+## Peserta menarik diri (pembetulan penugasan)
+
+Jika ada peserta yang tidak jadi menyertai SELEPAS undian dibuat, gunakan **Admin → Ringkasan → Peserta Menarik Diri**. Undian TIDAK diulang dan kod rahsia peserta lain TIDAK dijana semula.
+
+1. Tandakan peserta yang keluar, tekan **Pratonton Perubahan**. Tiada apa-apa diubah lagi. Pratonton menunjukkan siapa terkesan (nama penerima disembunyikan secara lalai).
+2. Semak. Taip **KELUARKAN** dan tekan **Sahkan dan Ubah Data Produksi**.
+3. Hantar mesej daripada kad **Pemberitahuan Perubahan** (satu mesej peribadi bagi setiap orang terkesan, tanpa nama penerima dan tanpa kod rahsia).
+
+Cara ia berfungsi:
+- Perubahan diminimumkan (algoritma Hungarian). Peserta yang sudah membuka hadiah diutamakan kekal; hanya yang penerimanya keluar (atau yang terpaksa dilaras supaya tiada orang mendapat diri sendiri) berubah.
+- Pendedahan dihentikan beberapa saat semasa pengemaskinian, semua token pendedahan lama dibatalkan, dan semua perubahan ditulis dalam satu transaksi atomik. Salinan penugasan lama disimpan di `ss26:assign:prev`.
+- Kod rahsia orang yang keluar dibatalkan; kod peserta lain tidak disentuh. Status buka ditetapkan semula hanya bagi peserta yang penerimanya berubah.
+- Tiada apa-apa dijalankan secara automatik semasa deploy.
+- JANGAN tekan **Jana Semua Kod Rahsia** selepas undian produksi: ia menjana semula semua kod.
+
 ## Pemboleh ubah persekitaran
 
 Nama sahaja (jangan letak nilai sebenar dalam fail atau GitHub):
@@ -81,9 +96,12 @@ Ujian (pelayan dev di port 3100, dengan pemboleh ubah di atas):
 ```bash
 node scripts/test-units.mjs                 # enjin permainan, kiraan detik, integriti, undian
 node scripts/test-env.mjs                   # pemilihan pasangan URL/token pangkalan data
+node scripts/test-repair.mjs               # perancang pembetulan (unit)
 node scripts/test-audio.mjs                 # susunan muzik
 BASE=http://localhost:3100 node scripts/test.mjs      # API (~2.5 minit, termasuk luput token)
 BASE=http://localhost:3100 python3 scripts/test-ui.py # UI Playwright (perlu Chrome + playwright)
+BASE=http://localhost:3700 node scripts/test-repair-api.mjs   # pembetulan: API (pelayan baharu)
+BASE=http://localhost:3400 python3 scripts/test-repair-ui.py  # pembetulan: UI admin (pelayan baharu)
 BASE=http://localhost:3100 python3 scripts/test-audio-ui.py # ujian muzik/bunyi (volum, senyap, navigasi)
 ```
 

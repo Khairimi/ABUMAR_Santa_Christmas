@@ -1,0 +1,12 @@
+const BASE=process.env.BASE, PW=process.env.ADMIN_PASSWORD; let P=0,F=0; const ok=(c,m)=>{c?P++:F++;console.log(c?"  PASS":"  FAIL",m)};
+const call=async(p,{method="GET",body,cookie}={})=>{const h={"x-forwarded-for":"10.9.9.9"};if(body!==undefined)h["content-type"]="application/json";if(cookie)h.cookie=cookie;const r=await fetch(BASE+p,{method,headers:h,body:body!==undefined?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch{};return{status:r.status,j,sc:r.headers.get("set-cookie")}};
+const ck=(await call("/api/admin/login",{method:"POST",body:{password:PW}})).sc.split(";")[0]; const adm=(b)=>call("/api/admin/action",{method:"POST",body:b,cookie:ck});
+const pv=await adm({action:"repair-preview",remove:["p13","p18"]}); ok(pv.status===200&&pv.j.noDraw&&pv.j.activeAfter===21&&pv.j.changed.length===0,"before any draw: preview = removal only, no assignment changes");
+ok((await adm({action:"repair-apply",planId:pv.j.planId,confirm:"KELUARKAN"})).status===200,"applied");
+ok((await call("/api/participants")).j.participants.length===21,"21 participants listed");
+ok((await adm({action:"draw",confirm:"UNDI"})).status===200,"the draw can then be made among the 21");
+const st=(await call("/api/admin/state",{cookie:ck})).j; const r=st.rows.map(x=>x.recipient); ok(st.total===21&&st.assignedCount===21&&new Set(r).size===21&&st.rows.every(x=>x.name!==x.recipient)&&st.plannedBudget===210,"21 assigned, unique, no self, RM210");
+ok(!r.includes("Papa")&&!r.includes("Ira"),"Papa and Ira are not in the new draw");
+const i=(await call("/api/admin/integrity",{cookie:ck})).j; ok(i.checks.every(c=>c.status==="PASS"),"integrity PASS");
+const pins=(await adm({action:"pin",all:true})).j.pins; ok(Object.keys(pins).length===21&&!pins.p13&&!pins.p18,"PIN generation covers only the 21 active participants");
+console.log(`\n${P} passed, ${F} failed`); process.exit(F?1:0);

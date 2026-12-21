@@ -190,7 +190,7 @@ export default function Home() {
       <Hero />
       <main className="wrap">
         <div className="facts">
-          <div className="fact"><small>Jumlah Peserta</small><strong>23 Orang</strong></div>
+          <div className="fact"><small>Jumlah Peserta</small><strong>{people.length ? `${people.length} Orang` : "…"}</strong></div>
           <div className="fact"><small>Bajet Hadiah</small><strong>RM10</strong></div>
         </div>
 

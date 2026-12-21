@@ -380,3 +380,19 @@ table.t { width: 100%; border-collapse: collapse; background: var(--white); bord
 /* a reserved strip at the top so the floating button never covers a heading or control */
 body { padding-top: calc(62px + env(safe-area-inset-top)); }
 .skip:focus { top: 70px; }
+
+/* participant withdrawal / repair */
+.pickgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pick { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 2px solid var(--gold); border-radius: 12px; background: var(--white); font-weight: 700; cursor: pointer; }
+.pick input { width: 24px; height: 24px; flex: none; accent-color: var(--red); }
+.pick.on { background: #FBE9E9; border-color: var(--red); color: var(--red); }
+.repairbox { margin-top: 14px; padding: 14px; border: 3px solid var(--red); border-radius: 14px; background: #FFF9F9; }
+.repairbox h3 { margin: 0 0 8px; color: var(--red); }
+.rstats { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 10px 0; }
+.rstats li { background: var(--white); border: 2px solid var(--gold); border-radius: 12px; padding: 8px; text-align: center; }
+.rstats b { display: block; font-size: 1.6rem; color: var(--green); }
+.rstats span { font-size: .85rem; }
+.affected { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.affected li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; background: var(--white); border: 2px solid var(--gold); border-radius: 12px; padding: 10px 12px; }
+.affected .why, .affected .ft { font-size: .9rem; flex-basis: 100%; }
+@media (min-width: 700px) { .pickgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

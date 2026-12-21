@@ -1,5 +1,5 @@
 import { db, K } from "../../../../lib/store";
-import { getNames, getAssignment } from "../../../../lib/data";
+import { getNames, getAssignment, getActiveIds, isMaintenance, MAINTENANCE_RESPONSE } from "../../../../lib/data";
 import { LOCK_SECONDS } from "../../../../lib/participants";
 import { json, fail, readBody, sameOriginJson, hit, clientIp, tokenHash } from "../../../../lib/security";
 
@@ -17,12 +17,21 @@ export async function POST(req) {
     if ((await hit(K.ipTries("open:" + ip), LOCK_SECONDS)) > 200) return json({ error: "Terlalu banyak percubaan." }, 429);
 
     const d = db();
+    // Pause during a repair WITHOUT using up the token, so the person can simply try again.
+    if (await isMaintenance()) return json(MAINTENANCE_RESPONSE, 503);
     const rec = await d.getdel(K.tok(tokenHash(token)));
     if (!rec || !rec.id) return json({ error: "Sesi tamat. Sila masukkan kod rahsia semula.", expired: true }, 401);
+
+    // A repair changes the epoch: any token issued before it is void and must be re-issued with the PIN.
+    const epoch = (await d.get(K.epoch)) || 0;
+    if ((rec.epoch || 0) !== epoch) return json({ error: "Maklumat telah dikemas kini. Sila masukkan kod rahsia semula.", expired: true }, 401);
+    if (!(await getActiveIds()).includes(rec.id)) return json({ error: "Peserta ini tidak lagi menyertai pertukaran hadiah.", withdrawn: true }, 403);
 
     const assign = await getAssignment();
     if (!assign || !assign[rec.id]) return json({ error: "Undian belum dibuat.", notDrawn: true }, 409);
 
+    // Last check just before anything is shown or recorded: if a repair has started, show nothing.
+    if (await isMaintenance()) return json(MAINTENANCE_RESPONSE, 503);
     await d.set(K.viewed(rec.id), { at: Date.now() }, { nx: true }); // keeps the FIRST time revealed
     const names = await getNames();
     return json({ giver: names[rec.id], recipient: names[assign[rec.id]] });

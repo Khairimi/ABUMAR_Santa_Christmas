@@ -1,6 +1,6 @@
 import { db, K } from "../../../../lib/store";
-import { getNames, getAssignment } from "../../../../lib/data";
-import { IDS, TOTAL, BUDGET_PLANNED_TOTAL } from "../../../../lib/participants";
+import { getNames, getAssignment, getActiveIds, getRemovedIds } from "../../../../lib/data";
+import { plannedBudget } from "../../../../lib/participants";
 import { json, fail, adminExp, remaining } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +10,8 @@ export async function GET(req) {
   if (!exp) return json({ error: "Sesi tamat atau belum log masuk.", sessionExpired: true }, 401);
   try {
     const d = db();
+    const [IDS, removedIds, repairLog] = await Promise.all([getActiveIds(), getRemovedIds(), d.get(K.repairLog)]);
+    const TOTAL = IDS.length;
     const [names, assign, pins, viewed, locks, drawnAt, event] = await Promise.all([
       getNames(),
       getAssignment(),
@@ -39,7 +41,12 @@ export async function GET(req) {
       pinCount: rows.filter((r) => r.hasPin).length,
       lockedCount: rows.filter((r) => r.lockedSec > 0).length,
       completionPct: Math.round((viewedCount / TOTAL) * 100),
-      plannedBudget: BUDGET_PLANNED_TOTAL,
+      plannedBudget: plannedBudget(TOTAL),
+      withdrawn: removedIds.map((id) => ({ id, name: names[id] })),
+      repair: (() => {
+        const e = Array.isArray(repairLog) && repairLog.length ? repairLog[repairLog.length - 1] : null; // ids only, never recipients
+        return e ? { at: e.at, activeCount: e.activeCount, removed: e.removed.map((id) => ({ id, name: names[id] })), changed: e.changed.map((c) => ({ id: c.id, name: names[c.id], wasRevealed: c.wasRevealed })) } : null;
+      })(),
       event: event && typeof event.at === "string" ? event.at : null,
       sessionExpiresAt: exp,
       serverNow: Date.now(),

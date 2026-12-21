@@ -41,6 +41,24 @@ Buka ${eventLink()}, pilih nama anda dan masukkan kod rahsia 4 digit yang dihant
 
 Bajet hadiah: RM10. Kod hilang? Beritahu pentadbir ya!`;
 
+const repairMsg = (name, removedNames, wasRevealed) => `🎄 ABUMAR Secret Santa 2026
+
+Hai ${name}! Maklumat penting:
+
+${removedNames.join(" dan ")} tidak lagi menyertai pertukaran hadiah tahun ini, jadi penerima hadiah anda telah dikemas kini.
+
+Kod rahsia anda TIDAK berubah. Buka ${eventLink()}, pilih nama anda, masukkan kod rahsia yang sama dan tekan hadiah untuk melihat penerima baharu anda.
+${wasRevealed ? "\nPenerima yang anda lihat sebelum ini tidak lagi sah. Sila abaikannya.\n" : ""}
+Bajet hadiah kekal RM10. Terima kasih atas kefahaman anda! 🎁`;
+
+const repairGroupMsg = (removedNames, n) => `🎄 ABUMAR Secret Santa 2026: Pengumuman
+
+${removedNames.join(" dan ")} tidak lagi menyertai pertukaran hadiah tahun ini. Peserta kini seramai ${n} orang (bajet RM10 seorang).
+
+Hanya beberapa peserta yang terkesan dan mereka akan dimaklumkan secara peribadi. Kod rahsia peserta lain TIDAK berubah dan penerima hadiah anda kekal sama melainkan anda dimaklumkan.
+
+Terima kasih! 🎁`;
+
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -98,11 +116,13 @@ export default function Admin() {
   const [evDate, setEvDate] = useState("");
   const [evTime, setEvTime] = useState("");
   const offset = useRef(0);
+  const [rm, setRm] = useState({ sel: [], plan: null, phrase: "", busy: false });
 
   // Ends the admin session on screen: wipes every piece of admin data held in memory.
   const expire = useCallback((msg) => {
     setData(null); setPins({}); setShownPins({}); setIntegrity(null); setBoards(null);
     setShowRecipients(false); setConfirm(null); setRename(null); setManual(null); setNote(null);
+    setRm({ sel: [], plan: null, phrase: "", busy: false });
     setLoginErr(msg || "Sesi tamat. Sila log masuk semula.");
     setPhase("login");
   }, []);
@@ -217,12 +237,40 @@ export default function Admin() {
 
   const genAll = () => setConfirm({
     title: "Jana semua kod rahsia?",
-    text: "Semua kod lama akan tidak sah dan 23 kod baharu dijana. Penerima hadiah TIDAK berubah. Kod hanya dipaparkan sekali di halaman ini.",
+    text: (data && data.pinCount > 0 ? "AMARAN: kod rahsia sudah dijana dan mungkin sudah dihantar. Jika diteruskan, SEMUA kod lama akan tidak sah dan semua orang perlu dihantar kod baharu. Jika hanya seorang perlu kod baharu, gunakan Jana Semula untuk orang itu di tab Peserta. " : "") + `Semua kod lama akan tidak sah dan ${data ? data.total : ""} kod baharu dijana. Penerima hadiah TIDAK berubah. Kod hanya dipaparkan sekali di halaman ini.`,
     run: async () => {
-      const r = await act({ action: "pin", all: true }, "23 kod rahsia baharu dijana. Salin mesej WhatsApp untuk setiap orang sebelum menutup halaman ini.");
+      const r = await act({ action: "pin", all: true }, `${data ? data.total : ""} kod rahsia baharu dijana. Salin mesej WhatsApp untuk setiap orang sebelum menutup halaman ini.`);
       if (r) setPins(r.pins);
     },
   });
+
+  const togglePick = (id) => setRm((s) => ({ ...s, plan: null, phrase: "", sel: s.sel.includes(id) ? s.sel.filter((x) => x !== id) : [...s.sel, id] }));
+
+  async function previewRemoval() {
+    setRm((s) => ({ ...s, busy: true }));
+    const r = await call("/api/admin/action", { action: "repair-preview", remove: rm.sel });
+    if (r.expired) return;
+    if (!r.ok) { setRm((s) => ({ ...s, busy: false, plan: null })); setNote({ kind: "err", text: r.error || "Pratonton gagal." }); return; }
+    setRm((s) => ({ ...s, busy: false, plan: r, phrase: "" }));
+  }
+
+  async function applyRemoval() {
+    const plan = rm.plan;
+    setRm((s) => ({ ...s, busy: true }));
+    const r = await call("/api/admin/action", { action: "repair-apply", planId: plan.planId, confirm: rm.phrase });
+    if (r.expired) return;
+    if (!r.ok) {
+      setRm((s) => ({ ...s, busy: false, plan: r.stale ? null : s.plan, phrase: "" }));
+      setNote({ kind: "err", text: r.error || "Perubahan gagal. Tiada apa-apa diubah." });
+      await refresh(true);
+      return;
+    }
+    setPins((p) => { const n = { ...p }; plan.removed.forEach((x) => delete n[x.id]); return n; });
+    setRm({ sel: [], plan: null, phrase: "", busy: false });
+    setNote({ kind: "ok", text: `Selesai. ${r.activeCount} peserta aktif, bajet dirancang RM${r.plannedBudget}. ${r.changed.length} penugasan berubah. Salin mesej pemberitahuan di bawah.` });
+    await refresh(true);
+    setIntegrity(null);
+  }
 
   const genOne = (row) => setConfirm({
     title: `${row.hasPin ? "Jana semula" : "Jana"} kod untuk ${row.name}?`,
@@ -326,7 +374,7 @@ export default function Admin() {
                 <b data-k="pct">{d.completionPct}%</b><span>Kemajuan Keseluruhan (sudah buka hadiah)</span>
                 <div className="bar" role="progressbar" aria-valuenow={d.completionPct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: d.completionPct + "%" }} /></div>
               </div>
-              <div className="stat wide"><b data-k="budget">RM{d.plannedBudget}</b><span>Bajet Dirancang (23 × RM10)</span><small>Anggaran rancangan sahaja, bukan perbelanjaan sebenar.</small></div>
+              <div className="stat wide"><b data-k="budget">RM{d.plannedBudget}</b><span>Bajet Dirancang ({d.total} × RM10)</span><small>Anggaran rancangan sahaja, bukan perbelanjaan sebenar.</small></div>
             </div>
 
             <section className="card">
@@ -358,6 +406,80 @@ export default function Admin() {
               </div>
             </section>
 
+            <section className="card" data-testid="repair-card">
+              <h2>Peserta Menarik Diri</h2>
+              {d.withdrawn.length > 0 && <p className="small" style={{ marginTop: 0 }}>Telah keluar: <b>{d.withdrawn.map((w) => w.name).join(", ")}</b></p>}
+              <p className="small" style={{ marginTop: 0 }}>Pilih peserta yang keluar. Undian TIDAK diulang dan kod rahsia peserta lain TIDAK berubah. Hanya penugasan yang perlu dibetulkan akan diubah. Anda akan melihat pratonton dahulu; tiada apa-apa diubah sehingga anda mengesahkan.</p>
+              <div className="pickgrid" role="group" aria-label="Pilih peserta yang keluar">
+                {d.rows.map((r) => (
+                  <label key={r.id} className={"pick" + (rm.sel.includes(r.id) ? " on" : "")}>
+                    <input type="checkbox" checked={rm.sel.includes(r.id)} onChange={() => togglePick(r.id)} data-pick={r.id} />
+                    <span>{r.name}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="toolbar" style={{ marginTop: 12 }}>
+                <button className="btn" disabled={rm.busy || !rm.sel.length} onClick={previewRemoval} data-testid="repair-preview-btn">{rm.busy && !rm.plan ? "Sila tunggu…" : `🔍 Pratonton Perubahan (${rm.sel.length})`}</button>
+              </div>
+
+              {rm.plan && (
+                <div className="repairbox" data-testid="repair-preview">
+                  <h3>Pratonton (BELUM diubah)</h3>
+                  <p>Keluar: <b>{rm.plan.removed.map((x) => x.name).join(", ")}</b>. Peserta aktif: <b>{rm.plan.activeBefore} → {rm.plan.activeAfter}</b>. Bajet dirancang: <b>RM{rm.plan.plannedBudgetAfter}</b>.</p>
+                  {rm.plan.noDraw ? (
+                    <p>Undian belum dibuat, jadi hanya senarai peserta dikemas kini.</p>
+                  ) : (
+                    <>
+                      <ul className="rstats">
+                        <li><b data-k="r-changed">{rm.plan.changed.length}</b><span>Penugasan berubah</span></li>
+                        <li><b data-k="r-unchanged">{rm.plan.unchangedCount}</b><span>Penugasan kekal</span></li>
+                        <li><b data-k="r-kept">{rm.plan.revealedKept}</b><span>Sudah buka &amp; kekal</span></li>
+                        <li><b data-k="r-reset">{rm.plan.revealedReset}</b><span>Status buka ditetapkan semula</span></li>
+                      </ul>
+                      <p className="small">{rm.plan.forced} wajib berubah kerana penerima mereka keluar{rm.plan.extra > 0 ? `, ${rm.plan.extra} pelarasan tambahan supaya tiada sesiapa mendapat diri sendiri (peserta belum buka diutamakan)` : ""}.</p>
+                      {rm.plan.changed.length > 0 && (
+                        <ul className="affected" data-testid="repair-affected">
+                          {rm.plan.changed.map((c) => (
+                            <li key={c.id}>
+                              <b>{c.name}</b>
+                              <span className="why">{c.forced ? "Penerima lama telah keluar" : "Pelarasan tambahan"}{c.wasRevealed ? " · sudah buka (akan ditetapkan semula)" : " · belum buka"}</span>
+                              {showRecipients ? <span className="ft">{c.from} → <b>{c.to}</b></span> : <span className="ft">🔒 Penerima disembunyikan</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                  <div className="msg info">Ini akan mengubah data PRODUKSI secara kekal. Kod rahsia {rm.plan.removed.map((x) => x.name).join(" dan ")} dibatalkan. Token pendedahan yang belum digunakan akan tamat. Pendedahan berhenti beberapa saat semasa pengemaskinian.</div>
+                  <label htmlFor="rmphrase">Taip <b>KELUARKAN</b> untuk mengesahkan</label>
+                  <input id="rmphrase" className="field" autoComplete="off" autoCapitalize="characters" value={rm.phrase} onChange={(e) => setRm((s) => ({ ...s, phrase: e.target.value }))} />
+                  <div className="toolbar" style={{ marginTop: 10 }}>
+                    <button className="btn" disabled={rm.busy || rm.phrase !== "KELUARKAN"} onClick={applyRemoval} data-testid="repair-apply-btn">{rm.busy ? "Sedang mengemas kini…" : "Sahkan dan Ubah Data Produksi"}</button>
+                    <button className="btn ghost" disabled={rm.busy} onClick={() => setRm((s) => ({ ...s, plan: null, phrase: "" }))}>Batal</button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {d.repair && (
+              <section className="card" data-testid="repair-notify">
+                <h2>Pemberitahuan Perubahan</h2>
+                <p className="small" style={{ marginTop: 0 }}>{d.repair.removed.map((x) => x.name).join(" dan ")} telah keluar ({fmt(d.repair.at)}). Hantar mesej ini secara peribadi. Mesej tidak mengandungi nama penerima dan kod rahsia kekal sama.</p>
+                <div className="toolbar"><button className="btn green" onClick={() => copy(repairGroupMsg(d.repair.removed.map((x) => x.name), d.repair.activeCount), "Pengumuman kumpulan disalin.")}>📣 Salin Pengumuman Kumpulan</button></div>
+                {d.repair.changed.length === 0 ? <p className="small">Tiada peserta lain terkesan.</p> : (
+                  <ul className="affected">
+                    {d.repair.changed.map((c) => (
+                      <li key={c.id}>
+                        <b>{c.name}</b>
+                        <span className="why">{c.wasRevealed ? "Sudah buka sebelum ini" : "Belum buka"}</span>
+                        <button className="btn small" onClick={() => copy(repairMsg(c.name, d.repair.removed.map((x) => x.name), c.wasRevealed), `Mesej untuk ${c.name} disalin.`)}>Salin Mesej</button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
             <section className="card">
               <h2>Kongsi &amp; Peringatan</h2>
               <div className="toolbar">
@@ -385,6 +507,7 @@ export default function Admin() {
               </select>
             </div>
             <p className="small" data-testid="count">Menunjukkan {rows.length} daripada {d.rows.length} peserta.</p>
+            {d.withdrawn.length > 0 && <p className="small">Telah keluar (akses dibatalkan): {d.withdrawn.map((w) => w.name).join(", ")}</p>}
             <table className="t">
               <thead>
                 <tr><th>Nama Peserta</th><th>Kod Rahsia</th><th>Penerima Hadiah</th><th>Status Semakan</th><th>Tindakan</th></tr>
