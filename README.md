@@ -41,7 +41,7 @@ Nama sahaja (jangan letak nilai sebenar dalam fail atau GitHub):
 |---|---|
 | `ADMIN_PASSWORD` | Kata laluan pentadbir, sekurang-kurangnya 8 aksara |
 | `SESSION_SECRET` | Rentetan rawak panjang, sekurang-kurangnya 32 aksara |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Ditambah automatik apabila Upstash Redis disambung (atau `KV_REST_API_URL` / `KV_REST_API_TOKEN`) |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Ditambah automatik apabila Upstash Redis disambung (atau `KV_REST_API_URL` / `KV_REST_API_TOKEN`, atau `SANTA_KV_REST_API_URL` / `SANTA_KV_REST_API_TOKEN`). URL dan token sentiasa dipadankan sebagai pasangan yang sama. |
 
 Semak penyediaan di `/api/health`: mesti papar `"ok": true` dan `"storage": "redis"`. Ia tidak memaparkan sebarang rahsia.
 

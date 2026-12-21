@@ -1,0 +1,15 @@
+import { redisConfig } from "../lib/store.js";
+let p=0,f=0; const ok=(c,m)=>{c?p++:f++;console.log(c?"  PASS":"  FAIL",m)};
+ok(redisConfig({})===null,"nothing set -> null");
+ok(redisConfig({SANTA_KV_REST_API_URL:"https://s",SANTA_KV_REST_API_TOKEN:"st"})?.url==="https://s","SANTA_ pair works");
+ok(redisConfig({SANTA_KV_REST_API_URL:"https://s",SANTA_KV_REST_API_TOKEN:"st"})?.token==="st","SANTA_ token matches its URL");
+ok(redisConfig({UPSTASH_REDIS_REST_URL:"https://u",UPSTASH_REDIS_REST_TOKEN:"ut"})?.url==="https://u","UPSTASH_ pair still works");
+ok(redisConfig({KV_REST_API_URL:"https://k",KV_REST_API_TOKEN:"kt"})?.token==="kt","KV_ pair still works");
+const mix=redisConfig({UPSTASH_REDIS_REST_URL:"https://u",KV_REST_API_TOKEN:"kt",SANTA_KV_REST_API_URL:"https://s",SANTA_KV_REST_API_TOKEN:"st"});
+ok(mix.url==="https://s"&&mix.token==="st","URL from one pair is never combined with another pair's token");
+ok(redisConfig({SANTA_KV_REST_API_URL:"https://s"})===null,"URL without its token -> not configured");
+ok(redisConfig({SANTA_KV_REST_API_TOKEN:"st"})===null,"token without its URL -> not configured");
+const both=redisConfig({UPSTASH_REDIS_REST_URL:"https://u",UPSTASH_REDIS_REST_TOKEN:"ut",SANTA_KV_REST_API_URL:"https://s",SANTA_KV_REST_API_TOKEN:"st"});
+ok(both.url==="https://u","existing names keep priority when both pairs exist");
+ok(redisConfig({SANTA_KV_REST_API_URL:"  ",SANTA_KV_REST_API_TOKEN:"st"})===null,"blank value ignored");
+console.log(`\n${p} passed, ${f} failed`); process.exit(f?1:0);
