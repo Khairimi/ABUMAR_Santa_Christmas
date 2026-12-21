@@ -1,0 +1,85 @@
+# 🎄 ABUMAR Secret Santa 2026 (Versi 2.0)
+
+Aplikasi Secret Santa keluarga: satu pautan, 23 peserta, bajet RM10, semuanya dalam Bahasa Melayu.
+Versi 2.0 menambah hadiah interaktif, kiraan detik Krismas, dua permainan mini, papan markah keluarga dan konsol pentadbir yang lebih lengkap.
+
+Designed & Developed by Emi · Computer Science · Mobile Computing
+
+## Bahagian aplikasi
+
+| Bahagian | Alamat | Perlu kod rahsia? |
+|---|---|---|
+| Utama (Secret Santa) | `/` | Ya, kod 4 digit |
+| Santa Playground (permainan mini) | `/bermain` | Tidak |
+| Leaderboard (skor keluarga) | `/papan-markah` | Tidak |
+| Pentadbir (konsol selamat) | `/admin` | Kata laluan pentadbir |
+
+## Keselamatan (ringkas)
+
+- Semua semakan berlaku di **pelayan**. Pelayar tidak pernah menerima senarai penerima.
+- Kod rahsia disimpan sebagai hash scrypt (garam setiap orang + rahsia pelayan). Kod asal hanya dipaparkan sekali kepada pentadbir, dalam memori halaman.
+- Selepas **5** kod salah, akaun dikunci 15 minit. Had kadar mengikut akaun dan mengikut alamat. Paparan pentadbir dan mesej pengguna menggunakan satu sumber kunci yang sama.
+- Pendedahan hadiah dua langkah: (1) kod disahkan dan token sekali guna 120 saat dikeluarkan, tanpa nama penerima; (2) nama penerima hanya diambil apabila hadiah ditekan. Status "sudah buka" hanya ditanda pada ketika itu.
+- Tiada keputusan rahsia dalam `localStorage`/`sessionStorage`. Keputusan disembunyikan selepas 2 minit, apabila tab disembunyikan atau apabila halaman ditinggalkan.
+- Undian menggunakan penjana rawak selamat (CSPRNG), disahkan sebelum disimpan, dan hanya yang pertama disimpan. Tukar kod tidak mengubah penerima.
+- Kata laluan pentadbir dan rahsia sesi ada dalam pemboleh ubah persekitaran pelayan sahaja. Tiada apa-apa rahsia dalam kod atau GitHub.
+- Skor permainan disimpan dalam ruang nama berasingan (`ssgame:`) dan API skor tidak menyentuh data Secret Santa.
+- Pengindeksan enjin carian dimatikan (`robots.txt` + tag noindex).
+- Production **enggan** berjalan tanpa pangkalan data sebenar (tiada storan palsu/memori).
+
+### Perkara yang perlu diketahui
+
+- **Gambar keluarga dan senarai nama peserta boleh dilihat oleh sesiapa yang ada pautan awam.** Hanya keputusan penerima dilindungi oleh kod rahsia. Kongsi pautan dalam group keluarga sahaja.
+- **Papan markah permainan tidak kalis tipu.** Pelayan menyemak had skor dan masa yang munasabah serta menghadkan penghantaran, tetapi pemain yang bertekad masih boleh menipu. Ia untuk keseronokan keluarga.
+- Kod 4 digit mempunyai 10,000 kemungkinan. Had 5 percubaan + kunci 15 minit menjadikan meneka tidak praktikal, tetapi jangan kongsi kod.
+
+## Pemboleh ubah persekitaran
+
+Nama sahaja (jangan letak nilai sebenar dalam fail atau GitHub):
+
+| Nama | Keterangan |
+|---|---|
+| `ADMIN_PASSWORD` | Kata laluan pentadbir, sekurang-kurangnya 8 aksara |
+| `SESSION_SECRET` | Rentetan rawak panjang, sekurang-kurangnya 32 aksara |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Ditambah automatik apabila Upstash Redis disambung (atau `KV_REST_API_URL` / `KV_REST_API_TOKEN`) |
+
+Semak penyediaan di `/api/health`: mesti papar `"ok": true` dan `"storage": "redis"`. Ia tidak memaparkan sebarang rahsia.
+
+## Pasang di telefon (GitHub + Vercel + Upstash)
+
+1. **GitHub**: cipta repositori **Private** baharu bernama `abumar-secret-santa-2026`, kemudian muat naik semua fail projek ini (jangan muat naik `.env`, `node_modules`, `.next`).
+2. **Vercel**: Add New → Project → pilih repositori itu → Deploy. Percubaan pertama akan memaparkan ralat penyediaan; itu normal sebelum langkah 3 dan 4.
+3. **Pemboleh ubah**: Project → Settings → Environment Variables → tambah `ADMIN_PASSWORD` dan `SESSION_SECRET` (anda sendiri taip nilainya di Vercel; jangan hantar dalam sembang).
+4. **Pangkalan data**: Project → Storage → Create/Connect → **Upstash Redis** (pilih pelan percuma) → sambungkan ke projek (pemboleh ubah ditambah sendiri).
+5. **Redeploy**: Deployments → ⋯ → Redeploy.
+6. Buka `https://<projek>.vercel.app/api/health` dan pastikan `"ok": true`, `"storage": "redis"`.
+7. Buka `/admin` → Buat Undian → Jana Semua Kod Rahsia → Salin Mesej (hantar satu-satu melalui WhatsApp peribadi).
+8. Di tab Ringkasan tekan **Salin Pautan Acara** dan tampal dalam group WhatsApp. Tetapkan tarikh pertukaran hadiah supaya kiraan detik muncul.
+
+Penting: jangan buat undian atau jana kod sehingga `/api/health` menunjukkan `"storage": "redis"`.
+
+## Pembangunan tempatan
+
+```bash
+npm install
+export SESSION_SECRET="rentetan-rawak-sekurang-kurangnya-32-aksara"
+export ADMIN_PASSWORD="kata-laluan-ujian"
+npm run dev          # storan memori hanya untuk pembangunan
+```
+
+Ujian (pelayan dev di port 3100, dengan pemboleh ubah di atas):
+
+```bash
+node scripts/test-units.mjs                 # enjin permainan, kiraan detik, integriti, undian
+BASE=http://localhost:3100 node scripts/test.mjs      # API (~2.5 minit, termasuk luput token)
+BASE=http://localhost:3100 python3 scripts/test-ui.py # UI Playwright (perlu Chrome + playwright)
+```
+
+`test-ui.py` mengundi dan menjana kod pada pelayan sasaran, jadi jalankannya pada pelayan dev yang baru dimulakan.
+
+## Struktur
+
+- `app/` halaman dan API (`api/reveal`, `api/reveal/open`, `api/admin/*`, `api/scores`, `api/event`, `api/health`)
+- `lib/` logik: keselamatan, storan, undian, integriti, kiraan detik, enjin permainan, pengesahan skor
+- `components/` komponen UI dan permainan
+- `scripts/` ujian

@@ -1,0 +1,51 @@
+import { db, K } from "../../../../lib/store";
+import { getNames, getAssignment } from "../../../../lib/data";
+import { IDS, TOTAL, BUDGET_PLANNED_TOTAL } from "../../../../lib/participants";
+import { json, fail, adminExp, remaining } from "../../../../lib/security";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req) {
+  const exp = adminExp(req);
+  if (!exp) return json({ error: "Sesi tamat atau belum log masuk.", sessionExpired: true }, 401);
+  try {
+    const d = db();
+    const [names, assign, pins, viewed, locks, drawnAt, event] = await Promise.all([
+      getNames(),
+      getAssignment(),
+      Promise.all(IDS.map((id) => d.get(K.pin(id)))),
+      Promise.all(IDS.map((id) => d.get(K.viewed(id)))),
+      Promise.all(IDS.map((id) => remaining(K.lock(id)))), // real lockout: starts at the 5th wrong PIN
+      d.get(K.drawnAt),
+      d.get(K.event),
+    ]);
+    const rows = IDS.map((id, i) => ({
+      id,
+      name: names[id],
+      hasPin: !!pins[i],
+      recipient: assign && assign[id] ? names[assign[id]] : null,
+      viewedAt: viewed[i] ? viewed[i].at : null,
+      lockedSec: locks[i],
+    }));
+    const viewedCount = rows.filter((r) => r.viewedAt).length;
+    const assignedCount = assign ? IDS.filter((id) => assign[id]).length : 0;
+    return json({
+      total: TOTAL,
+      drawn: !!assign,
+      drawnAt: drawnAt || null,
+      assignedCount,
+      viewedCount,
+      notViewedCount: TOTAL - viewedCount,
+      pinCount: rows.filter((r) => r.hasPin).length,
+      lockedCount: rows.filter((r) => r.lockedSec > 0).length,
+      completionPct: Math.round((viewedCount / TOTAL) * 100),
+      plannedBudget: BUDGET_PLANNED_TOTAL,
+      event: event && typeof event.at === "string" ? event.at : null,
+      sessionExpiresAt: exp,
+      serverNow: Date.now(),
+      rows,
+    });
+  } catch (e) {
+    return fail(e);
+  }
+}
