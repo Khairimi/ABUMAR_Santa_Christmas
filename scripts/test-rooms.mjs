@@ -1,4 +1,4 @@
-// Santa Dice Race / room engine tests: lifecycle, authorization, atomic moves, timeouts, expiry, isolation.
+// Family Dice Race / room engine tests: lifecycle, authorization, atomic moves, timeouts, expiry, isolation.
 //   BASE=http://localhost:4000 SESSION_SECRET=... ADMIN_PASSWORD=... node scripts/test-rooms.mjs           (fresh server)
 //   EXPIRY=1 BASE=... node scripts/test-rooms.mjs   (server started with GAME_ROOM_TTL_SEC=4) -> expiry test only
 const BASE=process.env.BASE||"http://localhost:4000", PW=process.env.ADMIN_PASSWORD;
@@ -57,7 +57,7 @@ ok((await act(code,tokP,{action:"start"})).status===403,"non-host cannot start (
 ok((await act(code,tokP,{action:"close"})).status===403,"non-host cannot close (403)");
 ok((await act(code,"x".repeat(43),{action:"config",cfg:{target:30}})).status===403&&(await act(code,"",{action:"start"})).status===403,"bad/missing token -> 403");
 const other=await mk("p06"); ok((await act(code,other.j.token,{action:"start"})).status===403,"a host token from ANOTHER room does nothing here (403)");
-ok((await call("/api/rooms/"+code,{method:"POST",body:{action:"start"},cookie})).status===403,"the Secret Santa admin cookie gives no room powers (403)");
+ok((await call("/api/rooms/"+code,{method:"POST",body:{action:"start"},cookie})).status===403,"the Gift Exchange admin cookie gives no room powers (403)");
 for(const [cfg,m] of [[{target:9},"target below 10"],[{target:201},"target above 200"],[{maxPlayers:1},"1 max player"],[{maxPlayers:24},"24 max players"],[{turnSec:4},"turn 4 s"],[{turnSec:61},"turn 61 s"],[{format:"x"},"bad format"],[{target:"abc"},"non-numeric target"],[{maxPlayers:2},"max below current players"]])
   ok((await act(code,tokH,{action:"config",cfg})).status===400,"rejected: "+m);
 const c1=await act(code,tokH,{action:"config",cfg:{target:20,maxPlayers:23,turnSec:5,format:"full"}}); ok(c1.status===200&&JSON.stringify(c1.j.room.cfg)==='{"target":20,"maxPlayers":23,"turnSec":5,"format":"full"}',"valid settings saved (target 20, up to 23 players, 5 s, full ranking)");
@@ -149,8 +149,8 @@ console.log("\n== Independent rooms");
   const b1=(await get(B.code,B.ps[0].token)).j.room; ok(b1.status==="lobby"&&b1.v===b0.v&&b1.players.every(x=>x.score===0),"playing in room A does not touch room B"); }
 console.log("\n== Limits");
 { let last=0; for(let i=0;i<17;i++){last=(await call("/api/rooms",{method:"POST",body:{action:"create",pid:"p01"},fixedIp:"77.7.7.7"})).status} ok(last===429,"room creation is rate-limited per address (429 after 15/hour)"); }
-console.log("\n== Secret Santa data and leaderboards untouched");
+console.log("\n== Gift Exchange data and leaderboards untouched");
 const santaAfter=JSON.stringify([(await call("/api/admin/state",{cookie})).j.rows,(await call("/api/participants")).j,(await call("/api/santa")).j.atMs,(await call("/api/scores?game=catcher")).j.top]);
-ok(santaAfter===santaBefore,"participants, assignments/PIN status, Mystery Santa time and game leaderboard identical after everything above");
-const stA=(await call("/api/admin/state",{cookie})).j; ok(stA.drawn===false&&stA.total===23,"this test server has no draw: no production Secret Santa data was used");
+ok(santaAfter===santaBefore,"participants, assignments/PIN status, Mystery Giver time and game leaderboard identical after everything above");
+const stA=(await call("/api/admin/state",{cookie})).j; ok(stA.drawn===false&&stA.total===23,"this test server has no draw: no production Gift Exchange data was used");
 console.log(`\n${P} passed, ${F} failed`); process.exit(F?1:0);

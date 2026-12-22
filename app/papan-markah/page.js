@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import PlayerAvatar from "../../components/PlayerAvatar";
 import PageHeader from "../../components/PageHeader";
 import ParticipantSelect from "../../components/ParticipantSelect";
 import { fetchBoard, getDeviceBoard, getDeviceBest } from "../../lib/clientScores";
@@ -11,8 +12,8 @@ import { useLang } from "../../components/LangProvider";
 import { useSchedule } from "../../lib/useSchedule";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
-const ICON = { catcher: "🎅", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢", quiz: "🧠", emoji: "😀" };
-const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Santa Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
+const ICON = { catcher: "🧺", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢", quiz: "🧠", emoji: "😀" };
+const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
 const ORDER = ["catcher", "memory", "dice", "gifts", "number", "quiz", "emoji"];
 const MULTI = ["dice", "gifts", "number", "quiz", "emoji"]; // multiplayer games: ranked by wins / Top 3, never by summed raw scores
 const medal = (r) => (r >= 1 && r <= 3 ? MEDAL[r - 1] : String(r));
@@ -23,17 +24,20 @@ export default function Leaderboard() {
   useLang(); // re-render (without remounting) when the language changes
   const [filter, setFilter] = useState("all"); // all | catcher | memory | dice
   const [pid, setPid] = useState("");
-  const [data, setData] = useState({}); // game -> response
+  const [loaded, setLoaded] = useState({ season: null, data: {} }); // game -> response, tagged with the season it belongs to
   const [loading, setLoading] = useState(true);
   const sch = useSchedule();
   const [pick, setPick] = useState(null); // season chosen by the person; otherwise Event once the event has started, History before
   const season = pick || (sch.ready && !sch.locked("quiz") ? "event" : "history");
 
+  const req = useRef(0);
   const load = useCallback(async (who, sn) => {
+    const my = ++req.current; // a slower, older request must never overwrite a newer one
     setLoading(true);
     const all = [...ORDER, "champion"];
     const res = await Promise.all(all.map((g) => fetchBoard(g, who, sn)));
-    setData(Object.fromEntries(all.map((g, i) => [g, res[i]])));
+    if (my !== req.current) return;
+    setLoaded({ season: sn, data: Object.fromEntries(all.map((g, i) => [g, res[i]])) });
     setLoading(false);
   }, []);
   const [waited, setWaited] = useState(false); // don't flash the wrong season: wait for the server schedule (but never longer than 2.5 s)
@@ -41,6 +45,7 @@ export default function Leaderboard() {
   const go = sch.ready || waited || !!pick;
   useEffect(() => { if (go) load(pid, season); }, [pid, season, load, go]);
   const ev = season === "event";
+  const data = loaded.season === season ? loaded.data : {}; // never show the other season's rows under this heading while loading
 
   const shown = filter === "all" ? ORDER : filter === "champion" ? [] : [filter];
   const offline = ORDER.some((g) => data[g] && !data[g].shared);
@@ -70,7 +75,7 @@ export default function Leaderboard() {
             <li>{t("Kedudukan: kemenangan dahulu, kemudian Top 3 (termasuk kemenangan). Markah mentah tidak dicampur kerana tetapan setiap bilik berbeza.")}</li>
             <li>{t("Kedudukan keseluruhan semua permainan berbilang pemain, ikut bilangan pingat: emas (menang), kemudian perak, kemudian gangsa. Jika sama: lebih sedikit permainan dimainkan. Markah mentah antara permainan tidak dicampur. Pemain yang sama dalam semua perkara berkongsi kedudukan.")}</li>
             <li>{t("Pingat: 🥇 menang, 🥈 tempat kedua, 🥉 tempat ketiga. Kedudukan ikut menang dahulu.")}</li>
-            <li>{t("Papan markah ini santai dan tidak kalis tipu: tiada kod rahsia diperlukan, jadi sesiapa boleh memilih mana-mana nama. Ia tidak berkaitan dengan keputusan Secret Santa anda.")}</li>
+            <li>{t("Papan markah ini santai dan tidak kalis tipu: tiada kod rahsia diperlukan, jadi sesiapa boleh memilih mana-mana nama. Ia tidak berkaitan dengan keputusan pertukaran hadiah anda.")}</li>
           </ul>
         </details>
 
@@ -88,7 +93,7 @@ export default function Leaderboard() {
           </div>
         )}
         <div className="lbhead" style={{ justifyContent: "flex-end" }}>
-          <button type="button" className="btn small ghost" onClick={() => load(pid)}>{t("↻ Segarkan")}</button>
+          <button type="button" className="btn small ghost" onClick={() => load(pid, season)}>{t("↻ Segarkan")}</button>
         </div>
         {loading && <p className="center" aria-busy="true">{t("Memuatkan…")}</p>}
 
@@ -151,7 +156,7 @@ function MultiSection({ game, d, pid, ev, loading }) {
         {top.map((r) => (
           <li key={r.pid} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")} data-pid={r.pid}>
             <span className="rk" aria-label={t("Tempat {n}", { n: r.rank })}>{medal(r.rank)}</span>
-            <span className="nm">{r.name}<em className="dstat"> · {t("Main {n}", { n: r.games })}</em></span>
+            <span className="nm"><PlayerAvatar pid={r.pid} name={r.name} size={26} /> {r.name}<em className="dstat"> · {t("Main {n}", { n: r.games })}</em></span>
             <b className="sc" title={t("Pingat dan permainan")}>🥇<span data-k="wins">{r.wins}</span> 🥈<span data-k="silver">{r.silver || 0}</span> 🥉<span data-k="bronze">{r.bronze || 0}</span><span hidden data-k="top3">{r.top3}</span></b>
           </li>
         ))}
@@ -188,7 +193,7 @@ function Champion({ d, pid, loading, ev }) {
         {top.map((r) => (
           <li key={r.pid} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")} data-pid={r.pid}>
             <span className="rk" aria-label={t("Tempat {n}", { n: r.rank })}>{medal(r.rank)}</span>
-            <span className="nm">{r.name}<em className="dstat"> · {t("Main {n}", { n: r.games })}</em></span>
+            <span className="nm"><PlayerAvatar pid={r.pid} name={r.name} size={26} /> {r.name}<em className="dstat"> · {t("Main {n}", { n: r.games })}</em></span>
             <b className="sc">🥇{r.gold} 🥈{r.silver} 🥉{r.bronze}</b>
           </li>
         ))}

@@ -20,7 +20,7 @@ ok(!isLocked("dice", 0) && !isLocked("gifts", 0) && !isLocked("number", 0), "oth
 ok(isLocked("quiz", NaN) && isLocked("emoji", null) && isLocked("quiz", "x"), "fail-closed: an invalid clock keeps the games locked");
 ok(seasonOf(EVENT_START_MS - 1) === "history" && seasonOf(EVENT_START_MS) === "event" && seasonOf(NaN) === "history", "season boundary at exactly 4 PM");
 ok(showNew("dice", 0) && showNew("gifts", 0) && showNew("number", 0) && !showNew("quiz", EVENT_START_MS - 1) && showNew("quiz", EVENT_START_MS) && showNew("emoji", EVENT_START_MS), "NEW badges: three games now, quiz/emoji from 4 PM");
-ok(Date.parse(SANTA_DEFAULT_AT) === Date.parse("2026-12-26T10:00:00Z") && Date.parse(SANTA_DEFAULT_AT) !== EVENT_START_MS, "Mystery Santa gate is still 6:00 PM, separate from the 4 PM release");
+ok(Date.parse(SANTA_DEFAULT_AT) === Date.parse("2026-12-26T10:00:00Z") && Date.parse(SANTA_DEFAULT_AT) !== EVENT_START_MS, "Mystery Giver gate is still 6:00 PM, separate from the 4 PM release");
 const room = (seasonAt, at) => ({ code: "ABCDE", createdAt: 1, round: 1, game: "quiz", seasonAt, g: { result: { settings: {}, results: [{ pid: "p01", name: "A", score: 1, rank: 1 }] } } });
 ok(buildMatch(room(EVENT_START_MS - 1), EVENT_START_MS + 5000).season === "history", "match started 1 ms before 4 PM but finished after: stays in History (start time decides)");
 ok(buildMatch(room(EVENT_START_MS), EVENT_START_MS + 5000).season === "event", "match started at 4 PM: Event");

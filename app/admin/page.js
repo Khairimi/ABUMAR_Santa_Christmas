@@ -13,7 +13,7 @@ const fmt = (t) =>
 const eventLink = () => (typeof window !== "undefined" ? window.location.origin + "/" : "");
 
 function waMessage(name, pin) {
-  return `🎄 ABUMAR Secret Santa 2026
+  return `✨ ABUMAR Gift Exchange 2026
 
 Hai ${name}!
 
@@ -26,7 +26,7 @@ Bajet hadiah: RM10.
 Jangan kongsi kod ini dengan orang lain ya! 🎁`;
 }
 
-const reminderMsg = (name) => `🎄 ABUMAR Secret Santa 2026
+const reminderMsg = (name) => `✨ ABUMAR Gift Exchange 2026
 
 Hai ${name}! Peringatan mesra: anda belum membuka hadiah rahsia anda 🎁
 
@@ -35,7 +35,7 @@ Buka ${eventLink()}, pilih nama anda dan masukkan kod rahsia 4 digit yang telah 
 Bajet hadiah: RM10.
 Kod hilang? Beritahu pentadbir ya!`;
 
-const groupReminderMsg = (names) => `🎄 ABUMAR Secret Santa 2026
+const groupReminderMsg = (names) => `✨ ABUMAR Gift Exchange 2026
 
 Peringatan mesra kepada yang belum membuka hadiah rahsia: ${names.join(", ")} 🎁
 
@@ -43,7 +43,7 @@ Buka ${eventLink()}, pilih nama anda dan masukkan kod rahsia 4 digit yang dihant
 
 Bajet hadiah: RM10. Kod hilang? Beritahu pentadbir ya!`;
 
-const repairMsg = (name, removedNames, wasRevealed) => `🎄 ABUMAR Secret Santa 2026
+const repairMsg = (name, removedNames, wasRevealed) => `✨ ABUMAR Gift Exchange 2026
 
 Hai ${name}! Maklumat penting:
 
@@ -53,7 +53,7 @@ Kod rahsia anda TIDAK berubah. Buka ${eventLink()}, pilih nama anda, masukkan ko
 ${wasRevealed ? "\nPenerima yang anda lihat sebelum ini tidak lagi sah. Sila abaikannya.\n" : ""}
 Bajet hadiah kekal RM10. Terima kasih atas kefahaman anda! 🎁`;
 
-const repairGroupMsg = (removedNames, n) => `🎄 ABUMAR Secret Santa 2026: Pengumuman
+const repairGroupMsg = (removedNames, n) => `✨ ABUMAR Gift Exchange 2026: Pengumuman
 
 ${removedNames.join(t(" dan "))} tidak lagi menyertai pertukaran hadiah tahun ini. Peserta kini seramai ${n} orang (bajet RM10 seorang).
 
@@ -61,7 +61,7 @@ Hanya beberapa peserta yang terkesan dan mereka akan dimaklumkan secara peribadi
 
 Terima kasih! 🎁`;
 
-const fullResultsMsg = (rows) => `🎄 ABUMAR Secret Santa 2026: Keputusan Penuh Undian
+const fullResultsMsg = (rows) => `✨ ABUMAR Gift Exchange 2026: Keputusan Penuh Undian
 
 ${rows.map((r) => `${r.no}. ${r.giver} → ${r.recipient}`).join("\n")}
 
@@ -129,7 +129,7 @@ export default function Admin() {
   const [evDate, setEvDate] = useState("");
   const [evTime, setEvTime] = useState("");
   const offset = useRef(0);
-  const [sd, setSd] = useState({ date: "", time: "", phrase: "" }); // Mystery Santa schedule editor
+  const [sd, setSd] = useState({ date: "", time: "", phrase: "" }); // Mystery Giver schedule editor
   const [sNow, setSNow] = useState(0);
   const [rm, setRm] = useState({ sel: [], plan: null, phrase: "", busy: false });
 
@@ -408,7 +408,7 @@ export default function Admin() {
         {note && <div className={"msg " + (note.kind === "ok" ? "ok" : "err")} role="status" onClick={() => setNote(null)}>{note.text}</div>}
 
         <div className="atabs" role="tablist" aria-label={t("Bahagian pentadbir")}>
-          {[["ringkasan", t("Ringkasan")], ["peserta", t("Peserta")], ["integriti", t("Integriti")], ["keputusan", t("Keputusan")], ["santa", t("Santa Misteri")], ["markah", t("Skor Game")]].map(([k, l]) => (
+          {[["ringkasan", t("Ringkasan")], ["peserta", t("Peserta")], ["integriti", t("Integriti")], ["keputusan", t("Keputusan")], ["santa", t("Pemberi Misteri")], ["markah", t("Skor Game")]].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={"atab" + (tab === k ? " on" : "")} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -659,10 +659,10 @@ export default function Admin() {
           const open = sa.unlocked || left.done;
           return (
             <section className="card" data-testid="santa-admin">
-              <h2>{t("Mystery Santa Reveal")}</h2>
-              <p className="small" style={{ marginTop: 0 }}>{t("Ciri Siapa Secret Santa Saya?. Dikawal oleh jam pelayan dan berasingan daripada tarikh pertukaran hadiah dan status buka penerima.")}</p>
+              <h2>{t("Mystery Giver Reveal")}</h2>
+              <p className="small" style={{ marginTop: 0 }}>{t("Ciri Siapa Pemberi Hadiah Saya?. Dikawal oleh jam pelayan dan berasingan daripada tarikh pertukaran hadiah dan status buka penerima.")}</p>
               <ul className="rstats">
-                <li><b data-k="santa-seen">{sa.seenCount}</b><span>{t("Sudah buka Santa")}</span></li>
+                <li><b data-k="santa-seen">{sa.seenCount}</b><span>{t("Sudah buka pemberi")}</span></li>
                 <li><b data-k="santa-notseen">{d.total - sa.seenCount}</b><span>{t("Belum buka")}</span></li>
               </ul>
               <p data-testid="santa-admin-when"><b>{t("Dibuka pada:")}</b> {formatKLMalay(sa.atMs, getLang())} {t("(Waktu Malaysia)")}{sa.isDefault ? t(" · tetapan asal") : t(" · telah diubah oleh admin")}</p>
@@ -671,7 +671,7 @@ export default function Admin() {
                 {!open && <span data-testid="santa-admin-left">{t("Baki {d} hari {h} jam {m} minit {s} saat", { d: left.days, h: left.hours, m: left.minutes, s: left.seconds })}</span>}</p>
 
               <h3 style={{ marginTop: 16 }}>{t("Ubah tarikh dan masa buka")}</h3>
-              <div className="msg info">{t("Mengubah masa ini mengubah bila SEMUA peserta boleh membuka Santa mereka. Jika anda pilih masa yang sudah berlalu, ia terbuka serta-merta.")}</div>
+              <div className="msg info">{t("Mengubah masa ini mengubah bila SEMUA peserta boleh membuka pemberi hadiah mereka. Jika anda pilih masa yang sudah berlalu, ia terbuka serta-merta.")}</div>
               <div className="evrow">
                 <div><label htmlFor="sd-date">{t("Tarikh")}</label><input id="sd-date" type="date" className="field" value={sd.date} onChange={(e) => setSd((x) => ({ ...x, date: e.target.value }))} /></div>
                 <div><label htmlFor="sd-time">{t("Masa (Waktu Malaysia)")}</label><input id="sd-time" type="time" className="field" value={sd.time} onChange={(e) => setSd((x) => ({ ...x, time: e.target.value }))} /></div>
@@ -680,13 +680,13 @@ export default function Admin() {
               <input id="sd-phrase" className="field" autoComplete="off" autoCapitalize="characters" value={sd.phrase} onChange={(e) => setSd((x) => ({ ...x, phrase: e.target.value }))} />
               <div className="toolbar" style={{ marginTop: 10 }}>
                 <button className="btn green" disabled={busy || !sd.date || !sd.time || sd.phrase !== "UBAH"} data-testid="santa-save-btn"
-                  onClick={async () => { const r = await act({ action: "santa-set-time", date: sd.date, time: sd.time, confirm: "UBAH" }, t("Masa buka Santa Misteri disimpan.")); if (r) setSd((x) => ({ ...x, phrase: "" })); }}>{t("Simpan Masa Buka")}</button>
+                  onClick={async () => { const r = await act({ action: "santa-set-time", date: sd.date, time: sd.time, confirm: "UBAH" }, t("Masa buka Pemberi Misteri disimpan.")); if (r) setSd((x) => ({ ...x, phrase: "" })); }}>{t("Simpan Masa Buka")}</button>
                 <button className="btn ghost" disabled={busy || sd.phrase !== "UBAH" || sa.isDefault} data-testid="santa-reset-btn"
                   onClick={async () => { const r = await act({ action: "santa-reset-time", confirm: "UBAH" }, t("Dikembalikan kepada tetapan asal: 26 Disember 2026, 6:00 petang.")); if (r) setSd({ date: "", time: "", phrase: "" }); }}>{t("Kembalikan Tetapan Asal")}</button>
               </div>
 
               <h3 style={{ marginTop: 18 }}>{t("Status buka setiap peserta")}</h3>
-              <p className="small" style={{ marginTop: 0 }}>{t("Hanya status. Tiada nama Santa dipaparkan di sini.")}</p>
+              <p className="small" style={{ marginTop: 0 }}>{t("Hanya status. Tiada nama pemberi dipaparkan di sini.")}</p>
               <ul className="affected" data-testid="santa-rows">
                 {d.rows.map((r) => (
                   <li key={r.id} data-santa-row={r.id}>
@@ -701,7 +701,7 @@ export default function Admin() {
 
         {tab === "markah" && (
           <>
-            <div className="msg info">{t("Skor permainan disimpan berasingan daripada Secret Santa. Anda boleh memadam nama yang tidak sesuai atau mengosongkan papan.")}</div>
+            <div className="msg info">{t("Skor permainan disimpan berasingan daripada pertukaran hadiah. Anda boleh memadam nama yang tidak sesuai atau mengosongkan papan.")}</div>
             {!boards ? <p>{t("Memuatkan…")}</p> : Object.entries(GAMES).map(([g, meta]) => (
               <section className="card" key={g} data-testid={"admin-board-" + g}>
                 <div className="lbhead">
@@ -726,7 +726,7 @@ export default function Admin() {
                 </tbody></table>
               </section>
             ))}
-            {boards && [["dice", "Santa Dice Race"], ["gifts", "Mystery Gift Battle"], ["number", "Guess the Secret Number"], ["quiz", "ABUMAR Family Quiz"], ["emoji", "Emoji Challenge"]].map(([mg, mname]) => {
+            {boards && [["dice", "Family Dice Race"], ["gifts", "Mystery Gift Battle"], ["number", "Guess the Secret Number"], ["quiz", "ABUMAR Family Quiz"], ["emoji", "Emoji Challenge"]].map(([mg, mname]) => {
               const list = matches.filter((m) => (m.game || "dice") === mg);
               return (
                 <section className="card" key={mg} data-testid={"admin-board-" + mg}>

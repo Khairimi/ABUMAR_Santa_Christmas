@@ -1,6 +1,8 @@
-# Santa Dice Race in two real browsers (host + player) at phone size. Needs a FRESH server on BASE.
+# Family Dice Race in two real browsers (host + player) at phone size. Needs a FRESH server on BASE.
 import os, re, json, urllib.request
 from playwright.sync_api import sync_playwright
+import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from _ui import choose
 BASE=os.environ.get("BASE","http://localhost:4200")
 P=F=0
 def ok(c,m):
@@ -16,16 +18,16 @@ with sync_playwright() as p:
     ch=ctx(); cp=ctx(); H=ch.new_page(); Pl=cp.new_page(); errs=[]
     for pg in (H,Pl): pg.on("pageerror",lambda e:errs.append(str(e)))
     print("== Hub and entry")
-    H.goto(BASE+"/bermain"); H.locator("[data-testid=acard-dice]").click(); ok(H.locator("[data-testid=game-sheet] a[href='/bermain/dadu']").count()==1 and H.locator("[data-testid=acard-catcher]").count()==1 and H.locator("[data-testid=acard-memory]").count()==1,"Arcade lists Santa Dice Race (multiplayer sheet links to the room page); existing games still there"); H.keyboard.press("Escape")
+    H.goto(BASE+"/bermain"); H.locator("[data-testid=acard-dice]").click(); ok(H.locator("[data-testid=game-sheet] a[href='/bermain/dadu']").count()==1 and H.locator("[data-testid=acard-catcher]").count()==1 and H.locator("[data-testid=acard-memory]").count()==1,"Arcade lists Family Dice Race (multiplayer sheet links to the room page); existing games still there"); H.keyboard.press("Escape")
     H.goto(BASE+"/bermain/dadu"); H.wait_for_selector("[data-testid=room-create]")
     ok("Designed & Developed by Emi" in H.inner_text("body"),"developer credit shown"); ok(overflow(H)<=0,"entry screen: no overflow at 375px")
     ok(H.locator("[data-testid=room-create]").is_disabled() and H.locator("[data-testid=room-join]").is_disabled(),"buttons disabled until a participant is chosen")
     print("== Host creates, player joins")
-    H.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); ok(H.locator("#r-pid option").count()==24 and H.locator("input[type=text]").count()==0,"entry screen: dropdown of all 23 participants (+placeholder), no free-text name box"); H.select_option("#r-pid",label="Aunty Teya"); H.locator("[data-testid=room-create]").dispatch_event("click"); H.wait_for_selector("[data-testid=room-code]")
+    H.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); ok(H.locator("#r-pid option").count()==24 and H.locator("input[type=text]").count()==0,"entry screen: dropdown of all 23 participants (+placeholder), no free-text name box"); choose(H,label="Aunty Teya"); H.locator("[data-testid=room-create]").dispatch_event("click"); H.wait_for_selector("[data-testid=room-code]")
     code=H.inner_text("[data-testid=room-code]"); ok(re.fullmatch(r"[A-HJ-NP-Z2-9]{5}",code) is not None,"room code shown: "+code)
     ok(H.locator("[data-testid=room-settings] #s-target").count()==1,"host sees editable settings")
     ok(H.locator("[data-testid=room-start]").is_disabled(),"start disabled with 1 player")
-    Pl.goto(BASE+"/bermain/dadu"); Pl.wait_for_selector("#r-code"); Pl.fill("#r-code",code.lower()); Pl.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); Pl.select_option("#r-pid",label="Uncle Tash"); Pl.locator("[data-testid=room-join]").dispatch_event("click"); Pl.wait_for_selector("[data-testid=lobby]"); Pl.locator("[data-testid=ready-toggle]").click()
+    Pl.goto(BASE+"/bermain/dadu"); Pl.wait_for_selector("#r-code"); Pl.fill("#r-code",code.lower()); Pl.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); choose(Pl,label="Uncle Tash"); Pl.locator("[data-testid=room-join]").dispatch_event("click"); Pl.wait_for_selector("[data-testid=lobby]"); Pl.locator("[data-testid=ready-toggle]").click()
     ok(Pl.locator("#s-target").count()==0 and "Mata sasaran" in Pl.inner_text("[data-testid=room-settings]"),"player sees read-only settings, no host controls")
     ok(Pl.locator("[data-testid=room-start]").count()==0,"player has no Start button")
     H.wait_for_function("document.querySelectorAll('[data-testid=lobby] .plist li').length===2",timeout=8000); ok("Uncle Tash" in H.inner_text("[data-testid=lobby]"),"host's lobby shows the new player via polling (no refresh)")
@@ -66,5 +68,5 @@ with sync_playwright() as p:
     ok(True,"(leave test replaced by test-lifecycle-ui.py)")
     ok(not errs,"no page errors "+str(errs[:2]))
     br.close()
-ok(json.dumps([get("/api/participants"),get("/api/santa")["atMs"],get("/api/scores?game=catcher")["top"]])==santa0,"participants, Mystery Santa time and game leaderboard unchanged")
+ok(json.dumps([get("/api/participants"),get("/api/santa")["atMs"],get("/api/scores?game=catcher")["top"]])==santa0,"participants, Mystery Giver time and game leaderboard unchanged")
 print(f"\n{P} passed, {F} failed"); raise SystemExit(1 if F else 0)

@@ -149,7 +149,7 @@ export default function Home() {
         <Hero />
         <main className="wrap">
           <section className="card reveal" aria-live="polite">
-            <p className="hello">{t("Selamat datang,")} <strong>{session.giver}</strong>! 🎄</p>
+            <p className="hello">{t("Selamat datang,")} <strong>{session.giver}</strong>! ✨</p>
             <button type="button" className="giftbtn" onClick={openGift} disabled={busy} aria-label={t("Tekan hadiah untuk membuka")}>
               <GiftBox open={false} />
             </button>
@@ -170,13 +170,13 @@ export default function Home() {
           <section className="card reveal" aria-live="polite" data-testid="result">
             <GiftBox open={lid} />
             <div className={"reveal-card" + (lid ? " show" : "")}>
-              <div className="ho">{t("🎅 Ho! Ho! Ho!")}</div>
+              <div className="ho">{t("🎁 Kejutan!")}</div>
               <p>
                 <strong>{result.giver}</strong>{t(", anda perlu membelikan hadiah untuk…")}
               </p>
               <div className="recipient">🎁 {result.recipient}</div>
               <p><strong>{t("Bajet Hadiah: RM10")}</strong></p>
-              <p className="greet">{t("Selamat Hari Krismas, {name}! Semoga hari-hari anda penuh kegembiraan, kasih sayang dan kenangan manis bersama keluarga ABUMAR. 🎄✨", { name: result.giver })}</p>
+              <p className="greet">{t("Selamat berkumpul, {name}! Semoga hari-hari anda penuh kegembiraan, kasih sayang dan kenangan manis bersama keluarga ABUMAR. ✨✨", { name: result.giver })}</p>
               <p className="secret">{t("🤫 Jangan beritahu sesiapa. Simpan rahsia ini sehingga hari pertukaran hadiah!")}</p>
               <button type="button" className="btn green block" onClick={() => hide()}>
                 {t("Sembunyikan Keputusan")}

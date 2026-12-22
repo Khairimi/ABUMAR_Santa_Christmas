@@ -118,5 +118,5 @@ ok((await admin({ action: "dice-clear", confirm: "KOSONGKAN" })).status === 200 
 ok((await call("/api/scores?game=catcher")).j.top.length >= 2, "clearing dice results leaves the Catcher/Memory boards alone");
 ok(!JSON.stringify([d4, cb]).match(/pin|recipient|assign|token|password/i), "game endpoints expose no PIN/assignment/token/credential fields");
 ok((await call("/api/scores?game=memory")).j.legacy.some((e) => e.nick === "OldMem"), "memory legacy score remains separate");
-ok(before === (await santaSnap()), "Secret Santa participants, assignments/PIN state and Mystery Santa time unchanged after all of the above");
+ok(before === (await santaSnap()), "Gift Exchange participants, assignments/PIN state and Mystery Giver time unchanged after all of the above");
 console.log(`\n${P} passed, ${F} failed`); process.exit(F ? 1 : 0);

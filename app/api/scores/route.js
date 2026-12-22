@@ -1,5 +1,5 @@
 // Game leaderboard API. Uses the ssgame: namespace plus the PUBLIC roster (ids and names of active participants).
-// It never reads PINs, assignments, reveal history or admin data, so a game can never weaken Secret Santa security.
+// It never reads PINs, assignments, reveal history or admin data, so a game can never weaken Gift Exchange security.
 import { randomBytes } from "node:crypto";
 import { db, GK } from "../../../lib/store";
 import { GAMES, validateSubmission } from "../../../lib/scores";
@@ -7,6 +7,7 @@ import { roster, whoIs, PID_RE } from "../../../lib/roster";
 import { allMatches } from "../../../lib/rooms/matches";
 import { standings, recent, forGame, champion, inSeason, publicMatch, MULTI_GAMES } from "../../../lib/rooms/results";
 import { seasonOf, scheduleNow } from "../../../lib/schedule";
+import { profPid, authOptional } from "../../../lib/psession";
 import { json, fail, readBody, sameOriginJson, hit, clientIp } from "../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -63,11 +64,15 @@ export async function POST(req) {
       if (!GAMES[body.game]) return json({ error: "Permainan tidak sah." }, 400);
       if ((await hit(GK.rate("rs:" + clientIp(req)), 600)) > 120) return json({ error: "Terlalu banyak penghantaran. Cuba lagi sebentar." }, 429);
       const run = randomBytes(16).toString("hex");
-      await db().set(GK.run(run), { game: body.game, season: seasonOf(scheduleNow()), at: Date.now() }, { ex: 2 * 60 * 60 });
-      return json({ ok: true, run });
+      const sess = profPid(req), ranked = !body.practice && (!!sess || authOptional());
+      await db().set(GK.run(run), { game: body.game, season: seasonOf(scheduleNow()), at: Date.now(), pid: sess || null, ranked }, { ex: 2 * 60 * 60 });
+      return json({ ok: true, run, ranked });
     }
+    const sess = profPid(req);
+    if (!sess && !authOptional()) return json({ ok: true, practice: true, recorded: false }); // practice / guest: nothing official is written
     const sub = validateSubmission(body);
     if (sub.error) return json({ error: sub.error }, 400);
+    if (!authOptional() && sub.pid !== sess) return json({ error: "Sesi log masuk tidak sepadan dengan nama ini.", needLogin: true }, 403); // never trust the dropdown id
     const who = await whoIs(sub.pid); // server-side check: only an active family participant can have a score
     if (!who) return json({ error: "Nama tidak sah. Pilih nama anda daripada senarai." }, 400);
 
@@ -77,6 +82,7 @@ export async function POST(req) {
     const runId = body && typeof body.run === "string" && /^[a-f0-9]{32}$/.test(body.run) ? body.run : "";
     const run = runId ? await d.get(GK.run(runId)) : null;
     if (!run || run.game !== sub.game) return json({ error: "Sesi permainan tidak sah atau tamat tempoh. Mainkan semula untuk menghantar skor." }, 400);
+    if (!authOptional() && (!run.ranked || run.pid !== sess)) return json({ ok: true, practice: true, recorded: false }); // the run was started as practice or by someone else
     const needMs = process.env.NODE_ENV !== "production" && process.env.GAME_RUN_NO_MINTIME === "1" ? 0 : sub.ms - 3000;
     if (Date.now() - run.at < needMs) return json({ error: "Masa permainan tidak sepadan." }, 400);
     const claimed = await d.set(GK.runDone(runId), { pid: sub.pid, score: sub.score, at: Date.now() }, { nx: true, ex: 2 * 60 * 60 });

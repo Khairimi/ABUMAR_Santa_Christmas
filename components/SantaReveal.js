@@ -10,7 +10,7 @@ import { useLang } from "./LangProvider";
 
 const AUTO_HIDE_MS = 2 * 60 * 1000;
 
-// "Siapa Secret Santa Saya?": a Mystery Santa reveal that unlocks at a time kept ON THE SERVER.
+// "Siapa Pemberi Hadiah Saya?": a Mystery Giver reveal that unlocks at a time kept ON THE SERVER.
 // The browser only ever receives the unlock time and the server's clock. It never receives a name before the unlock,
 // and the button is enabled only after the SERVER itself says "unlocked". The visible countdown runs on a monotonic
 // timer (performance.now) anchored to the server clock, so changing the phone's date or time cannot move it.
@@ -143,7 +143,7 @@ export default function SantaReveal({ people }) {
   if (stage === "gift" && session) {
     return (
       <section className="card reveal santa" aria-live="polite" data-testid="santa-gift">
-        <p className="hello">{t("Selamat datang,")} <strong>{session.name}</strong>! 🎄</p>
+        <p className="hello">{t("Selamat datang,")} <strong>{session.name}</strong>! ✨</p>
         <button type="button" className="giftbtn mystery" onClick={openGift} disabled={busy} aria-label={t("Tekan hadiah misteri untuk membuka")}>
           <GiftBox open={false} />
         </button>
@@ -159,8 +159,8 @@ export default function SantaReveal({ people }) {
       <section className="card reveal santa" aria-live="polite" data-testid="santa-result">
         <GiftBox open={lid} />
         <div className={"reveal-card" + (lid ? " show" : "")}>
-          <div className="ho">{t("🎅 Ho! Ho! Ho!")}</div>
-          <p><strong>{result.name}</strong>{t(", inilah rahsia Santa anda!")}</p>
+          <div className="ho">{t("🎁 Kejutan!")}</div>
+          <p><strong>{result.name}</strong>{t(", inilah pemberi hadiah rahsia anda!")}</p>
           <div className="santa-pair">
             <div className="santa-box give" data-testid="santa-gives">
               <small>{t("Saya Memberi Hadiah Kepada")}</small>
@@ -168,10 +168,10 @@ export default function SantaReveal({ people }) {
             </div>
             <div className="santa-box recv" data-testid="santa-from">
               <small>{t("Saya Menerima Hadiah Daripada")}</small>
-              <div className="recipient">🎅 {result.from}</div>
+              <div className="recipient">🎁 {result.from}</div>
             </div>
           </div>
-          <p className="greet">{t("Selamat Hari Krismas, {name}! Terima kasih kerana menjadi sebahagian daripada keluarga ABUMAR. 🎄✨", { name: result.name })}</p>
+          <p className="greet">{t("Selamat berkumpul, {name}! Terima kasih kerana menjadi sebahagian daripada keluarga ABUMAR. ✨✨", { name: result.name })}</p>
           <button type="button" className="btn green block" onClick={() => hide()}>{t("Sembunyikan Keputusan")}</button>
           <p className="small">{t("Keputusan akan disembunyikan automatik selepas 2 minit atau jika anda meninggalkan halaman ini.")}</p>
         </div>
@@ -182,8 +182,8 @@ export default function SantaReveal({ people }) {
   const p = parts(info.atMs, nowServer());
   const tiles = [[t("Hari"), p.days], [t("Jam"), p.hours], [t("Minit"), p.minutes], [t("Saat"), p.seconds]];
   return (
-    <section className="card cd santa" aria-label={t("Siapa Secret Santa Saya?")} data-testid="santa-card" data-state={unlocked ? "open" : "locked"}>
-      <h2>{t("🎅 Siapa Secret Santa Saya?")}</h2>
+    <section className="card cd santa" aria-label={t("Siapa Pemberi Hadiah Saya?")} data-testid="santa-card" data-state={unlocked ? "open" : "locked"}>
+      <h2>{t("🎁 Siapa Pemberi Hadiah Saya?")}</h2>
       {!unlocked ? (
         <>
           <div className="lockedbox" data-testid="santa-locked-box" role="img" aria-label={t("Hadiah misteri yang dikunci")}>
@@ -205,7 +205,7 @@ export default function SantaReveal({ people }) {
         </>
       ) : (
         <form onSubmit={submit} noValidate data-testid="santa-form">
-          <p className="cd-done" role="status">{t("Hadiah misteri sudah dibuka! 🎁🎄")}</p>
+          <p className="cd-done" role="status">{t("Hadiah misteri sudah dibuka! 🎁✨")}</p>
           <label htmlFor="santa-nama">{t("Nama anda")}</label>
           <select id="santa-nama" className="field" value={id} onChange={(e) => setId(e.target.value)} autoComplete="off">
             <option value="">{t("— Pilih nama anda —")}</option>

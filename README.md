@@ -1,6 +1,6 @@
-# 🎄 ABUMAR Secret Santa 2026 (Versi 2.0)
+# ✨ ABUMAR Gift Exchange 2026 (Versi 2.0)
 
-Aplikasi Secret Santa keluarga: satu pautan, 23 peserta, bajet RM10, semuanya dalam Bahasa Melayu.
+Aplikasi Gift Exchange keluarga: satu pautan, 23 peserta, bajet RM10, semuanya dalam Bahasa Melayu.
 Versi 2.0 menambah hadiah interaktif, kiraan detik Krismas, dua permainan mini, papan markah keluarga dan konsol pentadbir yang lebih lengkap.
 
 Designed & Developed by Emi · Computer Science · Mobile Computing
@@ -9,8 +9,8 @@ Designed & Developed by Emi · Computer Science · Mobile Computing
 
 | Bahagian | Alamat | Perlu kod rahsia? |
 |---|---|---|
-| Utama (Secret Santa) | `/` | Ya, kod 4 digit |
-| Santa Playground (permainan mini) | `/bermain` | Tidak |
+| Utama (Gift Exchange) | `/` | Ya, kod 4 digit |
+| Family Playground (permainan mini) | `/bermain` | Tidak |
 | Leaderboard (skor keluarga) | `/papan-markah` | Tidak |
 | Pentadbir (konsol selamat) | `/admin` | Kata laluan pentadbir |
 
@@ -32,7 +32,7 @@ Designed & Developed by Emi · Computer Science · Mobile Computing
 - Tiada keputusan rahsia dalam `localStorage`/`sessionStorage`. Keputusan disembunyikan selepas 2 minit, apabila tab disembunyikan atau apabila halaman ditinggalkan.
 - Undian menggunakan penjana rawak selamat (CSPRNG), disahkan sebelum disimpan, dan hanya yang pertama disimpan. Tukar kod tidak mengubah penerima.
 - Kata laluan pentadbir dan rahsia sesi ada dalam pemboleh ubah persekitaran pelayan sahaja. Tiada apa-apa rahsia dalam kod atau GitHub.
-- Skor permainan disimpan dalam ruang nama berasingan (`ssgame:`) dan API skor tidak menyentuh data Secret Santa.
+- Skor permainan disimpan dalam ruang nama berasingan (`ssgame:`) dan API skor tidak menyentuh data Gift Exchange.
 - Pengindeksan enjin carian dimatikan (`robots.txt` + tag noindex).
 - Production **enggan** berjalan tanpa pangkalan data sebenar (tiada storan palsu/memori).
 
@@ -42,7 +42,7 @@ Designed & Developed by Emi · Computer Science · Mobile Computing
 - **Papan markah permainan tidak kalis tipu.** Pelayan menyemak had skor dan masa yang munasabah serta menghadkan penghantaran, tetapi pemain yang bertekad masih boleh menipu. Ia untuk keseronokan keluarga.
 - Kod 4 digit mempunyai 10,000 kemungkinan. Had 5 percubaan + kunci 15 minit menjadikan meneka tidak praktikal, tetapi jangan kongsi kod.
 
-## Siapa Secret Santa Saya? (Mystery Santa Reveal)
+## Siapa Pemberi Hadiah Saya? (Mystery Giver Reveal)
 
 Peserta boleh mengetahui siapa yang akan memberi hadiah kepada mereka (carian songsang bagi undian sedia ada). Dibuka pada **Sabtu, 26 Disember 2026, 6:00 petang (Waktu Malaysia)**.
 
@@ -72,9 +72,9 @@ Cara ia berfungsi:
 - Tiada apa-apa dijalankan secara automatik semasa deploy.
 - JANGAN tekan **Jana Semua Kod Rahsia** selepas undian produksi: ia menjana semula semua kod.
 
-## Santa Dice Race (permainan berbilang pemain)
+## Family Dice Race (permainan berbilang pemain)
 
-Di `/bermain/dadu`. Sesiapa boleh cipta bilik (kod 5 aksara) atau sertai dengan kod + nama. Pencipta bilik ialah hos bilik itu sahaja (tiada kaitan dengan admin Secret Santa).
+Di `/bermain/dadu`. Sesiapa boleh cipta bilik (kod 5 aksara) atau sertai dengan kod + nama. Pencipta bilik ialah hos bilik itu sahaja (tiada kaitan dengan admin Gift Exchange).
 - Hos tetapkan: mata sasaran (10-200), maks pemain (2-23), masa giliran (5-60 saat), format pemenang (pertama / 3 terbaik / kedudukan penuh).
 - Setiap lontaran 1-6 dibuat dan disahkan oleh pelayan (kunci Redis setiap bilik + nombor giliran, jadi ketukan berganda tidak dikira). Giliran tamat masa dilangkau secara automatik. Muat semula halaman menyambung semula ke bilik yang sama.
 - Data permainan disimpan berasingan (`ssgame:`), tamat tempoh 2 jam tanpa aktiviti (`GAME_ROOM_TTL_SEC` untuk ubah, pilihan). Tiada WebSocket; pelanggan membuat polling ringan hanya semasa bilik aktif.
@@ -84,7 +84,7 @@ Di `/bermain/dadu`. Sesiapa boleh cipta bilik (kod 5 aksara) atau sertai dengan 
 
 Menu "Arcade" (URL kekal `/bermain`) ialah katalog permainan: grid dua lajur di telefon, penapis Semua / Seorang / Berbilang, dan helaian bawah (bottom sheet) dengan penerangan, cara bermain, bilangan pemain, peraturan menang dan butang Main. Hanya permainan yang siap sepenuhnya dipaparkan.
 
-- **Santa Dice Race**, **Mystery Gift Battle** (2-23 pemain; kotak misteri, mata ditentukan pelayan, markah boleh negatif) dan **Teka Nombor Rahsia** (2-23 pemain; nombor rahsia dijana pelayan, petunjuk lebih tinggi/rendah, rahsia tidak pernah didedahkan sebelum tekaan betul) menggunakan enjin bilik yang sama (kod bilik, hos, giliran, tamat masa, sambung semula).
+- **Family Dice Race**, **Mystery Gift Battle** (2-23 pemain; kotak misteri, mata ditentukan pelayan, markah boleh negatif) dan **Teka Nombor Rahsia** (2-23 pemain; nombor rahsia dijana pelayan, petunjuk lebih tinggi/rendah, rahsia tidak pernah didedahkan sebelum tekaan betul) menggunakan enjin bilik yang sama (kod bilik, hos, giliran, tamat masa, sambung semula).
 - Seri: Mystery Gift Battle - mata, kemudian lebih banyak kotak bonus, lebih sedikit penalti, kemudian yang masuk bilik lebih awal. Teka Nombor - kemenangan pusingan, kemudian lebih sedikit tekaan, kemudian yang masuk lebih awal.
 - Padanan tamat direkodkan sekali sahaja di pelayan; Papan Markah ada bahagian berasingan untuk setiap permainan (kedudukan ikut kemenangan, tidak pernah menjumlah markah mentah antara permainan). Padanan yang dibatalkan tidak direkodkan.
 - Tukar bahasa BM/English tidak mengosongkan permainan, borang, bilik atau pemasa (komponen dikemas kini di tempat). Mesej ralat yang sudah dipaparkan kekal dalam bahasa lama sehingga mesej seterusnya.
@@ -93,7 +93,7 @@ Ujian: `scripts/test-lang-state.py`, `test-arcade-ui.py` (`ARCADE_GAMES=catcher,
 
 ## Arcade 7 permainan, bilik awam dan Juara Keluarga
 
-- **7 permainan:** Santa Gift Catcher, Christmas Memory Match (seorang); Santa Dice Race, Mystery Gift Battle, Guess the Secret Number, **ABUMAR Family Quiz** dan **Emoji Challenge** (berbilang pemain, 2–23 orang).
+- **7 permainan:** Gift Catcher, Gift Memory Match (seorang); Family Dice Race, Mystery Gift Battle, Guess the Secret Number, **ABUMAR Family Quiz** dan **Emoji Challenge** (berbilang pemain, 2–23 orang).
 - Kuiz dan Emoji menggunakan enjin ronde serentak (`lib/rooms/rounds.js`): jawapan betul disembunyikan di pelayan sehingga ronde ditutup, satu jawapan seorang setiap ronde, markah 1 mata sebenar betul. Soalan keluarga buatan hos (3–30) disahkan di pelayan.
 - **Bilik:** awam (disenaraikan dalam *Bilik Terbuka*: hanya permainan, hos, bilangan pemain) atau peribadi (kod sahaja). Bersedia/Belum Bersedia, hos boleh mengeluarkan pemain sebelum mula, kiraan detik mula 3 saat diselaraskan pelayan. API lalai: peribadi dan tidak memerlukan Bersedia; UI mencipta bilik dengan Bersedia diwajibkan.
 - **Skrin keputusan** dikongsi: pemenang, podium, kedudukan penuh, Kongsi Keputusan (teks WhatsApp), Main Lagi, Kembali ke Arcade. Setiap perlawanan siap direkod sekali; perlawanan ditinggalkan tidak direkod.
@@ -106,7 +106,7 @@ Ujian baharu: `scripts/test-mobile-v3.py`, `test-rounds.mjs`, `test-rounds-ui.py
 
 - **Dua bahasa:** ikon glob di penjuru atas memilih Bahasa Melayu (lalai) atau English; pilihan disimpan pada peranti (`ss26-lang`). Kamus tempatan di `lib/i18n-en.js` (kunci = teks Melayu). Nama peserta tidak pernah diterjemah. Mesej WhatsApp admin dan kata pengesahan taipan (SAHKAN, KOSONGKAN, UBAH, KELUARKAN, UNDI) kekal dalam Bahasa Melayu.
 - **Ikon bunyi:** butang bulat kecil (hidup/senyap) di sebelah glob.
-- **Pilih nama daripada senarai:** semua permainan (Gift Catcher, Memory Match, Dice Race, "markah terbaik saya") guna senarai 23 peserta aktif. Pelayan mengesahkan ID peserta (`p01`-`p23`); tiada nama bebas, tiada tanpa-nama, tiada pendua dalam satu bilik. PIN Secret Santa **tidak** diperlukan untuk bermain.
+- **Pilih nama daripada senarai:** semua permainan (Gift Catcher, Memory Match, Dice Race, "markah terbaik saya") guna senarai 23 peserta aktif. Pelayan mengesahkan ID peserta (`p01`-`p23`); tiada nama bebas, tiada tanpa-nama, tiada pendua dalam satu bilik. PIN Gift Exchange **tidak** diperlukan untuk bermain.
 - **Markah lama (nama panggilan):** dikekalkan berasingan di bahagian "Markah lama" dan tidak diberi kepada sesiapa secara automatik. Admin boleh menetapkan satu markah lama kepada peserta (tab *markah*, perlu SAHKAN; markah lebih tinggi dikekalkan).
 - **Papan Markah:** penapis Semua / Gift Catcher / Memory Match / Dice Race. Dice Race direkod oleh pelayan sekali sahaja apabila perlawanan tamat (pemenang, Top 3, perlawanan terkini). Kedudukan: menang, kemudian Top 3. Mata dadu mentah tidak dicampur antara bilik. Hanya pemain yang sampai sasaran diberi kedudukan, mengikut format hos. Admin boleh padam satu perlawanan atau kosongkan keputusan Dice.
 
@@ -182,13 +182,13 @@ BASE=http://localhost:3100 python3 scripts/test-audio-ui.py # ujian muzik/bunyi 
 - **Jemputan / Invites:** host gets Copy Code, WhatsApp, QR; every Join area has a camera **Scan QR** (camera only on tap, stopped on close, manual fallback). An invite dies when the host starts. All players see the same server-timed 3-2-1 countdown.
 - **Emoji Challenge:** 24 clues per tier; each player gets a DIFFERENT clue each round (no repeats per player, same difficulty mix for all).
 - **Family Quiz:** every player (host included) must add at least one original question; the quiz mixes built-in and family questions, nobody sees their own question, everyone gets the same count and mix. The bank stays server-side.
-- **Pelepasan 4 PM / Release gate:** Family Quiz and Emoji Challenge are locked until **Sat 26 Dec 2026, 4:00 PM MYT** (`lib/schedule.js`, enforced server-side on create/join/invite/actions; fail-closed). The Mystery Santa reveal (6 PM) is unchanged and separate.
+- **Pelepasan 4 PM / Release gate:** Family Quiz and Emoji Challenge are locked until **Sat 26 Dec 2026, 4:00 PM MYT** (`lib/schedule.js`, enforced server-side on create/join/invite/actions; fail-closed). The Mystery Giver reveal (6 PM) is unchanged and separate.
 - **Musim acara / Event season:** from 4 PM all leaderboards and the Family Champion start a new **Acara/Event** season; earlier records stay under **Sejarah/History** (nothing is deleted, no cron). A multiplayer match belongs to the season of its server START time; single-player scores are attributed by submission time (a run started just before 4 PM and submitted after counts as event).
 - **Podium:** gold/silver/bronze stage above the full ranking (ties share a place).
 - Tests: set `GAME_SCHEDULE_NOW_MS` (ignored in production builds) to simulate the clock, e.g. `scripts/test-schedule.mjs` (MODE=pre/post) and `scripts/test-release-ui.py`.
 
 ## V3 progress (see RESUME NOTE)
 
-Done and tested: server-stamped single-player runs (season fixed at start; forged/duplicate run ids refused; not cheat-proof), tie-aware standings and podium, safe match references (no room codes in public views), role-aware nav (Admin only with a server-verified admin session; `/api/admin/session`), "ABUMAR Gift Exchange · Christmas Edition 2026" branding and page titles, desktop layouts, shared stats adapter (`lib/rooms/stats.js`), Profile page with XP/levels/achievements and PIN-verified nickname/banner (`/api/profile`, `/api/profile/session`).
+Done and tested: server-stamped single-player runs (season fixed at start; forged/duplicate run ids refused; not cheat-proof), tie-aware standings and podium, safe match references (no room codes in public views), role-aware nav (Admin only with a server-verified admin session; `/api/admin/session`), "ABUMAR Gift Exchange · Family Gathering 2026" branding and page titles, desktop layouts, shared stats adapter (`lib/rooms/stats.js`), Profile page with XP/levels/achievements and PIN-verified nickname/banner (`/api/profile`, `/api/profile/session`).
 
-RESUME NOTE — not started yet: avatar upload/consent (needs `sharp` re-encode; `sharp` is present via Next but not a declared dependency), Guess Family Birthday (admin-only private import + consent; NO real dates in the repo), /event-tv, admin Event Control Centre extras, PWA manifest/icons/service worker, certificate, tournament, replay, About, feedback/rating. Admin leaderboard tools only manage the pre-event (History) boards and matches.
+RESUME NOTE (V4) — done: neutral Family Gathering branding, optional participant sign-in with Ranked/Practice modes, avatars (sharp re-encode, consent + admin approval), profile rework. NOT started: Guess Family Birthday (admin-only private import + consent; NO real dates in the repo), /event-tv, admin Event Control Centre extras, PWA manifest/icons/service worker, certificate, tournament, replay, About, feedback/rating, admin UI card for avatar approval (API action exists). No brand kit received yet. Test flag GAME_AUTH_OPTIONAL is ignored in production. Admin leaderboard tools only manage the History boards and matches.

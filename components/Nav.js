@@ -7,7 +7,7 @@ import { useLang } from "./LangProvider";
 import { useGameLock } from "../lib/lock";
 
 const items = () => [
-  { href: "/", label: t("Utama"), sub: "Secret Santa", icon: "🎁" },
+  { href: "/", label: t("Utama"), sub: "Gift Exchange", icon: "🎁" },
   { href: "/bermain", label: t("Arcade"), sub: "Mini Games", icon: "🎮" },
   { href: "/papan-markah", label: "Leaderboard", sub: "Family Scores", icon: "🏆" },
   { href: "/profil", label: t("Profil"), sub: "Player", icon: "👤" },

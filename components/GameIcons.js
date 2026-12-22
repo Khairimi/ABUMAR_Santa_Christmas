@@ -1,26 +1,16 @@
-// Original, friendly Christmas illustrations for the Memory Match cards (inline SVG).
+// Original, neutral gift-and-celebration illustrations for the Memory Match cards (inline SVG).
 const P = { red: "#A43131", green: "#20543C", gold: "#C9A45C", cream: "#F9F5EB", white: "#FFFFFF", skin: "#F2C9A5", blue: "#2F5D8C" };
 
 export const ICON_LABEL = {
-  santa: "Santa", gift: "Hadiah", bell: "Loceng", snowman: "Orang salji",
-  ornament: "Hiasan bola", tree: "Pokok Krismas", star: "Bintang", cane: "Gula-gula tongkat",
+  heart: "Hati", gift: "Hadiah", ribbon: "Reben", balloon: "Belon",
+  gem: "Permata", trophy: "Piala", star: "Bintang", cake: "Kek",
 };
 
 export function Icon({ type }) {
   const common = { viewBox: "0 0 64 64", "aria-hidden": "true", focusable: "false" };
   switch (type) {
-    case "santa":
-      return (
-        <svg {...common}>
-          <circle cx="32" cy="38" r="17" fill={P.skin} />
-          <path d="M14 40c0 16 36 16 36 0-4 10-32 10-36 0z" fill={P.white} />
-          <path d="M16 28c0-16 32-16 32 0z" fill={P.red} />
-          <rect x="14" y="26" width="36" height="8" rx="4" fill={P.white} />
-          <circle cx="50" cy="14" r="5" fill={P.white} />
-          <circle cx="26" cy="36" r="2" fill="#222" /><circle cx="38" cy="36" r="2" fill="#222" />
-          <circle cx="32" cy="41" r="3.2" fill="#D98A7A" />
-        </svg>
-      );
+    case "heart":
+      return (<svg {...common}><path d="M32 56C10 40 6 28 6 20a13 13 0 0 1 26-3 13 13 0 0 1 26 3c0 8-4 20-26 36z" fill={P.red} /><path d="M14 20a8 8 0 0 1 8-8" stroke={P.cream} strokeWidth="3" strokeLinecap="round" fill="none" opacity=".6" /></svg>);
     case "gift":
       return (
         <svg {...common}>
@@ -30,46 +20,14 @@ export function Icon({ type }) {
           <path d="M32 20c-4-12-18-10-14-3 3 5 14 3 14 3zM32 20c4-12 18-10 14-3-3 5-14 3-14 3z" fill="none" stroke={P.cream} strokeWidth="3.5" strokeLinecap="round" />
         </svg>
       );
-    case "bell":
-      return (
-        <svg {...common}>
-          <path d="M32 8a4 4 0 0 1 4 4v1c9 2 14 9 14 18v8l5 6H9l5-6v-8c0-9 5-16 14-18v-1a4 4 0 0 1 4-4z" fill={P.gold} />
-          <path d="M20 28c1-6 5-10 10-11" stroke={P.cream} strokeWidth="3" strokeLinecap="round" fill="none" opacity=".8" />
-          <circle cx="32" cy="54" r="5" fill={P.red} />
-          <path d="M44 6l6 6M52 14l-6-2" stroke={P.green} strokeWidth="3" strokeLinecap="round" />
-        </svg>
-      );
-    case "snowman":
-      return (
-        <svg {...common}>
-          <circle cx="32" cy="45" r="16" fill={P.white} stroke="#C8D3CE" strokeWidth="2" />
-          <circle cx="32" cy="22" r="11" fill={P.white} stroke="#C8D3CE" strokeWidth="2" />
-          <rect x="21" y="6" width="22" height="9" rx="2" fill="#333" /><rect x="17" y="13" width="30" height="4" rx="2" fill="#333" />
-          <circle cx="28" cy="20" r="1.8" fill="#222" /><circle cx="36" cy="20" r="1.8" fill="#222" />
-          <path d="M32 24l9 2-9 2z" fill="#E07B2E" />
-          <circle cx="32" cy="40" r="2" fill="#222" /><circle cx="32" cy="48" r="2" fill="#222" />
-          <path d="M20 34h24" stroke={P.red} strokeWidth="4" strokeLinecap="round" />
-        </svg>
-      );
-    case "ornament":
-      return (
-        <svg {...common}>
-          <rect x="28" y="4" width="8" height="9" rx="2" fill={P.gold} />
-          <circle cx="32" cy="38" r="22" fill={P.red} />
-          <path d="M12 34q20 12 40 0" stroke={P.gold} strokeWidth="4" fill="none" />
-          <path d="M14 44q18 10 36 0" stroke={P.gold} strokeWidth="3" fill="none" />
-          <circle cx="23" cy="26" r="4.5" fill={P.white} opacity=".4" />
-        </svg>
-      );
-    case "tree":
-      return (
-        <svg {...common}>
-          <path d="M32 4l16 18H38l14 16H40l14 16H10l14-16H12l14-16H16z" fill={P.green} />
-          <rect x="27" y="52" width="10" height="9" fill="#7A4A2A" />
-          <path d="M32 2l2 5 5 .5-4 3.5 1.2 5L32 13.5 27.800 16l1.200-5-4-3.500 5-.5z" fill={P.gold} />
-          <circle cx="25" cy="34" r="2.8" fill={P.red} /><circle cx="40" cy="44" r="2.8" fill={P.gold} /><circle cx="30" cy="22" r="2.4" fill={P.gold} />
-        </svg>
-      );
+    case "ribbon":
+      return (<svg {...common}><path d="M32 30c-8-16-24-14-20-4 3 7 20 4 20 4zM32 30c8-16 24-14 20-4-3 7-20 4-20 4z" fill={P.gold} /><circle cx="32" cy="30" r="6" fill={P.red} /><path d="M28 34l-8 22 10-6 2 6 4-18zM36 34l8 22-10-6-2 6-4-18z" fill={P.green} /></svg>);
+    case "balloon":
+      return (<svg {...common}><ellipse cx="32" cy="26" rx="18" ry="21" fill={P.blue} /><path d="M28 47h8l-4 6z" fill={P.blue} /><path d="M32 53c-4 4 4 6 0 10" stroke={P.gold} strokeWidth="2.5" fill="none" strokeLinecap="round" /><ellipse cx="24" cy="18" rx="4" ry="7" fill={P.white} opacity=".35" transform="rotate(20 24 18)" /></svg>);
+    case "gem":
+      return (<svg {...common}><path d="M16 10h32l12 16-28 32L4 26z" fill={P.green} /><path d="M4 26h56M22 26l10 32 10-32M16 10l6 16M48 10l-6 16M22 26l10-16 10 16" stroke={P.cream} strokeWidth="2" fill="none" strokeLinejoin="round" opacity=".8" /></svg>);
+    case "trophy":
+      return (<svg {...common}><path d="M18 8h28v18a14 14 0 0 1-28 0z" fill={P.gold} /><path d="M18 14H8c0 10 4 15 11 16M46 14h10c0 10-4 15-11 16" stroke={P.gold} strokeWidth="3.5" fill="none" /><rect x="28" y="38" width="8" height="10" fill={P.gold} /><rect x="18" y="48" width="28" height="9" rx="2" fill={P.red} /></svg>);
     case "star":
       return (
         <svg {...common}>
@@ -77,13 +35,8 @@ export function Icon({ type }) {
           <path d="M32 14l4 10" stroke={P.cream} strokeWidth="3" strokeLinecap="round" opacity=".7" />
         </svg>
       );
-    case "cane":
-      return (
-        <svg {...common}>
-          <path d="M22 58V24a12 12 0 0 1 24 0" fill="none" stroke={P.white} strokeWidth="11" strokeLinecap="round" />
-          <path d="M22 58V24a12 12 0 0 1 24 0" fill="none" stroke={P.red} strokeWidth="11" strokeLinecap="round" strokeDasharray="7 8" />
-        </svg>
-      );
+    case "cake":
+      return (<svg {...common}><rect x="10" y="30" width="44" height="26" rx="4" fill={P.red} /><path d="M10 38q8 8 11 0t11 0 11 0 11 0v-8H10z" fill={P.cream} /><rect x="30" y="16" width="4" height="14" fill={P.gold} /><path d="M32 6c4 4 3 8 0 9-3-1-4-5 0-9z" fill="#E07B2E" /></svg>);
     default:
       return null;
   }

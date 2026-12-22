@@ -224,7 +224,7 @@ export async function POST(req) {
       return json({ ok: true });
     }
 
-    // ---- Mystery Santa reveal schedule (separate from the gift-exchange date above) ----
+    // ---- Mystery Giver reveal schedule (separate from the gift-exchange date above) ----
     if (body.action === "santa-set-time") {
       if (body.confirm !== "UBAH") return json({ error: "Pengesahan tidak betul. Taip UBAH untuk mengesahkan." }, 400);
       const iso = klToIso(body.date, body.time);
@@ -235,6 +235,15 @@ export async function POST(req) {
     if (body.action === "santa-reset-time") {
       if (body.confirm !== "UBAH") return json({ error: "Pengesahan tidak betul. Taip UBAH untuk mengesahkan." }, 400);
       await d.del(K.santaAt);
+      return json({ ok: true });
+    }
+
+    // ---- avatar photos: public display needs the owner's opt-in AND this approval (use it for guardian-approved cases) ----
+    if (body.action === "avatar-approve" || body.action === "avatar-remove") {
+      if (typeof body.pid !== "string" || !(await whoIs(body.pid))) return json({ error: "Peserta tidak sah." }, 400);
+      const prof = (await d.get(GK.profile(body.pid))) || {};
+      if (body.action === "avatar-remove") { await d.del(GK.avatar(body.pid)); await d.set(GK.profile(body.pid), { ...prof, photo: 0, share: false, approved: false, av: (prof.av || 0) + 1, at: Date.now() }); }
+      else await d.set(GK.profile(body.pid), { ...prof, approved: !!body.on, av: (prof.av || 0) + 1, at: Date.now() });
       return json({ ok: true });
     }
 

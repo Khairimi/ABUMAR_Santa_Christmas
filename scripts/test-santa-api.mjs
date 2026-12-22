@@ -1,4 +1,4 @@
-// Mystery Santa reveal: backend tests (reverse lookup, server-time unlock, auth, early rejection, separation of data).
+// Mystery Giver reveal: backend tests (reverse lookup, server-time unlock, auth, early rejection, separation of data).
 //   BASE=http://localhost:3800 SESSION_SECRET=... ADMIN_PASSWORD=... node scripts/test-santa-api.mjs   (fresh server)
 const BASE=process.env.BASE||"http://localhost:3800", PW=process.env.ADMIN_PASSWORD;
 let P=0,F=0; const ok=(c,m)=>{c?P++:F++;console.log(c?"  PASS":"  FAIL",m)};

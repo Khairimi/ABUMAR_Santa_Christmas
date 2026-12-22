@@ -13,7 +13,7 @@ export function InviteBar({ room }) {
   const [qr, setQr] = useState(false), [msg, setMsg] = useState("");
   if (!room.you.isHost || !room.invite) return null;
   const link = buildInvite(window.location.origin, room.game, room.code, room.invite);
-  const text = `🎄 ABUMAR Arcade · ${t(room.gameName)}\n${t("Kod bilik")}: ${room.code}\n${t("Sertai di sini")}: ${link}`;
+  const text = `✨ ABUMAR Arcade · ${t(room.gameName)}\n${t("Kod bilik")}: ${room.code}\n${t("Sertai di sini")}: ${link}`;
   async function copyMsg() { try { await navigator.clipboard.writeText(text); setMsg(t("✔ Mesej jemputan disalin. Tampal di WhatsApp.")); } catch { setMsg(t("Tidak dapat menyalin. Cuba lagi.")); } setTimeout(() => setMsg(""), 3500); }
   async function nativeShare(e) { if (navigator.share) { e.preventDefault(); try { await navigator.share({ text }); } catch {} } }
   return (

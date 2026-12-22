@@ -1,4 +1,4 @@
-// Subtle falling snow (pure CSS, 22 flakes). Hidden when the user prefers reduced motion.
+// Subtle falling confetti (pure CSS, 22 specks). Hidden when the user prefers reduced motion.
 const FLAKES = Array.from({ length: 22 }, (_, i) => ({
   left: (i * 47) % 100,
   size: 4 + ((i * 7) % 6),

@@ -10,7 +10,7 @@ import ResultScreen from "./ResultScreen";
 const FACE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 const MEDAL = ["🥇", "🥈", "🥉"];
 
-// Game board for Santa Dice Race: current turn, dice, live scores, and the final ranking.
+// Game board for Family Dice Race: current turn, dice, live scores, and the final ranking.
 export default function DiceBoard({ room, act, busy, serverNow }) {
   useLang(); // re-render (without remounting) when the language changes
   const you = room.you.id;

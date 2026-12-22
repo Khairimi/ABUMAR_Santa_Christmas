@@ -16,7 +16,7 @@ function drawScene(ctx, s) {
   for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.arc((i * 83) % W, (i * 47) % (H - 120) + 6, 1.4 + (i % 3) * 0.5, 0, 7); ctx.fill(); }
   ctx.fillStyle = "#E8C97A"; ctx.beginPath(); ctx.arc(W - 52, 54, 22, 0, 7); ctx.fill();
   ctx.fillStyle = "#12362A"; ctx.beginPath(); ctx.arc(W - 44, 48, 20, 0, 7); ctx.fill();
-  // snowy ground
+  // ivory ground
   ctx.fillStyle = "#F9F5EB";
   ctx.beginPath(); ctx.moveTo(0, H - 24); ctx.quadraticCurveTo(W * 0.3, H - 40, W * 0.6, H - 26); ctx.quadraticCurveTo(W * 0.85, H - 16, W, H - 30); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
 
@@ -30,17 +30,13 @@ function drawScene(ctx, s) {
     ctx.restore();
   }
 
-  // Santa with his sack (original character)
+  // Gift basket (original, neutral)
   const x = s.santaX, y = SANTA_Y;
-  ctx.fillStyle = "#7A4A2A"; ctx.beginPath(); ctx.ellipse(x, y + 24, SANTA_W / 2, 12, 0, 0, 7); ctx.fill(); // sack rim
-  ctx.fillStyle = "#A43131"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - 22, y + 2, 44, 36, 14); else ctx.rect(x - 22, y + 2, 44, 36); ctx.fill(); // coat
-  ctx.fillStyle = "#222"; ctx.fillRect(x - 22, y + 24, 44, 6); // belt
-  ctx.fillStyle = "#C9A45C"; ctx.fillRect(x - 5, y + 23, 10, 8);
-  ctx.fillStyle = "#F2C9A5"; ctx.beginPath(); ctx.arc(x, y - 8, 15, 0, 7); ctx.fill(); // face
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y + 1, 12, 0, Math.PI); ctx.fill(); // beard
-  ctx.fillStyle = "#A43131"; ctx.beginPath(); ctx.moveTo(x - 16, y - 14); ctx.quadraticCurveTo(x, y - 46, x + 18, y - 22); ctx.lineTo(x + 16, y - 12); ctx.closePath(); ctx.fill(); // hat
-  ctx.fillStyle = "#fff"; ctx.fillRect(x - 17, y - 16, 34, 7); ctx.beginPath(); ctx.arc(x + 19, y - 22, 5, 0, 7); ctx.fill();
-  ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(x - 5, y - 9, 1.8, 0, 7); ctx.arc(x + 5, y - 9, 1.8, 0, 7); ctx.fill();
+  ctx.fillStyle = "#8a5a32"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - 36, y + 4, 72, 36, [4, 4, 16, 16]); else ctx.rect(x - 36, y + 4, 72, 36); ctx.fill();
+  ctx.strokeStyle = "#5e3b1f"; ctx.lineWidth = 2; for (let i = -24; i <= 24; i += 12) { ctx.beginPath(); ctx.moveTo(x + i, y + 6); ctx.lineTo(x + i, y + 38); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(x - 36, y + 20); ctx.lineTo(x + 36, y + 20); ctx.stroke();
+  ctx.fillStyle = "#D9BA76"; ctx.fillRect(x - 38, y, 76, 8); // rim
+  ctx.strokeStyle = "#691A2C"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y + 2, 26, Math.PI, 0); ctx.stroke(); // handle
 }
 
 export default function CatcherGame({ onExit }) {
@@ -126,7 +122,7 @@ export default function CatcherGame({ onExit }) {
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); cancelAnimationFrame(raf.current); };
   }, []);
 
-  // test hook (only with ?test=1): lets the automated test read the game and steer Santa
+  // test hook (only with ?test=1): lets the automated test read the game and steer the basket
   useEffect(() => {
     if (typeof location !== "undefined" && /[?&]test=1/.test(location.search)) {
       window.__SS_TEST__ = { state: () => sRef.current, setTarget: (x) => { inputRef.current.targetX = x; } };
@@ -148,7 +144,7 @@ export default function CatcherGame({ onExit }) {
   });
 
   return (
-    <section className="game" aria-label={t("Santa Gift Catcher")}>
+    <section className="game" aria-label={t("Gift Catcher")}>
       <div className="hudbar">
         <div className="hud"><span>{t("Skor")}</span><b data-testid="score">{hud.score}</b></div>
         <div className="hud"><span>{t("Masa")}</span><b data-testid="time">{hud.left}s</b></div>
@@ -162,13 +158,13 @@ export default function CatcherGame({ onExit }) {
           ref={canvasRef}
           className="playfield"
           role="img"
-          aria-label={t("Padang permainan: gerakkan Santa ke kiri dan kanan untuk menangkap hadiah")}
+          aria-label={t("Padang permainan: gerakkan bakul ke kiri dan kanan untuk menangkap hadiah")}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         />
         {phase === "ready" && (
           <div className="overlay-game">
-            <h2>{t("🎅 Santa Gift Catcher")}</h2>
-            <p>{t("Gerakkan Santa untuk menangkap hadiah yang jatuh. Anda ada 30 saat!")}</p>
+            <h2>{t("🎁 Gift Catcher")}</h2>
+            <p>{t("Gerakkan bakul untuk menangkap hadiah yang jatuh. Anda ada 30 saat!")}</p>
             <p className="small">{t("Seret jari pada skrin, guna butang besar di bawah, atau tekan anak panah ← →.")}</p>
             <button type="button" className="btn block" onClick={start}>{t("▶ Mula Main")}</button>
           </div>

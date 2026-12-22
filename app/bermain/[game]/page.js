@@ -6,7 +6,7 @@ import RoomApp from "../../../components/rooms/RoomApp";
 import { t } from "../../../lib/i18n";
 import { useLang } from "../../../components/LangProvider";
 
-// Multiplayer room pages for the newer games. (Santa Dice Race keeps its original /bermain/dadu page.)
+// Multiplayer room pages for the newer games. (Family Dice Race keeps its original /bermain/dadu page.)
 const PAGES = {
   hadiah: { game: "gifts", title: "Mystery Gift Battle", sub: "Pilih kotak hadiah misteri. Siapa paling bertuah?" },
   kuiz: { game: "quiz", title: "ABUMAR Family Quiz", sub: "Semua menjawab serentak di telefon masing-masing." },

@@ -1,5 +1,5 @@
 // Room state (polling) and room actions. Authorised ONLY by the room-scoped token issued when the person created or joined
-// that room: the Secret Santa admin cookie / PINs play no part here, and a token works for its own room only.
+// that room: the Gift Exchange admin cookie / PINs play no part here, and a token works for its own room only.
 import { GK } from "../../../../lib/store";
 import { readRoom, roomAction, viewFor, CODE_RE } from "../../../../lib/rooms/engine";
 import { json, fail, readBody, sameOriginJson, hit, clientIp } from "../../../../lib/security";

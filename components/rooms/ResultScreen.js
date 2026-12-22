@@ -21,9 +21,9 @@ export default function ResultScreen({ room, rows, act, busy, settingsLine, rule
   const headline = winners.length === 0 ? t("Tiada pemenang") : winners.length === 1 ? t("🏆 {name} menang!", { name: winners[0].name }) : t("🤝 Seri! {name}", { name: names(winners) });
 
   function shareText() {
-    const lines = [`🎄 ABUMAR Arcade · ${t(room.gameName)}`, headline];
+    const lines = [`✨ ABUMAR Arcade · ${t(room.gameName)}`, headline];
     rows.forEach((r) => lines.push(`${r.rank ? medal(r.rank) : "•"} ${r.rank && r.rank > 3 ? r.rank + "." : ""} ${r.name} — ${r.label}`.replace(/\s+/g, " ")));
-    lines.push(`${t("Kod bilik")} ${room.code} · ABUMAR Secret Santa 2026`);
+    lines.push(`${t("Kod bilik")} ${room.code} · ABUMAR Gift Exchange 2026`);
     return lines.join("\n");
   }
   async function share() {

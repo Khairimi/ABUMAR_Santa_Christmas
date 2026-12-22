@@ -11,14 +11,14 @@ export default function Hero() {
       <Snowflake className="deco e" />
       <div className="wrap">
         <h1>
-          ABUMAR Gift Exchange <span className="year">Christmas Edition 2026</span>
+          ABUMAR Gift Exchange <span className="year">Family Gathering 2026</span>
         </h1>
-        <h3 className="brandsub" data-testid="brand-sub">Christmas Event Management &amp; Gaming Centre</h3>
+        <h3 className="brandsub" data-testid="brand-sub">Family Event Management &amp; Gaming Centre</h3>
         <div className="photo-frame">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/family.jpg" alt={t("Gambar keluarga ABUMAR")} width="528" height="345" />
         </div>
-        <p className="tagline">Exchange Gifts. Play Together. Create Memories.</p>
+        <p className="tagline">One Family. One Gathering. Endless Memories.</p>
       </div>
     </header>
   );

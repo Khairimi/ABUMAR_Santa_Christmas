@@ -1,9 +1,8 @@
-// Small, quiet Christmas decorations (inline SVG, no external files). All are decorative only.
-export function Snowflake({ className, color = "#F9F5EB" }) {
+// Small, quiet neutral decorations (sparkles, stars, ribbons, balloons) (inline SVG, no external files). All are decorative only.
+export function Snowflake({ className, color = "#FFF3DC" }) { // a four-point sparkle
   return (
-    <svg className={className} viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round">
-      <path d="M20 3v34M5.5 11.5l29 17M5.5 28.5l29-17" />
-      <path d="M16 6l4 4 4-4M16 34l4-4 4 4M5 15l5.5 1.5L9 22M35 25l-5.5-1.5L31 18M5 25l5.5-1.5L9 18M35 15l-5.5 1.5L31 22" />
+    <svg className={className} viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 3c1 9 4 14 17 17-13 3-16 8-17 17-1-9-4-14-17-17 13-3 16-8 17-17z" />
     </svg>
   );
 }
@@ -16,23 +15,23 @@ export function Star({ className, color = "#C9A45C" }) {
   );
 }
 
-export function Ornament({ className }) {
+export function Ornament({ className }) { // a balloon
   return (
     <svg className={className} viewBox="0 0 40 50" aria-hidden="true">
-      <rect x="17" y="2" width="6" height="7" rx="1.5" fill="#C9A45C" />
-      <circle cx="20" cy="30" r="17" fill="#A43131" />
-      <path d="M8 26q12 8 24 0" stroke="#C9A45C" strokeWidth="2.5" fill="none" />
-      <circle cx="14" cy="22" r="3" fill="#fff" opacity=".35" />
+      <ellipse cx="20" cy="20" rx="14" ry="17" fill="#691A2C" />
+      <path d="M17 36h6l-3 5z" fill="#691A2C" />
+      <path d="M20 41c-3 3 3 5 0 8" stroke="#D9BA76" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <ellipse cx="14" cy="13" rx="3" ry="5" fill="#fff" opacity=".35" />
     </svg>
   );
 }
 
-export function Pine({ className }) {
+export function Pine({ className }) { // a ribbon bow
   return (
-    <svg className={className} viewBox="0 0 60 40" aria-hidden="true" fill="none" stroke="#9fd0b0" strokeWidth="2.4" strokeLinecap="round">
-      <path d="M4 20h52" />
-      <path d="M12 20l-6-9M12 20l-6 9M24 20l-6-10M24 20l-6 10M36 20l-6-10M36 20l-6 10M48 20l-6-10M48 20l-6 10M56 20l-4-7M56 20l-4 7" />
-      <circle cx="30" cy="20" r="2.6" fill="#A43131" stroke="none" />
+    <svg className={className} viewBox="0 0 60 40" aria-hidden="true" fill="none" stroke="#D9BA76" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M30 20C22 6 8 8 10 17c2 8 20 3 20 3zM30 20c8-14 22-12 20-3-2 8-20 3-20 3z" />
+      <circle cx="30" cy="20" r="3.2" fill="#691A2C" stroke="none" />
+      <path d="M28 24l-6 13M32 24l6 13" />
     </svg>
   );
 }

@@ -21,7 +21,7 @@ export async function GET(req) {
       Promise.all(IDS.map((id) => remaining(K.lock(id)))), // real lockout: starts at the 5th wrong PIN
       d.get(K.drawnAt),
       d.get(K.event),
-      Promise.all(IDS.map((id) => d.get(K.santaSeen(id)))), // Mystery Santa reveal status: its own keys, not K.viewed
+      Promise.all(IDS.map((id) => d.get(K.santaSeen(id)))), // Mystery Giver reveal status: its own keys, not K.viewed
       getSantaAt(),
     ]);
     const rows = IDS.map((id, i) => ({

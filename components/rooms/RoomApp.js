@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadSession, saveSession, clearSession, post } from "../../lib/rooms/client";
 import ParticipantSelect from "../ParticipantSelect";
+import ModeBar from "../ModeBar";
+import PlayerAvatar from "../PlayerAvatar";
+import { useAuth, openLogin } from "../../lib/auth-client";
 import { META, roValue } from "../../lib/rooms/meta";
 import DiceBoard from "./DiceBoard";
 import GiftBoard from "./GiftBoard";
@@ -101,7 +104,7 @@ export default function RoomApp({ game = "dice" }) {
     setBusy(true); setMsg("");
     const r = await post("/api/rooms", body);
     setBusy(false);
-    if (!r.ok) return setMsg(t(r.error || t("Gagal.")));
+    if (!r.ok) { if (r.needLogin) openLogin("Bilik bermarkah: log masuk dengan kod rahsia anda untuk menyertai atau mencipta."); return setMsg(t(r.error || t("Gagal."))); }
     const ns = { code: r.code, token: r.token, game, pid: body.pid };
     saveSession(ns); restored.current = false; sref.current = ns;
     apply(r); setSession(ns);
@@ -116,7 +119,7 @@ export default function RoomApp({ game = "dice" }) {
       <Link href="/bermain" className="btn block">{t("Kembali ke Arcade")}</Link>
     </section>
   );
-  if (!session) return <Entry game={game} icon={(META[game] || META.dice).icon} onCreate={(pid) => enter({ action: "create", game, pid, requireReady: true })} onJoin={(code, pid, inv) => enter({ action: "join", code, pid, inv: inv || undefined })} busy={busy} msg={msg} />;
+  if (!session) return <Entry game={game} icon={(META[game] || META.dice).icon} onCreate={(pid, mode) => enter({ action: "create", game, pid, mode, requireReady: true })} onJoin={(code, pid, inv) => enter({ action: "join", code, pid, inv: inv || undefined })} busy={busy} msg={msg} />;
   if (!room) return <section className="card center" role="status"><p>{t("Memuatkan bilik…")}</p><button className="btn ghost" onClick={() => leaveLocal()}>{t("Batal")}</button></section>;
 
   const Board = BOARDS[room.game];
@@ -151,14 +154,16 @@ function OpenRooms({ game, pid, onJoin, busy }) {
   );
 }
 
-const GAME_NAMES = { dice: "Santa Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
+const GAME_NAMES = { dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
 async function checkInvite(code, inv) {
   try { const r = await fetch(`/api/rooms?invite=1&code=${encodeURIComponent(code)}&inv=${encodeURIComponent(inv)}`, { cache: "no-store" }); return r.ok ? await r.json() : { valid: false, reason: "gone" }; } catch { return { valid: false, reason: "gone" }; }
 }
 
 function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
   useLang();
-  const [pid, setPid] = useState(""); // the family member picked from the dropdown (no typed names)
+  const auth = useAuth();
+  const [pick, setPid] = useState(""); // practice only: the family member picked from the dropdown (display name; not authentication)
+  const pid = auth.ranked ? auth.pid : pick; // ranked: the VERIFIED participant, never the dropdown
   const [code, setCode] = useState("");
   const [inv, setInv] = useState("");
   const [note, setNote] = useState(null); // { kind: "ok"|"err", text, href? }
@@ -187,13 +192,17 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
     <>
       {msg && <div className="msg info" role="status">{msg}</div>}
       {note && <div className={"msg " + (note.kind === "ok" ? "info" : "err")} role="status" data-testid="invite-note">{note.text}{note.href && <> <a href={note.href} className="btnlink" data-testid="invite-goto">{t("Buka permainan itu")}</a></>}</div>}
-      <section className="card">
-        <ParticipantSelect id="r-pid" label={t("Nama anda")} value={pid} onChange={setPid} />
-      </section>
+      <ModeBar compact />
+      {!auth.ranked && (
+        <section className="card">
+          <ParticipantSelect id="r-pid" label={t("Nama anda")} value={pick} onChange={setPid} />
+          <p className="small" style={{ marginBottom: 0 }}>{t("Mod latihan: nama ini hanya untuk paparan dan tidak mengesahkan identiti.")}</p>
+        </section>
+      )}
       <section className="card">
         <h2>{t("Cipta Bilik Baharu")}</h2>
         <p className="small" style={{ marginTop: 0 }}>{t("Anda menjadi hos dan memilih tetapan permainan. Kongsi kod bilik dengan keluarga.")}</p>
-        <button className="btn block" disabled={busy || !pid} onClick={() => onCreate(pid)} data-testid="room-create">{icon} {t("Cipta Bilik")}</button>
+        <button className="btn block" disabled={busy || !pid} onClick={() => onCreate(pid, auth.ranked ? "ranked" : "practice")} data-testid="room-create">{icon} {t("Cipta Bilik")}</button>
       </section>
       <OpenRooms game={game} pid={pid} onJoin={onJoin} busy={busy} />
       <section className="card">
@@ -271,7 +280,7 @@ function Lobby({ room, act, busy, serverNow }) {
         <ul className="plist" aria-label={t("Senarai pemain")}>
           {live.map((p) => (
             <li key={p.id} className={p.id === room.you.id ? "me" : ""} data-ready={p.ready ? "1" : "0"}>
-              <span>{p.name}{p.id === room.you.id ? " " + t("(anda)") : ""}</span>
+              <span className="nmav"><PlayerAvatar pid={p.id} name={p.name} size={28} /> <span>{p.name}{p.id === room.you.id ? " " + t("(anda)") : ""}</span></span>
               <span className="lobrow">
                 {p.isHost ? <span className="badge yes">{t("Hos")}</span> : <span className={"badge " + (p.ready ? "yes" : "no")} data-testid={"ready-" + p.id}>{p.ready ? "✔ " + t("Bersedia") : t("Belum Bersedia")}</span>}
                 {host && !p.isHost && !counting && <button type="button" className="btn small ghost" disabled={busy} aria-label={t("Keluarkan {name}", { name: p.name })} data-testid={"kick-" + p.id} onClick={() => { if (window.confirm(t("Keluarkan {name} daripada bilik?", { name: p.name }))) act({ action: "kick", pid: p.id }); }}>🚫</button>}

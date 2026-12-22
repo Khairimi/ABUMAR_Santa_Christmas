@@ -1,6 +1,8 @@
 # Two real browsers (host + player) at phone size for the two new multiplayer games. Needs a FRESH server on BASE.
 import os, re, json, urllib.request
 from playwright.sync_api import sync_playwright
+import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from _ui import choose
 BASE=os.environ.get("BASE","http://localhost:4800"); P=F=0
 def ok(c,m):
     global P,F
@@ -10,7 +12,7 @@ def ov(pg): return pg.evaluate("document.documentElement.scrollWidth-document.do
 def api(path): return json.loads(urllib.request.urlopen(urllib.request.Request(BASE+path,headers={"x-forwarded-for":"8.8.8.8"})).read())
 def sw(pg,l): pg.locator("[data-testid=lang-toggle]").click(); pg.locator(f"[data-testid=lang-{l}]").click(); pg.wait_for_timeout(400)
 def enter(pg,path,name,code=None):
-    pg.goto(BASE+path); pg.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); pg.select_option("#r-pid",label=name)
+    pg.goto(BASE+path); pg.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); choose(pg,label=name)
     if code: pg.fill("#r-code",code); pg.locator("[data-testid=room-join]").dispatch_event("click"); pg.wait_for_selector("[data-testid=lobby]"); pg.locator("[data-testid=ready-toggle]").click()
     else: pg.locator("[data-testid=room-create]").dispatch_event("click"); pg.wait_for_selector("[data-testid=room-code]")
 with sync_playwright() as p:
@@ -25,7 +27,7 @@ with sync_playwright() as p:
     H.locator("[data-testid=acard-gifts]").click(); sh=H.locator("[data-testid=game-sheet]"); ok("Mystery Gift Battle" in sh.inner_text() and "Multiplayer" in sh.inner_text() and "2–23" in sh.inner_text(),"gift sheet: title, Multiplayer label, 2-23 players")
     H.locator("[data-testid=sheet-play]").click(); H.wait_for_selector("[data-testid=room-create]"); ok(H.url.endswith("/bermain/hadiah"),"Play opens the Create/Join Room page")
     print("== Mystery Gift Battle (two browsers)")
-    H.select_option("#r-pid",label="Aunty Teya"); H.locator("[data-testid=room-create]").dispatch_event("click"); H.wait_for_selector("[data-testid=room-code]"); code=H.inner_text("[data-testid=room-code]")
+    choose(H,label="Aunty Teya"); H.locator("[data-testid=room-create]").dispatch_event("click"); H.wait_for_selector("[data-testid=room-code]"); code=H.inner_text("[data-testid=room-code]")
     ok(H.locator("#s-rounds").count()==1 and H.locator("#s-max").count()==1 and H.locator("#s-turn").count()==1 and H.locator("#s-target").count()==0,"host sees rounds / max players / turn time settings (no dice settings)")
     enter(Pl,"/bermain/hadiah","Uncle Tash",code)
     ok(Pl.locator("#s-rounds").count()==0 and "Pusingan" in Pl.inner_text("[data-testid=room-settings]"),"player sees the settings read-only")

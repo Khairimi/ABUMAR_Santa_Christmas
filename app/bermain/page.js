@@ -9,9 +9,10 @@ import GameSheet from "../../components/arcade/GameSheet";
 import { arcadeGames } from "../../lib/arcade";
 import { t } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
+import ModeBar from "../../components/ModeBar";
 import { useSchedule, fmtLeft } from "../../lib/useSchedule";
 
-// ABUMAR Arcade. No Secret Santa PIN is needed here and nothing on this page can reach Secret Santa data.
+// ABUMAR Arcade. No Gift Exchange PIN is needed here and nothing on this page can reach Gift Exchange data.
 // Single-player games open in place (their participant selection comes with the score box); multiplayer games open room create/join.
 export default function Arcade() {
   useLang(); // re-render (without remounting) when the language changes
@@ -33,6 +34,7 @@ export default function Arcade() {
       <main className="wrap arcade">
         {view === "hub" && (
           <>
+            <ModeBar compact />
             <div className="filters" role="group" aria-label={t("Tapis permainan")}>
               {FILTERS.map(([k, label]) => (
                 <button key={k} type="button" className={"fchip" + (filter === k ? " on" : "")} aria-pressed={filter === k} data-testid={"afilter-" + k} onClick={() => setFilter(k)}>{label}</button>
@@ -51,6 +53,7 @@ export default function Arcade() {
             <p className="center"><Link href="/papan-markah" className="btnlink">{t("🏆 Lihat Papan Markah Keluarga")}</Link></p>
           </>
         )}
+        {(view === "catcher" || view === "memory") && <ModeBar compact />}
         {view === "catcher" && <CatcherGame onExit={() => setView("hub")} />}
         {view === "memory" && <MemoryGame onExit={() => setView("hub")} />}
       </main>

@@ -37,7 +37,7 @@ for (const g of ["gifts", "number"]) {
   ok((await jn(code, ID(18))).status === 409, `${g}: duplicate participant refused`);
   ok((await act(code, j2.j.token, { action: "start" })).status === 403 && (await act(code, j2.j.token, { action: "config", cfg: {} })).status === 403 && (await act(code, j2.j.token, { action: "close" })).status === 403, `${g}: non-host cannot start/config/close`);
   ok((await act(code, "x".repeat(43), { action: "start" })).status === 403, `${g}: bad token 403`);
-  ok((await call("/api/rooms/" + code, { method: "POST", body: { action: "start" }, cookie })).status === 403, `${g}: Secret Santa admin cookie gives no room powers`);
+  ok((await call("/api/rooms/" + code, { method: "POST", body: { action: "start" }, cookie })).status === 403, `${g}: Gift Exchange admin cookie gives no room powers`);
   const solo = await mk(g, ID(1)); ok((await act(solo.j.code, solo.j.token, { action: "start" })).status === 409, `${g}: cannot start with 1 player`);
 }
 ok((await call("/api/rooms", { method: "POST", body: { action: "create", game: "constructor", pid: "p01" } })).status === 400, "prototype-name game id refused (400)");
@@ -162,5 +162,5 @@ ok((await call("/api/admin/action", { method: "POST", cookie, body: { action: "d
 ok((await call("/api/admin/action", { method: "POST", cookie, body: { action: "dice-clear", game: "gifts", confirm: "KOSONGKAN" } })).status === 200 && (await board("gifts")).total === 0 && (await board("number")).total === nBefore, "admin clears ONLY the gifts results; the number results remain");
 ok(!JSON.stringify([allB, adm.j.matches]).match(/pin|recipient|assign|token|password/i), "game results/endpoints expose no PIN/assignment/token/credential fields");
 ok((await call("/api/scores?game=catcher")).status === 200, "single-player boards still work");
-ok(before === (await santaSnap()), "Secret Santa participants, assignments/PIN state and Mystery Santa time unchanged");
+ok(before === (await santaSnap()), "Gift Exchange participants, assignments/PIN state and Mystery Giver time unchanged");
 console.log(`\n${P} passed, ${F} failed`); process.exit(F ? 1 : 0);

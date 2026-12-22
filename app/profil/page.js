@@ -1,113 +1,192 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PageHeader from "../../components/PageHeader";
 import ParticipantSelect, { useRoster } from "../../components/ParticipantSelect";
+import PlayerAvatar, { resetAvatars } from "../../components/PlayerAvatar";
+import { useAuth, openLogin, logoutParticipant } from "../../lib/auth-client";
+import { getPid } from "../../lib/who";
 import { t, getLang } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
 
-const TITLE = { dice: "Santa Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
+const TITLE = { dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
 const initials = (n) => (n || "?").split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 const MEDAL = ["🥇", "🥈", "🥉"];
 const TITLES = { Newcomer: "Pemain Baharu", "Rising Star": "Bintang Meningkat", "Game Master": "Pakar Permainan", "Elite Player": "Pemain Elit", "ABUMAR Legend": "Legenda ABUMAR" };
-const BANNERS = { pine: "linear-gradient(135deg,#20543c,#2f7a58)", gold: "linear-gradient(135deg,#c99a2e,#f1d57a)", snow: "linear-gradient(135deg,#9fb8c9,#e8f1f7)", berry: "linear-gradient(135deg,#8a1c2b,#c4475a)" };
+const BANNERS = { pine: "linear-gradient(135deg,#173f30,#2f7a58)", gold: "linear-gradient(135deg,#b8923e,#e8d08c)", snow: "linear-gradient(135deg,#9fb8c9,#e8f1f7)", berry: "linear-gradient(135deg,#691a2c,#b04560)" };
 const jpost = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" }).then(async (r) => ({ ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) }));
 
-// Player profile. Choosing a name here is NOT sign-in: stats are the same information the public boards already show.
-// Editing (nickname, banner) needs the participant's Secret Santa PIN, verified on the server into a narrow profile session.
+const PRESETS = ["star", "gift", "trophy", "rocket", "heart", "crown", "ball", "music"];
+const PRESET_EMOJI = { star: "⭐", gift: "🎁", trophy: "🏆", rocket: "🚀", heart: "❤️", crown: "👑", ball: "⚽", music: "🎵" };
+
+// Avatar crop: centre square with zoom and nudge, previewed on a 256x256 canvas; the server still decodes and re-encodes whatever arrives.
+function PhotoEditor({ onDone, onCancel }) {
+  const cv = useRef(null), img = useRef(null);
+  const [z, setZ] = useState(1), [x, setX] = useState(0), [y, setY] = useState(0), [ready, setReady] = useState(false), [err, setErr] = useState("");
+  function pick(e) {
+    const f = e.target.files && e.target.files[0]; setErr(""); setReady(false);
+    if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return setErr(t("Hanya JPG, PNG atau WebP dibenarkan."));
+    if (f.size > 12_000_000) return setErr(t("Gambar terlalu besar."));
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { img.current = im; URL.revokeObjectURL(u); setZ(1); setX(0); setY(0); setReady(true); };
+    im.onerror = () => { URL.revokeObjectURL(u); setErr(t("Gambar tidak dapat dibuka.")); };
+    im.src = u;
+  }
+  useEffect(() => {
+    const im = img.current, c = cv.current; if (!ready || !im || !c) return;
+    const ctx = c.getContext("2d"), side = Math.min(im.width, im.height) / z;
+    const sx = (im.width - side) / 2 + x * (im.width - side) / 2, sy = (im.height - side) / 2 + y * (im.height - side) / 2;
+    ctx.fillStyle = "#fff3dc"; ctx.fillRect(0, 0, 256, 256); ctx.drawImage(im, Math.max(0, sx), Math.max(0, sy), side, side, 0, 0, 256, 256);
+  }, [ready, z, x, y]);
+  return (
+    <div className="photoed" data-testid="photo-editor">
+      <label htmlFor="prof-file">{t("Pilih gambar (JPG, PNG atau WebP)")}</label>
+      <input id="prof-file" className="field" type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} data-testid="prof-file" />
+      {err && <div className="msg err" role="alert">{err}</div>}
+      {ready && (
+        <>
+          <canvas ref={cv} width="256" height="256" className="cropcv" aria-label={t("Pratonton avatar")} data-testid="crop-preview" />
+          <label htmlFor="cz">{t("Zum")}</label><input id="cz" type="range" min="1" max="3" step="0.05" value={z} onChange={(e) => setZ(+e.target.value)} />
+          <label htmlFor="cx">{t("Kiri / kanan")}</label><input id="cx" type="range" min="-1" max="1" step="0.05" value={x} onChange={(e) => setX(+e.target.value)} />
+          <label htmlFor="cy">{t("Atas / bawah")}</label><input id="cy" type="range" min="-1" max="1" step="0.05" value={y} onChange={(e) => setY(+e.target.value)} />
+          <div className="toolbar"><button type="button" className="btn" onClick={() => onDone(cv.current.toDataURL("image/jpeg", 0.88))} data-testid="photo-upload">{t("Muat naik")}</button><button type="button" className="btn ghost" onClick={onCancel}>{t("Batal")}</button></div>
+        </>
+      )}
+      {!ready && <button type="button" className="btn ghost" onClick={onCancel}>{t("Batal")}</button>}
+    </div>
+  );
+}
+
+// Player profile. Choosing a name here only changes WHICH profile you are viewing: it is not sign-in. Editing needs the verified
+// participant session (secret code checked on the server). Level/XP/achievements are lifetime; the Event/History tabs only change the
+// season statistics below them.
 export default function Profil() {
   useLang();
-  const [pid, setPid] = useState("");
-  const [data, setData] = useState(null);
+  const auth = useAuth();
+  const [view, setView] = useState("");
+  const [data, setData] = useState(null); // { pid, ...api }
   const [season, setSeason] = useState("event");
-  const [sess, setSess] = useState({ pid: null });
-  const [pin, setPin] = useState(""), [msg, setMsg] = useState(null), [nick, setNick] = useState(""), [banner, setBanner] = useState("pine");
+  const [msg, setMsg] = useState(null), [nick, setNick] = useState(""), [banner, setBanner] = useState("pine");
+  const [photoMode, setPhotoMode] = useState(false);
   const { list } = useRoster();
-  const me = (list || []).find((p) => p.id === pid);
-  const load = useCallback(async (id) => { if (!id) return setData(null); const r = await fetch("/api/profile?pid=" + id, { cache: "no-store" }); const j = await r.json().catch(() => null); if (r.ok && j) { setData(j); setNick(j.nickname || ""); setBanner(j.banner || "pine"); } else setData(null); }, []);
-  const loadSess = useCallback(async () => { try { const r = await fetch("/api/profile/session", { cache: "no-store" }); setSess(await r.json()); } catch { setSess({ pid: null }); } }, []);
-  useEffect(() => { loadSess(); }, [loadSess]);
-  useEffect(() => { load(pid); setMsg(null); }, [pid, load]);
-  const owner = !!pid && sess.pid === pid;
-  const st = data ? data[season] : null;
-
-  async function login(e) {
-    e.preventDefault(); setMsg(null);
-    const r = await jpost("/api/profile/session", { action: "login", pid, pin }); setPin("");
-    if (r.ok) { await loadSess(); await load(pid); setMsg({ k: "ok", x: t("Identiti disahkan. Anda boleh mengubah profil anda.") }); } else setMsg({ k: "err", x: t(r.j.error || "Gagal mengesahkan.") });
-  }
-  async function logout() { await jpost("/api/profile/session", { action: "logout" }); await loadSess(); setMsg({ k: "ok", x: t("Anda telah log keluar daripada profil.") }); }
-  async function save() {
-    const r = await jpost("/api/profile", { pid, nickname: nick, banner });
-    if (r.ok) { await load(pid); setMsg({ k: "ok", x: t("Profil disimpan.") }); } else { setMsg({ k: "err", x: t(r.j.error || "Gagal menyimpan.") }); if (r.status === 401) loadSess(); }
-  }
+  const seq = useRef(0);
+  useEffect(() => { if (!view && auth.ready) { const s = auth.pid || getPid(); if (s) setView(s); } }, [auth.pid, auth.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const me = (list || []).find((p) => p.id === view);
+  const load = useCallback(async (id) => {
+    const my = ++seq.current; // a slower, older response can never replace a newer profile
+    if (!id) return setData(null);
+    setData((d) => (d && d.pid === id ? d : null));
+    try {
+      const r = await fetch("/api/profile?pid=" + id, { cache: "no-store" }); const j = await r.json().catch(() => null);
+      if (my !== seq.current) return;
+      if (r.ok && j) { setData({ pid: id, ...j }); setNick(j.nickname || ""); setBanner(j.banner || "pine"); }
+    } catch {}
+  }, []);
+  useEffect(() => { setMsg(null); setPhotoMode(false); load(view); }, [view, auth.pid, load]);
+  const ready = data && data.pid === view;
+  const owner = !!view && auth.pid === view && ready && data.owner;
+  const st = ready ? data[season] : null, life = ready ? data.all : null;
   const lang = getLang() === "en" ? "en" : "ms";
+  const av = ready ? data.avatar || {} : {};
+
+  async function call(path, body, okMsg) {
+    const r = await jpost(path, body);
+    if (r.ok) { await load(view); resetAvatars(); if (okMsg) setMsg({ k: "ok", x: okMsg }); return r; }
+    setMsg({ k: "err", x: t(r.j.error || "Gagal menyimpan.") }); if (r.status === 401) openLogin("Sesi log masuk tamat. Log masuk semula untuk meneruskan.");
+    return r;
+  }
+  const save = () => call("/api/profile", { pid: view, nickname: nick, banner }, t("Profil disimpan."));
   return (
     <>
-      <PageHeader title="Profile" subtitle="Rekod permainan anda di papan markah keluarga." />
-      <main className="wrap">
-        <section className="card">
-          <ParticipantSelect id="prof-pid" label={t("Saya ialah")} value={pid} onChange={setPid} />
-          {!me && <p className="small">{t("Pilih nama anda untuk melihat rekod permainan. Ini bukan log masuk.")}</p>}
+      <PageHeader title={t("Profil")} subtitle="Rekod permainan anda di papan markah keluarga." />
+      <main className="wrap wide">
+        <section className="card profbar" data-testid="prof-who">
+          {auth.authed
+            ? <p style={{ margin: 0 }} data-testid="prof-signed">👤 {t("Log masuk sebagai {name}", { name: auth.name })} · <button type="button" className="tbtn" onClick={() => { logoutParticipant().then(() => openLogin("Tukar pemain: log masuk dengan kod rahsia pemain lain.")); }} data-testid="prof-switch">{t("Tukar pemain")}</button> · <button type="button" className="tbtn" onClick={() => { logoutParticipant(); setMsg({ k: "ok", x: t("Anda telah log keluar.") }); }} data-testid="prof-logout">{t("Log keluar")}</button></p>
+            : <p style={{ margin: 0 }}><button type="button" className="btn small" onClick={() => openLogin("Log masuk untuk mengedit profil dan bermain bermarkah.")} data-testid="prof-signin">{t("Log masuk")}</button> <span className="small">{t("Anda sedang melihat profil. Log masuk diperlukan untuk mengedit atau bermain bermarkah.")}</span></p>}
+          <ParticipantSelect id="prof-pid" label={t("Lihat profil pemain")} value={view} onChange={setView} />
+          {!me && <p className="small">{t("Pilih nama untuk melihat rekod permainan. Ini bukan log masuk.")}</p>}
+          {me && view !== auth.pid && <p className="small" data-testid="prof-viewing">{t("Anda sedang MELIHAT profil {name}.", { name: me.name })}</p>}
         </section>
-        {me && data && st && (
-          <div className="profgrid">
-            <section className="card profmain" data-testid="prof-hero">
-              <div className="profbanner" style={{ background: BANNERS[data.banner] || BANNERS.pine }} />
-              <div className="profhero">
-                <span className="avatar" aria-hidden="true">{initials(me.name)}</span>
-                <div><h2>{me.name}</h2>{data.nickname && <p className="small" data-testid="prof-nick">“{data.nickname}”</p>}</div>
-              </div>
-              <div className="xpbox" data-testid="prof-xp">
-                <b>{t("Tahap {n}", { n: st.level })} · {lang === "ms" ? TITLES[st.title] || st.title : st.title}</b>
-                <div className="xpbar" role="progressbar" aria-valuemin={st.levelStart} aria-valuemax={st.nextLevelAt} aria-valuenow={st.xp}><i style={{ width: Math.min(100, Math.round(((st.xp - st.levelStart) / (st.nextLevelAt - st.levelStart)) * 100)) + "%" }} /></div>
-                <span className="small">{st.xp} XP · {t("seterusnya pada {n} XP", { n: st.nextLevelAt })}</span>
-                <p className="small">{t("XP ialah kemajuan, bukan markah pertandingan: 20 XP setiap padanan selesai, +10 untuk kemenangan, 10 XP setiap larian permainan solo (maksimum 5 sehari bagi setiap permainan).")}</p>
-              </div>
-              <div className="seasontabs" role="group"><button type="button" className={"fchip" + (season === "event" ? " on" : "")} aria-pressed={season === "event"} data-testid="prof-event" onClick={() => setSeason("event")}>{t("Acara")}</button><button type="button" className={"fchip" + (season === "history" ? " on" : "")} aria-pressed={season === "history"} data-testid="prof-history" onClick={() => setSeason("history")}>{t("Sejarah")}</button></div>
-              <div className="stats" data-testid="prof-stats">
-                <div className="stat"><b>{st.games}</b><span>{t("Padanan")}</span></div>
-                <div className="stat"><b>{st.wins}</b><span>{t("Menang")}</span></div>
-                <div className="stat"><b>{st.winRate == null ? "—" : st.winRate + "%"}</b><span>{t("Kadar menang")}</span></div>
-                <div className="stat"><b>{st.currentStreak}/{st.bestStreak}</b><span>{t("Rentetan (kini/terbaik)")}</span></div>
-              </div>
-              <p data-testid="prof-medals">{MEDAL[0]} {st.gold} · {MEDAL[1]} {st.silver} · {MEDAL[2]} {st.bronze}</p>
-              {st.games === 0 && <p className="small">{t("Belum ada padanan berbilang pemain untuk paparan ini.")}</p>}
-            </section>
-            <section className="card" data-testid="prof-ach">
-              <h2>{t("Pencapaian")}</h2>
-              <ul className="achgrid">
-                {st.achievements.map((a) => <li key={a.id} className={a.earned ? "earned" : "locked"} data-testid={"ach-" + a.id} data-earned={a.earned ? "1" : "0"}><span aria-hidden="true">{a.earned ? a.icon : "🔒"}</span><b>{a[lang]}</b><small>{a.need[lang]}</small></li>)}
-              </ul>
-            </section>
-            <section className="card">
-              <h2>{t("Rekod mengikut permainan")}</h2>
-              {Object.keys(st.perGame).length === 0 ? <p className="small">{t("Tiada rekod lagi.")}</p> : (
-                <table className="proftable"><thead><tr><th>{t("Permainan")}</th><th>{t("Padanan")}</th><th>🥇</th><th>🥈</th><th>🥉</th></tr></thead>
-                  <tbody>{Object.entries(st.perGame).map(([g, v]) => <tr key={g}><td>{TITLE[g] || g}</td><td>{v.games}</td><td>{v.gold}</td><td>{v.silver}</td><td>{v.bronze}</td></tr>)}</tbody></table>
-              )}
-              <p className="small">{t("Skor solo (Gift Catcher dan Memory Match) dipaparkan di Leaderboard.")}</p>
-              {st.recent.length > 0 && <><h3>{t("Padanan terkini")}</h3><ul className="recent">{st.recent.map((r, i) => <li key={i}>{TITLE[r.game] || r.game} · {r.rank ? (r.rank <= 3 ? MEDAL[r.rank - 1] : "#" + r.rank) : t("tidak disenaraikan")}</li>)}</ul></>}
-            </section>
-            <section className="card" data-testid="prof-edit">
-              <h2>{t("Tetapan profil")}</h2>
-              {!owner ? (
-                <form onSubmit={login}>
-                  <p className="small">{t("Untuk mengubah nama panggilan atau sepanduk, sahkan dengan kod rahsia 4 digit Secret Santa anda. Bermain tidak memerlukan kod.")}</p>
-                  <label htmlFor="prof-pin">{t("Kod rahsia")}</label>
-                  <input id="prof-pin" className="field" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
-                  <button className="btn block" type="submit" disabled={pin.length !== 4} data-testid="prof-login">{t("Sahkan")}</button>
-                </form>
-              ) : (
-                <div>
-                  <label htmlFor="prof-nick">{t("Nama panggilan (pilihan)")}</label>
-                  <input id="prof-nick" className="field" maxLength={20} value={nick} onChange={(e) => setNick(e.target.value)} />
-                  <label htmlFor="prof-banner">{t("Sepanduk")}</label>
-                  <select id="prof-banner" className="field" value={banner} onChange={(e) => setBanner(e.target.value)}>{Object.keys(BANNERS).map((b) => <option key={b} value={b}>{b}</option>)}</select>
-                  <div className="toolbar"><button className="btn" type="button" onClick={save} data-testid="prof-save">{t("Simpan")}</button><button className="btn ghost" type="button" onClick={logout} data-testid="prof-logout">{t("Log keluar profil")}</button></div>
+        {me && !ready && <p className="center" aria-busy="true" data-testid="prof-loading">{t("Memuatkan…")}</p>}
+        {me && ready && st && (
+          <div className="profgrid" data-testid="prof-ready">
+            <div className="profcol">
+              <section className="card profmain" data-testid="prof-hero">
+                <div className="profbanner" style={{ background: BANNERS[data.banner] || BANNERS.pine }} />
+                <div className="profhero">
+                  <PlayerAvatar pid={view} name={me.name} size={96} preset={av.preset || ""} src={owner && av.photo ? `/api/avatar/${view}?v=${av.v}` : undefined} />
+                  <div><h2>{me.name}</h2>{data.nickname && <p className="small" data-testid="prof-nick">“{data.nickname}”</p>}</div>
                 </div>
-              )}
-              {msg && <div className={"msg " + (msg.k === "ok" ? "info" : "err")} role="status" data-testid="prof-msg">{msg.x}</div>}
-            </section>
+                <div className="xpbox" data-testid="prof-xp">
+                  <b>{t("Tahap {n}", { n: life.level })} · {lang === "ms" ? TITLES[life.title] || life.title : life.title}</b>
+                  <div className="xpbar" role="progressbar" aria-valuemin={life.levelStart} aria-valuemax={life.nextLevelAt} aria-valuenow={life.xp}><i style={{ width: Math.min(100, Math.round(((life.xp - life.levelStart) / (life.nextLevelAt - life.levelStart)) * 100)) + "%" }} /></div>
+                  <span className="small" data-testid="prof-xp-total">{life.xp} XP · {t("seterusnya pada {n} XP", { n: life.nextLevelAt })}</span>
+                  <p className="small" data-testid="prof-xp-season">{season === "event" ? t("XP diperoleh dalam Acara:") : t("XP diperoleh dalam Sejarah:")} <b>{st.xp}</b> · {t("Tahap dan XP ialah jumlah sepanjang masa dan tidak berubah antara tab.")}</p>
+                  <details><summary>{t("Bagaimana XP dikira?")}</summary><p className="small">{t("XP ialah kemajuan, bukan markah pertandingan: 20 XP setiap padanan selesai, +10 untuk kemenangan, 10 XP setiap larian permainan solo (maksimum 5 sehari bagi setiap permainan). Hanya permainan bermarkah dikira; latihan tidak dikira.")}</p></details>
+                </div>
+              </section>
+              <section className="card" data-testid="prof-edit">
+                <h2>{t("Tetapan profil")}</h2>
+                {!owner ? (
+                  <div>
+                    <p className="small">{view === auth.pid ? t("Memuatkan tetapan…") : t("Hanya pemilik profil yang boleh mengedit, selepas log masuk dengan kod rahsia 4 digit. Bermain latihan tidak memerlukan log masuk.")}</p>
+                    {view !== auth.pid && <button type="button" className="btn block" onClick={() => openLogin("Log masuk dengan kod rahsia anda untuk mengedit profil.")} data-testid="prof-edit-login">{t("Log masuk untuk mengedit")}</button>}
+                  </div>
+                ) : (
+                  <div>
+                    <h3>{t("Maklumat")}</h3>
+                    <label htmlFor="prof-nick">{t("Nama panggilan (pilihan)")}</label>
+                    <input id="prof-nick" className="field" maxLength={20} value={nick} onChange={(e) => setNick(e.target.value)} />
+                    <label htmlFor="prof-banner">{t("Sepanduk")}</label>
+                    <select id="prof-banner" className="field" value={banner} onChange={(e) => setBanner(e.target.value)}>{Object.keys(BANNERS).map((b) => <option key={b} value={b}>{b}</option>)}</select>
+                    <button className="btn" type="button" onClick={save} data-testid="prof-save">{t("Simpan")}</button>
+                    <h3>{t("Avatar")}</h3>
+                    <p className="small">{t("Secara lalai avatar ialah inisial atau ikon. Foto hanya kelihatan kepada anda kecuali anda membenarkan paparan awam DAN pentadbir meluluskan (contohnya kebenaran penjaga bagi kanak-kanak).")}</p>
+                    <div className="presets" role="group" aria-label={t("Ikon avatar")}>
+                      {PRESETS.map((p) => <button key={p} type="button" className={"fchip" + (av.preset === p ? " on" : "")} aria-pressed={av.preset === p} aria-label={p} onClick={() => call("/api/profile/avatar", { action: "preset", preset: p })} data-testid={"preset-" + p}>{PRESET_EMOJI[p]}</button>)}
+                      <button type="button" className={"fchip" + (!av.preset ? " on" : "")} aria-pressed={!av.preset} onClick={() => call("/api/profile/avatar", { action: "preset", preset: "" })} data-testid="preset-none">{t("Inisial")}</button>
+                    </div>
+                    {photoMode ? <PhotoEditor onCancel={() => setPhotoMode(false)} onDone={async (img) => { const r = await call("/api/profile/avatar", { action: "upload", image: img }, t("Foto disimpan (peribadi).")); if (r.ok) setPhotoMode(false); }} />
+                      : <div className="toolbar"><button type="button" className="btn ghost" onClick={() => setPhotoMode(true)} data-testid="photo-open">{av.photo ? t("Tukar foto") : t("Muat naik foto")}</button>{av.photo && <button type="button" className="btn ghost" onClick={() => call("/api/profile/avatar", { action: "delete" }, t("Foto dipadam."))} data-testid="photo-delete">{t("Padam foto")}</button>}</div>}
+                    {av.photo && (
+                      <label className="chk"><input type="checkbox" checked={!!av.share} onChange={(e) => call("/api/profile/avatar", { action: "share", on: e.target.checked })} data-testid="photo-share" /> {t("Benarkan foto dipaparkan kepada orang lain (perlu kelulusan pentadbir)")}</label>
+                    )}
+                    {av.photo && av.share && <p className="small" data-testid="photo-status">{av.approved ? t("Foto anda kelihatan kepada keluarga.") : t("Menunggu kelulusan pentadbir. Sehingga itu foto hanya kelihatan kepada anda.")}</p>}
+                  </div>
+                )}
+                {msg && <div className={"msg " + (msg.k === "ok" ? "info" : "err")} role="status" data-testid="prof-msg">{msg.x}</div>}
+              </section>
+            </div>
+            <div className="profcol">
+              <section className="card">
+                <div className="seasontabs" role="group" aria-label={t("Musim papan markah")}><button type="button" className={"fchip" + (season === "event" ? " on" : "")} aria-pressed={season === "event"} data-testid="prof-event" onClick={() => setSeason("event")}>{t("Acara")}</button><button type="button" className={"fchip" + (season === "history" ? " on" : "")} aria-pressed={season === "history"} data-testid="prof-history" onClick={() => setSeason("history")}>{t("Sejarah")}</button></div>
+                <p className="small" data-testid="prof-season-label">{season === "event" ? t("Statistik musim Acara (bermula 26 Dis 2026, 4:00 PM).") : t("Statistik Sejarah (sebelum acara).")}</p>
+                <div className="stats" data-testid="prof-stats" data-season={season}>
+                  <div className="stat"><b>{st.games}</b><span>{t("Padanan")}</span></div>
+                  <div className="stat"><b>{st.wins}</b><span>{t("Menang")}</span></div>
+                  <div className="stat"><b>{st.winRate == null ? "—" : st.winRate + "%"}</b><span>{t("Kadar menang")}</span></div>
+                  <div className="stat"><b>{st.currentStreak}/{st.bestStreak}</b><span>{t("Rentetan (kini/terbaik)")}</span></div>
+                </div>
+                <p data-testid="prof-medals">{MEDAL[0]} {st.gold} · {MEDAL[1]} {st.silver} · {MEDAL[2]} {st.bronze}</p>
+                {st.games === 0 && <p className="small">{t("Belum ada padanan berbilang pemain untuk paparan ini.")}</p>}
+              </section>
+              <section className="card" data-testid="prof-ach">
+                <h2>{t("Pencapaian")}</h2>
+                <ul className="achgrid">
+                  {life.achievements.map((a) => <li key={a.id} className={a.earned ? "earned" : "locked"} data-testid={"ach-" + a.id} data-earned={a.earned ? "1" : "0"}><span aria-hidden="true">{a.earned ? a.icon : "🔒"}</span><b>{a[lang]}</b><small>{a.need[lang]}</small></li>)}
+                </ul>
+              </section>
+              <section className="card">
+                <h2>{t("Rekod mengikut permainan")}</h2>
+                {Object.keys(st.perGame).length === 0 ? <p className="small">{t("Tiada rekod lagi.")}</p> : (
+                  <table className="proftable"><thead><tr><th>{t("Permainan")}</th><th>{t("Padanan")}</th><th>🥇</th><th>🥈</th><th>🥉</th></tr></thead>
+                    <tbody>{Object.entries(st.perGame).map(([g, v]) => <tr key={g}><td>{TITLE[g] || g}</td><td>{v.games}</td><td>{v.gold}</td><td>{v.silver}</td><td>{v.bronze}</td></tr>)}</tbody></table>
+                )}
+                <p className="small">{t("Skor solo (Gift Catcher dan Memory Match) dipaparkan di Leaderboard.")}</p>
+                {st.recent.length > 0 && <><h3>{t("Padanan terkini")}</h3><ul className="recent">{st.recent.map((r, i) => <li key={i}>{TITLE[r.game] || r.game} · {r.rank ? (r.rank <= 3 ? MEDAL[r.rank - 1] : "#" + r.rank) : t("tidak disenaraikan")}</li>)}</ul></>}
+              </section>
+            </div>
           </div>
         )}
       </main>

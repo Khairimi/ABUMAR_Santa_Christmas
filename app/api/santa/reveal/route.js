@@ -7,7 +7,7 @@ import { json, fail, readBody, sameOriginJson, newToken, tokenHash } from "../..
 
 export const dynamic = "force-dynamic";
 
-// Step 1 of 2 for "Siapa Secret Santa Saya?". The unlock time is checked FIRST, on the server clock, before any PIN
+// Step 1 of 2 for "Siapa Pemberi Hadiah Saya?". The unlock time is checked FIRST, on the server clock, before any PIN
 // is looked at (so an early attempt neither reveals anything nor uses up a PIN attempt). After that it is the same
 // PIN verification, rate limits and lockout as the recipient reveal. It returns only a short-lived single-use token.
 export async function POST(req) {

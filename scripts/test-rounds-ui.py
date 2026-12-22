@@ -1,6 +1,8 @@
 # Two real browsers at phone size for Family Quiz / Emoji Challenge + shared result screen. Needs a FRESH server on BASE.
 import os, re, json, urllib.request
 from playwright.sync_api import sync_playwright
+import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from _ui import choose
 BASE=os.environ.get("BASE","http://localhost:4901"); P=F=0
 def ok(c,m):
     global P,F
@@ -10,7 +12,7 @@ def ov(pg): return pg.evaluate("document.documentElement.scrollWidth-document.do
 def api(path): return json.loads(urllib.request.urlopen(urllib.request.Request(BASE+path,headers={"x-forwarded-for":"8.8.4.4"})).read())
 def sw(pg,l): pg.locator("[data-testid=lang-toggle]").click(); pg.locator(f"[data-testid=lang-{l}]").click(); pg.wait_for_timeout(400)
 def enter(pg,path,name,code=None):
-    pg.goto(BASE+path); pg.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); pg.select_option("#r-pid",label=name)
+    pg.goto(BASE+path); pg.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); choose(pg,label=name)
     if code: pg.fill("#r-code",code); pg.locator("[data-testid=room-join]").dispatch_event("click"); pg.wait_for_selector("[data-testid=lobby]"); pg.locator("[data-testid=ready-toggle]").click()
     else: pg.locator("[data-testid=room-create]").dispatch_event("click"); pg.wait_for_selector("[data-testid=room-code]")
 with sync_playwright() as p:
@@ -25,7 +27,7 @@ with sync_playwright() as p:
     ok(H.locator(".acard").count()==7 and H.locator(".acard[data-kind=multi]").count()==5 and H.locator(".acard[data-kind=single]").count()==2,"7 playable games: 2 single + 5 multiplayer")
     H.locator("[data-testid=acard-quiz]").click(); ok("ABUMAR Family Quiz" in H.inner_text("[data-testid=game-sheet]"),"quiz detail sheet"); H.locator("[data-testid=sheet-play]").click(); H.wait_for_selector("[data-testid=room-create]"); ok(H.url.endswith("/bermain/kuiz"),"quiz Play opens room create/join")
     print("== Family Quiz lobby: settings + family questions")
-    H.select_option("#r-pid",label="Aunty Teya"); H.locator("[data-testid=room-create]").dispatch_event("click"); H.wait_for_selector("[data-testid=room-code]"); code=H.inner_text("[data-testid=room-code]")
+    choose(H,label="Aunty Teya"); H.locator("[data-testid=room-create]").dispatch_event("click"); H.wait_for_selector("[data-testid=room-code]"); code=H.inner_text("[data-testid=room-code]")
     ok(all(H.locator(i).count()==1 for i in ["#s-q","#s-ans","#s-max","#s-fmt"]),"host sees question count, time, max players, winner format")
     enter(Pl,"/bermain/kuiz","Uncle Tash",code)
     ok(Pl.locator("#s-q").count()==0 and Pl.locator("[data-testid=custom-editor]").count()==1,"player sees read-only settings and has their own question editor")

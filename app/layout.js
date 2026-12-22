@@ -1,3 +1,4 @@
+import AuthHost from "../components/AuthHost";
 import "./globals.css";
 import Snow from "../components/Snow";
 import Nav from "../components/Nav";
@@ -6,8 +7,8 @@ import HeaderControls from "../components/HeaderControls";
 import LangProvider from "../components/LangProvider";
 
 export const metadata = {
-  title: { default: "Home — Christmas Gift Exchange 2026", template: "%s" },
-  description: "ABUMAR Gift Exchange · Christmas Edition 2026",
+  title: { default: "Home — Family Gathering 2026", template: "%s" },
+  description: "ABUMAR Gift Exchange · Family Gathering 2026",
   applicationName: "ABUMAR Gift Exchange",
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
@@ -25,6 +26,7 @@ export default function RootLayout({ children }) {
         <LangProvider controls={<HeaderControls />}>
           <Snow />
           <Nav />
+          <AuthHost />
           <div id="kandungan" className="shell">
             {children}
             <Credit />

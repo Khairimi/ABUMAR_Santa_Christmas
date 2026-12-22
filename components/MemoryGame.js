@@ -53,8 +53,8 @@ export default function MemoryGame({ onExit }) {
 
   if (!mode || !g) {
     return (
-      <section className="game" aria-label={t("Christmas Memory Match")}>
-        <h2 className="gtitle">{t("🃏 Christmas Memory Match")}</h2>
+      <section className="game" aria-label={t("Gift Memory Match")}>
+        <h2 className="gtitle">{t("🃏 Gift Memory Match")}</h2>
         <p className="center">{t("Buka dua kad dan cari gambar yang sama. Pilih tahap anda:")}</p>
         <button type="button" className="btn block" onClick={() => begin("mudah")}>{t("🙂 Mudah — 4 pasang")}</button>
         <button type="button" className="btn green block" onClick={() => begin("biasa")}>{t("😎 Biasa — 8 pasang")}</button>
@@ -68,7 +68,7 @@ export default function MemoryGame({ onExit }) {
   const sc = done ? calcScore(g) : 0;
 
   return (
-    <section className="game" aria-label={t("Christmas Memory Match")}>
+    <section className="game" aria-label={t("Gift Memory Match")}>
       <div className="hudbar">
         <div className="hud"><span>{t("Langkah")}</span><b data-testid="moves">{g.moves}</b></div>
         <div className="hud"><span>{t("Masa")}</span><b data-testid="mtime">{secs}s</b></div>
@@ -91,7 +91,7 @@ export default function MemoryGame({ onExit }) {
               data-state={c.done ? "done" : c.up ? "up" : "down"}
             >
               <span className="inner">
-                <span className="face back" aria-hidden="true">🎄</span>
+                <span className="face back" aria-hidden="true">✨</span>
                 <span className="face front"><Icon type={c.type} /></span>
               </span>
             </button>

@@ -257,11 +257,11 @@ ok((await call("/api/scores?game=nope")).status === 400, "unknown game on GET ->
 { const rs = []; for (let i = 0; i < 32; i++) rs.push((await sc({ game: "catcher", pid: P.Anas, score: 10, ms: 30000 }, "4.4.4.4")).status);
   ok(rs.slice(0, 30).every((s) => s === 200) && rs.slice(30).every((s) => s === 429), "submission rate limit: 30 per address then 429"); }
 
-console.log("\n== Game data is separate from Secret Santa data ==");
+console.log("\n== Game data is separate from Gift Exchange data ==");
 const src = readFileSync(new URL("../app/api/scores/route.js", import.meta.url), "utf8");
-ok(!/lib\/data|lib\/participants|(?<![A-Za-z])K[.\[]|admin|assign|ss26/i.test(src.replace(/\/\/.*$/gm, "")), "scores API source reads no Secret Santa data (no K., participants, admin, assign): only the public roster");
+ok(!/lib\/data|lib\/participants|(?<![A-Za-z])K[.\[]|admin|assign|ss26/i.test(src.replace(/\/\/.*$/gm, "")), "scores API source reads no Gift Exchange data (no K., participants, admin, assign): only the public roster");
 ok(!JSON.stringify([lb, mb, okSub.j]).match(/pin|recipient|assign|token|password/i), "game API responses contain no PIN/assignment/token/credential fields");
-ok(JSON.stringify((await state()).rows.map((r) => r.recipient)) === JSON.stringify(rec), "playing games and posting scores left the Secret Santa assignments untouched");
+ok(JSON.stringify((await state()).rows.map((r) => r.recipient)) === JSON.stringify(rec), "playing games and posting scores left the Gift Exchange assignments untouched");
 const mgr = await call("/api/admin/leaderboard", { cookie });
 ok(mgr.status === 200 && mgr.j.boards.catcher.length >= 5, "admin can list the game leaderboards");
 const key = mgr.j.boards.catcher.find((e) => e.nick === "Ira").key;

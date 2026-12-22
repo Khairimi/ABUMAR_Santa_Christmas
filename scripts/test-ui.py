@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     pg.click("button.giftbtn, button:has-text('Tekan hadiah')")
     pg.wait_for_selector("[data-testid=result]",timeout=8000)
     ok(rec[who] in pg.inner_text("[data-testid=result]") and "RM10" in pg.inner_text("[data-testid=result]"),"recipient + RM10 shown after the tap")
-    ok("Selamat Hari Krismas" in pg.inner_text("main"),"personalised Christmas greeting")
+    ok("Selamat berkumpul" in pg.inner_text("main"),"personalised gathering greeting")
     ok(api("/api/admin/state",None,ck)[0]["rows"][3]["viewedAt"] is not None,"marked viewed only now")
     ls=pg.evaluate("JSON.stringify(Object.entries(localStorage))+JSON.stringify(Object.entries(sessionStorage))")
     ok(rec[who] not in ls and pins[who] not in ls,"no secret result or PIN in localStorage/sessionStorage")

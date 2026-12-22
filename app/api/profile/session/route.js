@@ -1,4 +1,4 @@
-// Participant profile sign-in: verifies the participant's Secret Santa PIN through the existing audited check, then sets a narrow
+// Participant profile sign-in: verifies the participant's Gift Exchange PIN through the existing audited check, then sets a narrow
 // HttpOnly profile cookie. No gift/recipient data is ever read or returned; PINs, draw and reveal state are untouched.
 import { authenticateParticipant } from "../../../../lib/auth";
 import { profCookie, clearProfCookie, profPid } from "../../../../lib/psession";

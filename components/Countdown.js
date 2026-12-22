@@ -43,7 +43,7 @@ export default function Countdown() {
   if (ev === null) {
     return (
       <section className="card cd" aria-label={t("Hari pertukaran hadiah")}>
-        <h2>{t("🎅 Hari Pertukaran Hadiah")}</h2>
+        <h2>{t("🎁 Hari Pertukaran Hadiah")}</h2>
         <p className="cd-note">{t("Tarikh pertukaran hadiah akan diumumkan oleh pentadbir.")}</p>
       </section>
     );
@@ -52,9 +52,9 @@ export default function Countdown() {
   const tiles = [[t("Hari"), p.days], [t("Jam"), p.hours], [t("Minit"), p.minutes], [t("Saat"), p.seconds]];
   return (
     <section className="card cd" aria-label={t("Kiraan detik pertukaran hadiah")}>
-      <h2>{t("🎅 Hari Pertukaran Hadiah")}</h2>
+      <h2>{t("🎁 Hari Pertukaran Hadiah")}</h2>
       {p.done ? (
-        <p className="cd-done" role="status">{t("Hari pertukaran hadiah telah tiba! 🎁🎄")}</p>
+        <p className="cd-done" role="status">{t("Hari pertukaran hadiah telah tiba! 🎁✨")}</p>
       ) : (
         <div className="cd-tiles" role="timer" aria-label={t("Baki {d} hari {h} jam {m} minit", { d: p.days, h: p.hours, m: p.minutes })} data-testid="countdown">
           {tiles.map(([label, v]) => (

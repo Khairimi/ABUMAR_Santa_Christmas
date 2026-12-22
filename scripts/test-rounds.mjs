@@ -170,7 +170,7 @@ console.log("== abandoned matches are not recorded");
   await sleep(300); const rec = await board("emoji"); ok(rec.recent.every((m) => !("code" in m)) && !JSON.stringify(rec).includes(L.code), "abandoned matches are not recorded and no room code is public");
 }
 
-console.log("== multiple rooms are independent; Secret Santa data untouched");
+console.log("== multiple rooms are independent; Gift Exchange data untouched");
 {
   const A = await lobby("quiz", 2, { questions: 3, answerSec: 30 }), B = await lobby("emoji", 2, { rounds: 3, answerSec: 30 });
   await act(A.code, A.ps[0].token, { action: "start" }); await act(B.code, B.ps[0].token, { action: "start" });
@@ -183,7 +183,7 @@ console.log("== multiple rooms are independent; Secret Santa data untouched");
 ok((await call("/api/scores?game=quiz")).j.top.every((r) => r.pid && r.games >= 1), "standings built from recorded matches (no raw-score sums)");
 const ch = (await call("/api/scores?game=champion")).j;
 ok(ch.shared && ch.top.length >= 3 && ch.top.every((r) => "gold" in r && "silver" in r && "bronze" in r && r.games >= 1 && !("score" in r)) && ch.top.every((r, i, a) => i === 0 || a[i - 1].gold >= r.gold), "Family Champion API: medal counts and matches played, sorted by gold, no raw scores");
-ok((await santa()) === before, "Secret Santa state, roster and unlock time unchanged");
+ok((await santa()) === before, "Gift Exchange state, roster and unlock time unchanged");
 const q0 = (await board("quiz")).total;
 const cl = await call("/api/admin/action", { method: "POST", cookie, body: { action: "dice-clear", game: "emoji", confirm: "KOSONGKAN" } });
 ok(cl.status === 200 && (await board("emoji")).total === 0 && (await board("quiz")).total === q0, "admin clears only the emoji board; quiz records stay");

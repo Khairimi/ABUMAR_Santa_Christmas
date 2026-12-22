@@ -43,7 +43,7 @@ ok((await call("/api/profile", { method: "POST", cookie: pc, body: { pid: "p02",
 const own = await call("/api/profile?pid=p01", { cookie: pc }); const other = await call("/api/profile?pid=p02", { cookie: pc });
 ok(own.j.owner === true && other.j.owner === false && own.j.nickname && !other.j.nickname, "owner flag only for the verified participant");
 ok((await call("/api/admin/state", { cookie: pc })).status === 401 && (await call("/api/admin/session", { cookie: pc })).j.admin === false, "profile session never grants admin");
-ok((await call("/api/rooms", { method: "POST", cookie: pc, body: { action: "create", game: "dice", pid: "p03" } })).status === 200, "casual games keep working without any PIN (host/other names unaffected)");
+ok((await call("/api/rooms", { method: "POST", cookie: pc, body: { action: "create", game: "dice", pid: "p03", mode: "practice" } })).status === 200, "practice games keep working without any PIN (display name only)");
 ok((await call("/api/profile/session", { method: "POST", body: { action: "logout" }, cookie: pc })).headers.get("set-cookie").includes("Max-Age=0"), "logout clears the cookie");
 let locked = 0; for (let i = 0; i < 8; i++) { const r = await call("/api/profile/session", { method: "POST", body: { action: "login", pid: "p05", pin: "0000" === pins.p05 ? "1111" : "0000" } }); if (r.status === 429) locked++; }
 ok(locked >= 1, "repeated wrong PINs hit the existing lockout");

@@ -1,4 +1,4 @@
-# Mystery Santa reveal: browser tests at phone size (locked box, countdown, wrong phone clock, auto-unlock WITHOUT refresh,
+# Mystery Giver reveal: browser tests at phone size (locked box, countdown, wrong phone clock, auto-unlock WITHOUT refresh,
 # full reveal animation, admin section). Needs a FRESH server on BASE with SESSION_SECRET + ADMIN_PASSWORD.
 import os, json, re, time, datetime, urllib.request
 from playwright.sync_api import sync_playwright
@@ -30,7 +30,7 @@ with sync_playwright() as p:
     pg.goto(BASE+"/"); pg.wait_for_selector("[data-testid=santa-card]")
     card=pg.locator("[data-testid=santa-card]")
     ok(card.get_attribute("data-state")=="locked","card is in the locked state")
-    ok("Siapa Secret Santa Saya?" in card.inner_text(),"titled 'Siapa Secret Santa Saya?'")
+    ok("Siapa Pemberi Hadiah Saya?" in card.inner_text(),"titled 'Siapa Pemberi Hadiah Saya?'")
     ok(pg.locator("[data-testid=santa-locked-box]").is_visible() and "🔒" in pg.inner_text("[data-testid=santa-locked-box]"),"locked mystery gift box with a padlock")
     ok("Sabtu, 26 Disember 2026, 6:00 petang" in pg.inner_text("[data-testid=santa-when]"),"schedule in Bahasa Melayu: "+pg.inner_text("[data-testid=santa-when]"))
     ok(pg.locator("[data-testid=santa-btn]").is_disabled(),"reveal button is disabled")

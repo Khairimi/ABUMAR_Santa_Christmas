@@ -15,8 +15,8 @@ with sync_playwright() as p:
     print("== ordinary visitor")
     pg.goto(BASE+"/"); pg.wait_for_timeout(800)
     ok(navn(pg)==4 and pg.locator("nav.nav a[href='/admin']").count()==0 and pg.locator("nav.nav a[href='/profil']").count()==1,"visitor sees Home, Arcade, Leaderboard, Profile only")
-    ok("Christmas Event Management & Gaming Centre" in pg.inner_text("[data-testid=brand-sub]") and "ABUMAR Gift Exchange" in pg.inner_text("header.hero h1") and "Christmas Edition 2026" in pg.inner_text("header.hero h1"),"official brand + subtitle on Home")
-    ok(pg.title()=="Home — Christmas Gift Exchange 2026","Home page title")
+    ok("Family Event Management & Gaming Centre" in pg.inner_text("[data-testid=brand-sub]") and "ABUMAR Gift Exchange" in pg.inner_text("header.hero h1") and "Family Gathering 2026" in pg.inner_text("header.hero h1"),"official brand + subtitle on Home")
+    ok(pg.title()=="Home — Family Gathering 2026","Home page title")
     for path,title in (("/bermain","ABUMAR Arcade"),("/papan-markah","Leaderboard — ABUMAR Hall of Fame"),("/profil","Player Profile"),("/admin","Event Control Centre")):
         pg.goto(BASE+path); ok(pg.title()==title,f"{path} title = {title}")
     ok(pg.locator("nav.nav a[href='/admin']").count()==0,"visiting /admin does not add Admin to the nav (not signed in)")
