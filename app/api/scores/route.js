@@ -4,7 +4,7 @@ import { db, GK } from "../../../lib/store";
 import { GAMES, validateSubmission } from "../../../lib/scores";
 import { roster, whoIs, PID_RE } from "../../../lib/roster";
 import { allMatches } from "../../../lib/rooms/matches";
-import { standings, recent, forGame, MULTI_GAMES } from "../../../lib/rooms/results";
+import { standings, recent, forGame, champion, MULTI_GAMES } from "../../../lib/rooms/results";
 import { json, fail, readBody, sameOriginJson, hit, clientIp } from "../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,10 @@ export async function GET(req) {
     const game = u.searchParams.get("game");
     const people = await roster();
     const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
+    if (game === "champion") { // overall table from comparable medal/win counts only (see results.js)
+      const ms = await allMatches();
+      return json({ game, shared: true, total: ms.length, top: champion(ms, names).slice(0, 50) });
+    }
     if (MULTI_GAMES.includes(game)) { // multiplayer: ranked per game, never mixed
       const ms = forGame(await allMatches(), game);
       return json({ game, shared: true, total: ms.length, top: standings(ms, names).slice(0, 50), recent: recent(ms, 10).map((m) => ({ ...m, results: m.results.map((r) => ({ ...r, name: names[r.pid] || r.name })) })) });

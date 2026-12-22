@@ -25,7 +25,7 @@ with sync_playwright() as p:
     code=H.inner_text("[data-testid=room-code]"); ok(re.fullmatch(r"[A-HJ-NP-Z2-9]{5}",code) is not None,"room code shown: "+code)
     ok(H.locator("[data-testid=room-settings] #s-target").count()==1,"host sees editable settings")
     ok(H.locator("[data-testid=room-start]").is_disabled(),"start disabled with 1 player")
-    Pl.goto(BASE+"/bermain/dadu"); Pl.wait_for_selector("#r-code"); Pl.fill("#r-code",code.lower()); Pl.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); Pl.select_option("#r-pid",label="Uncle Tash"); Pl.locator("[data-testid=room-join]").dispatch_event("click"); Pl.wait_for_selector("[data-testid=lobby]")
+    Pl.goto(BASE+"/bermain/dadu"); Pl.wait_for_selector("#r-code"); Pl.fill("#r-code",code.lower()); Pl.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); Pl.select_option("#r-pid",label="Uncle Tash"); Pl.locator("[data-testid=room-join]").dispatch_event("click"); Pl.wait_for_selector("[data-testid=lobby]"); Pl.locator("[data-testid=ready-toggle]").click()
     ok(Pl.locator("#s-target").count()==0 and "Mata sasaran" in Pl.inner_text("[data-testid=room-settings]"),"player sees read-only settings, no host controls")
     ok(Pl.locator("[data-testid=room-start]").count()==0,"player has no Start button")
     H.wait_for_function("document.querySelectorAll('[data-testid=lobby] .plist li').length===2",timeout=8000); ok("Uncle Tash" in H.inner_text("[data-testid=lobby]"),"host's lobby shows the new player via polling (no refresh)")

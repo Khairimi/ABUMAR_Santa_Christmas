@@ -37,11 +37,12 @@ with sync_playwright() as p:
     ctx2=br.new_context(viewport={"width":375,"height":812}); pl=ctx2.new_page()
     pg.goto(BASE+"/bermain/dadu"); pg.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); pg.select_option("#r-pid",label="Aunty Teya")
     pg.locator("[data-testid=room-create]").dispatch_event("click"); pg.wait_for_selector("[data-testid=room-code]"); code=pg.inner_text("[data-testid=room-code]")
-    pl.goto(BASE+"/bermain/dadu"); pl.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); pl.select_option("#r-pid",label="Mami"); pl.fill("#r-code",code); pl.locator("[data-testid=room-join]").dispatch_event("click"); pl.wait_for_selector("[data-testid=lobby]")
+    pl.goto(BASE+"/bermain/dadu"); pl.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); pl.select_option("#r-pid",label="Mami"); pl.fill("#r-code",code); pl.locator("[data-testid=room-join]").dispatch_event("click"); pl.wait_for_selector("[data-testid=lobby]"); pl.locator("[data-testid=ready-toggle]").click()
     pg.fill("#s-target","77")  # typed but NOT saved
     sw(pg,"en"); sw(pl,"en")
     ok(pg.input_value("#s-target")=="77","host's unsaved setting (77) kept")
     ok(pg.inner_text("[data-testid=room-code]")==code and pg.locator("[data-testid=room-start]").count()==1,"host still in the same room, still host")
+    pg.wait_for_function("document.querySelector('[data-testid=lobby]').innerText.includes('Mami')",timeout=8000)
     ok("Mami" in pg.inner_text("[data-testid=lobby]") and pl.locator("[data-testid=lobby]").count()==1,"player still a member; lobby unchanged")
     pg.locator("[data-testid=room-start]").dispatch_event("click"); pg.wait_for_selector("[data-testid=dice-board]"); pl.wait_for_selector("[data-testid=dice-board]",timeout=8000)
     sw(pl,"ms"); sw(pg,"ms")

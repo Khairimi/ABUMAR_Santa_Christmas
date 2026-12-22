@@ -1,7 +1,7 @@
 // Pure-rule unit tests (no server): box pools, tie-breaks, secret never in view.
 import gifts, { makePool, BONUS, PENALTIES, POSITIVES } from "../lib/rooms/gifts.js";
 import number from "../lib/rooms/number.js";
-import { buildMatch, standings } from "../lib/rooms/results.js";
+import { buildMatch, standings, champion } from "../lib/rooms/results.js";
 let P = 0, F = 0; const ok = (c, m) => { c ? P++ : F++; console.log(c ? "  PASS" : "  FAIL", m); };
 let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff);
 const rng = { int: (lo, hi) => lo + (rnd() % (hi - lo)), shuffle: (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = rnd() % (i + 1); [x[i], x[j]] = [x[j], x[i]]; } return x; } };
@@ -62,4 +62,15 @@ console.log("\n== Match building / standings");
   ok(buildMatch({ ...room, g: { result: null } }) === null, "abandoned game builds no match");
   const st = standings([m, { ...m, id: "b", results: [{ pid: "p02", name: "Irfan", score: 99, rank: 1 }, { pid: "p01", name: "Ryan", score: 1, rank: 2 }] }, { ...m, id: "c", results: [{ pid: "p02", name: "Irfan", score: 5, rank: 1 }, { pid: "p01", name: "Ryan", score: 4, rank: 2 }] }]);
   ok(st[0].pid === "p02" && st[0].wins === 2 && st[1].wins === 1 && !("score" in st[0]), "standings: wins first; no raw scores summed"); }
+console.log("\n== Family Champion (overall, medal counts only)");
+{ const M = (id, g, res) => ({ id, game: g, at: 1, results: res.map(([pid, rank, score]) => ({ pid, name: pid.toUpperCase(), rank, score })) });
+  const ms = [M("1", "quiz", [["a", 1, 9], ["b", 2, 7], ["c", 3, 1]]), M("2", "emoji", [["b", 1, 5], ["a", 2, 4], ["c", null, 0]]), M("3", "dice", [["c", 1, 50], ["a", 2, 40]]), M("4", "gifts", [["b", 1, 99], ["c", 2, -5], ["a", 3, -9]])];
+  const c = champion(ms);
+  ok(c[0].pid === "b" && c[0].gold === 2 && c[0].silver === 1, "most gold first (b: 2 gold)");
+  ok(c.every((r) => !("score" in r) && r.games >= 1), "no raw scores; matches played shown");
+  ok(c.find((r) => r.pid === "a").games === 4 && c.find((r) => r.pid === "c").games === 4 && c.find((r) => r.pid === "c").bronze === 1, "games/medals counted per player");
+  const tie = champion([M("x", "quiz", [["a", 1, 1], ["b", 1, 1]])]); ok(tie[0].rank === 1 && tie[1].rank === 1, "equal medals and matches share the same rank");
+  const fewer = champion([M("x", "quiz", [["a", 1, 1], ["b", 1, 1]]), M("y", "quiz", [["b", null, 0], ["c", 1, 3]])]);
+  ok(fewer[0].pid === "c" || fewer.find((r) => r.pid === "a").rank < fewer.find((r) => r.pid === "b").rank, "same medals: fewer matches played ranks higher (a before b)");
+  ok(fewer.find((r) => r.pid === "a").rank === 1 || fewer.find((r) => r.pid === "c").rank === 1, "leaders hold rank 1"); }
 console.log(`\n${P} passed, ${F} failed`); process.exit(F ? 1 : 0);

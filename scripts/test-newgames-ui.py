@@ -11,7 +11,7 @@ def api(path): return json.loads(urllib.request.urlopen(urllib.request.Request(B
 def sw(pg,l): pg.locator("[data-testid=lang-toggle]").click(); pg.locator(f"[data-testid=lang-{l}]").click(); pg.wait_for_timeout(400)
 def enter(pg,path,name,code=None):
     pg.goto(BASE+path); pg.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); pg.select_option("#r-pid",label=name)
-    if code: pg.fill("#r-code",code); pg.locator("[data-testid=room-join]").dispatch_event("click"); pg.wait_for_selector("[data-testid=lobby]")
+    if code: pg.fill("#r-code",code); pg.locator("[data-testid=room-join]").dispatch_event("click"); pg.wait_for_selector("[data-testid=lobby]"); pg.locator("[data-testid=ready-toggle]").click()
     else: pg.locator("[data-testid=room-create]").dispatch_event("click"); pg.wait_for_selector("[data-testid=room-code]")
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])

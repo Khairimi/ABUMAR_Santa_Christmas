@@ -87,7 +87,7 @@ console.log("== quiz: answers, confidentiality, scoring, shared ranks");
   await sleep(500); const b = await board("quiz"); ok(b.total === 1 && b.top.length === 3 && b.recent.length === 1 && b.recent[0].game === "quiz", "match recorded exactly once");
   for (let i = 0; i < 3; i++) await get(L.code, L.ps[i].token); await sleep(300); ok((await board("quiz")).total === 1, "extra polls do not record it again");
   const again = await act(L.code, A.token, { action: "again" }); ok(again.status === 200 && again.j.room.status === "lobby" && again.j.room.round === 2, "Play Again returns to the lobby with a new match number");
-  ok((await act(L.code, B.token, { action: "again" })).status === 409, "Play Again outside a finished match is refused");
+  ok((await act(L.code, B.token, { action: "again" })).status === 403 && (await act(L.code, A.token, { action: "again" })).status === 409, "Play Again is host-only and refused outside a finished match");
 }
 
 console.log("== emoji: difficulty, timeout, one attempt, language-neutral view");
@@ -141,6 +141,8 @@ console.log("== multiple rooms are independent; Secret Santa data untouched");
   ok((await get(A.code, B.ps[0].token)).status === 403, "a token from another room is refused");
 }
 ok((await call("/api/scores?game=quiz")).j.top.every((r) => r.pid && r.games >= 1), "standings built from recorded matches (no raw-score sums)");
+const ch = (await call("/api/scores?game=champion")).j;
+ok(ch.shared && ch.top.length >= 3 && ch.top.every((r) => "gold" in r && "silver" in r && "bronze" in r && r.games >= 1 && !("score" in r)) && ch.top.every((r, i, a) => i === 0 || a[i - 1].gold >= r.gold), "Family Champion API: medal counts and matches played, sorted by gold, no raw scores");
 ok((await santa()) === before, "Secret Santa state, roster and unlock time unchanged");
 const cl = await call("/api/admin/action", { method: "POST", cookie, body: { action: "dice-clear", game: "emoji", confirm: "KOSONGKAN" } });
 ok(cl.status === 200 && (await board("emoji")).total === 0 && (await board("quiz")).total === 2, "admin clears only the emoji board; quiz records stay");

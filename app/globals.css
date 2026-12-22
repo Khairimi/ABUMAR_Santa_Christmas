@@ -565,3 +565,10 @@ main.wrap > .card:first-child { margin-top: 0; }
 .pod .pbar { display: block; width: 100%; border-radius: 10px 10px 0 0; background: var(--gold); margin-top: 4px; }
 .pod.p1 .pbar { height: 70px; background: linear-gradient(#e9c46a, #c9a45c); } .pod.p2 .pbar { height: 50px; background: #cfd3d6; } .pod.p3 .pbar { height: 34px; background: #cd9b6a; }
 .pod.none { visibility: hidden; }
+
+/* ===== Lobby: ready state, countdown, open rooms ===== */
+.lobrow { display: inline-flex; align-items: center; gap: 8px; }
+.badge.no { background: #f1e7e7; color: #7a1f2b; border: 1px solid #d9b8bd; }
+.countdown { margin: 10px 0; padding: 14px; text-align: center; font-size: 1.5rem; font-weight: 800; color: var(--cream); background: var(--green); border: 3px solid var(--gold); border-radius: 16px; }
+.chkrow { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 700; }
+.chkrow input { width: 26px; height: 26px; accent-color: var(--green); flex: none; }

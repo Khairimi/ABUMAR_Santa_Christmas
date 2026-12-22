@@ -28,13 +28,14 @@ export default function Leaderboard() {
 
   const load = useCallback(async (who) => {
     setLoading(true);
-    const res = await Promise.all(ORDER.map((g) => fetchBoard(g, who)));
-    setData(Object.fromEntries(ORDER.map((g, i) => [g, res[i]])));
+    const all = [...ORDER, "champion"];
+    const res = await Promise.all(all.map((g) => fetchBoard(g, who)));
+    setData(Object.fromEntries(all.map((g, i) => [g, res[i]])));
     setLoading(false);
   }, []);
   useEffect(() => { load(pid); }, [pid, load]);
 
-  const shown = filter === "all" ? ORDER : [filter];
+  const shown = filter === "all" ? ORDER : filter === "champion" ? [] : [filter];
   const offline = ORDER.some((g) => data[g] && !data[g].shared);
 
   return (
@@ -45,6 +46,7 @@ export default function Leaderboard() {
           <label htmlFor="lbfilter">{t("Permainan")}</label>
           <select id="lbfilter" className="field" value={filter} onChange={(e) => setFilter(e.target.value)} data-testid="filter-select">
             <option value="all">{t("Semua Permainan")}</option>
+            <option value="champion">🏅 {t("Juara Keluarga ABUMAR")}</option>
             {ORDER.map((k) => <option key={k} value={k}>{ICON[k]} {TITLE[k]}</option>)}
           </select>
         </div>
@@ -66,6 +68,8 @@ export default function Leaderboard() {
           <button type="button" className="btn small ghost" onClick={() => load(pid)}>{t("↻ Segarkan")}</button>
         </div>
         {loading && <p className="center" aria-busy="true">{t("Memuatkan…")}</p>}
+
+        {(filter === "all" || filter === "champion") && data.champion && <Champion d={data.champion} pid={pid} loading={loading} />}
 
         {shown.map((g) => {
           const d = data[g];
@@ -127,11 +131,11 @@ function MultiSection({ game, d, pid }) {
           <li key={r.pid} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")} data-pid={r.pid}>
             <span className="rk" aria-label={t("Tempat {n}", { n: r.rank })}>{medal(r.rank)}</span>
             <span className="nm">{r.name}<em className="dstat"> · {t("Main {n}", { n: r.games })}</em></span>
-            <b className="sc" title={t("Menang · Top 3")}><span data-k="wins">{r.wins}</span> · <span data-k="top3">{r.top3}</span></b>
+            <b className="sc" title={t("Pingat dan permainan")}>🥇<span data-k="wins">{r.wins}</span> 🥈<span data-k="silver">{r.silver || 0}</span> 🥉<span data-k="bronze">{r.bronze || 0}</span><span hidden data-k="top3">{r.top3}</span></b>
           </li>
         ))}
       </ol>
-      {top.length > 0 && <p className="small">{t("Lajur kanan: menang · Top 3")}</p>}
+      {top.length > 0 && <p className="small">{t("Pingat: 🥇 menang, 🥈 tempat kedua, 🥉 tempat ketiga. Kedudukan ikut menang dahulu.")}</p>}
       {recent.length > 0 && (
         <>
           <h3>{t("Padanan terkini")}</h3>
@@ -148,6 +152,27 @@ function MultiSection({ game, d, pid }) {
           </ul>
         </>
       )}
+    </section>
+  );
+}
+
+function Champion({ d, pid, loading }) {
+  const top = d.top || [];
+  return (
+    <section className="card" data-testid="section-champion">
+      <h2>🏅 {t("Juara Keluarga ABUMAR")}</h2>
+      <p className="small" style={{ marginTop: 0 }}>{t("Kedudukan keseluruhan semua permainan berbilang pemain, ikut bilangan pingat: emas (menang), kemudian perak, kemudian gangsa. Jika sama: lebih sedikit permainan dimainkan. Markah mentah antara permainan tidak dicampur. Pemain yang sama dalam semua perkara berkongsi kedudukan.")}</p>
+      {!d.shared && <p className="center">{t("Papan markah dikongsi tidak tersedia sekarang.")}</p>}
+      {d.shared && !loading && top.length === 0 && <p className="center">{t("Belum ada permainan selesai.")}</p>}
+      <ol className="lb" data-testid="board-champion">
+        {top.map((r) => (
+          <li key={r.pid} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")} data-pid={r.pid}>
+            <span className="rk" aria-label={t("Tempat {n}", { n: r.rank })}>{medal(r.rank)}</span>
+            <span className="nm">{r.name}<em className="dstat"> · {t("Main {n}", { n: r.games })}</em></span>
+            <b className="sc">🥇{r.gold} 🥈{r.silver} 🥉{r.bronze}</b>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

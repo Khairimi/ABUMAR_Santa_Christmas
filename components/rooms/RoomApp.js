@@ -39,7 +39,7 @@ export default function RoomApp({ game = "dice" }) {
   useEffect(() => {
     if (!session) return;
     let dead = false, timer;
-    const status = { current: room ? room.status : "lobby" };
+    const status = { current: room ? room.status : "lobby" }, countdown = { current: room ? !!room.startAt : false };
     async function poll() {
       if (dead) return;
       if (!document.hidden) {
@@ -48,10 +48,10 @@ export default function RoomApp({ game = "dice" }) {
           const j = await r.json().catch(() => ({}));
           if (dead) return;
           if (r.status === 403 || r.status === 404) return leaveLocal(t("Bilik sudah tamat, ditutup atau anda telah keluar."));
-          if (r.ok) { if (j.now) anchor.current = { server: j.now, perf: performance.now() }; if (j.room) { vRef.current = j.room.v; status.current = j.room.status; setRoom(j.room); } }
+          if (r.ok) { if (j.now) anchor.current = { server: j.now, perf: performance.now() }; if (j.room) { vRef.current = j.room.v; status.current = j.room.status; countdown.current = !!j.room.startAt; setRoom(j.room); } }
         } catch {}
       }
-      timer = setTimeout(poll, POLL_MS[status.current] || 2500);
+      timer = setTimeout(poll, countdown.current ? 700 : POLL_MS[status.current] || 2500);
     }
     poll();
     const vis = () => { if (!document.hidden) { clearTimeout(timer); poll(); } };
@@ -80,7 +80,7 @@ export default function RoomApp({ game = "dice" }) {
   }
 
   if (!ready) return null;
-  if (!session) return <Entry game={game} icon={(META[game] || META.dice).icon} onCreate={(pid) => enter({ action: "create", game, pid })} onJoin={(code, pid) => enter({ action: "join", code, pid })} busy={busy} msg={msg} />;
+  if (!session) return <Entry game={game} icon={(META[game] || META.dice).icon} onCreate={(pid) => enter({ action: "create", game, pid, requireReady: true })} onJoin={(code, pid) => enter({ action: "join", code, pid })} busy={busy} msg={msg} />;
   if (!room) return <section className="card center" role="status"><p>{t("Memuatkan bilik…")}</p><button className="btn ghost" onClick={() => leaveLocal()}>{t("Batal")}</button></section>;
 
   const Board = BOARDS[room.game];
@@ -88,13 +88,34 @@ export default function RoomApp({ game = "dice" }) {
     <>
       <RoomHeader room={room} />
       {msg && <div className="msg err" role="alert">{msg}</div>}
-      {room.status === "lobby" ? <Lobby room={room} act={act} busy={busy} /> : <Board room={room} act={act} busy={busy} serverNow={serverNow} />}
+      {room.status === "lobby" ? <Lobby room={room} act={act} busy={busy} serverNow={serverNow} /> : <Board room={room} act={act} busy={busy} serverNow={serverNow} />}
       <PlayerFooter room={room} act={act} busy={busy} />
     </>
   );
 }
 
-function Entry({ icon, onCreate, onJoin, busy, msg }) {
+function OpenRooms({ game, pid, onJoin, busy }) {
+  const [rooms, setRooms] = useState(null);
+  const load = useCallback(async () => {
+    try { const r = await fetch("/api/rooms?game=" + encodeURIComponent(game), { cache: "no-store" }); const j = await r.json(); setRooms(r.ok ? j.rooms || [] : []); } catch { setRooms([]); }
+  }, [game]);
+  useEffect(() => { load(); const iv = setInterval(() => { if (!document.hidden) load(); }, 6000); return () => clearInterval(iv); }, [load]); // light: every 6 s, only while visible
+  return (
+    <section className="card" data-testid="open-rooms">
+      <h2>{t("Bilik Terbuka")}</h2>
+      {rooms && rooms.length === 0 && <p className="small" style={{ marginTop: 0 }}>{t("Tiada bilik terbuka sekarang. Cipta bilik awam atau masukkan kod.")}</p>}
+      <ul className="plist">
+        {(rooms || []).map((r) => (
+          <li key={r.code} data-code={r.code}><span>{t("{host} · {n}/{m} pemain", { host: r.host, n: r.players, m: r.max })}</span>
+            <button type="button" className="btn small green" disabled={busy || !pid} onClick={() => onJoin(r.code, pid)} data-testid={"open-join-" + r.code}>{t("Sertai {code}", { code: r.code })}</button></li>
+        ))}
+      </ul>
+      <button type="button" className="btn small ghost" onClick={load}>{t("↻ Muat semula senarai")}</button>
+    </section>
+  );
+}
+
+function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
   const [pid, setPid] = useState(""); // the family member picked from the dropdown (no typed names)
   const [code, setCode] = useState("");
   return (
@@ -108,6 +129,7 @@ function Entry({ icon, onCreate, onJoin, busy, msg }) {
         <p className="small" style={{ marginTop: 0 }}>{t("Anda menjadi hos dan memilih tetapan permainan. Kongsi kod bilik dengan keluarga.")}</p>
         <button className="btn block" disabled={busy || !pid} onClick={() => onCreate(pid)} data-testid="room-create">{icon} {t("Cipta Bilik")}</button>
       </section>
+      <OpenRooms game={game} pid={pid} onJoin={onJoin} busy={busy} />
       <section className="card">
         <h2>{t("Sertai Bilik")}</h2>
         <label htmlFor="r-code">{t("Kod bilik (5 aksara)")}</label>
@@ -130,27 +152,45 @@ function RoomHeader({ room }) {
   );
 }
 
-function Lobby({ room, act, busy }) {
+function Lobby({ room, act, busy, serverNow }) {
   const host = room.you.isHost;
   const [cfg, setCfg] = useState(room.cfg);
   useEffect(() => { setCfg(room.cfg); }, [room.cfg]);
   const fields = (META[room.game] || META.dice).fields;
   const live = room.players.filter((p) => !p.left);
   const set = (k, v) => setCfg((c) => ({ ...c, [k]: v }));
+  const [, tick] = useState(0);
+  const counting = !!room.startAt;
+  useEffect(() => { if (!counting) return; const iv = setInterval(() => tick((n) => n + 1), 200); return () => clearInterval(iv); }, [counting]);
+  const left = counting ? Math.max(0, Math.ceil((room.startAt - serverNow()) / 1000)) : 0;
+  const others = live.filter((p) => !p.isHost), readyN = others.filter((p) => p.ready).length;
+  const meP = live.find((p) => p.id === room.you.id);
   return (
     <>
       <section className="card" data-testid="lobby">
         <h2>{t("Lobi")} ({live.length}/{room.cfg.maxPlayers})</h2>
         <ul className="plist" aria-label={t("Senarai pemain")}>
-          {live.map((p) => <li key={p.id} className={p.id === room.you.id ? "me" : ""}><span>{p.name}{p.id === room.you.id ? " " + t("(anda)") : ""}</span>{p.isHost && <span className="badge yes">{t("Hos")}</span>}</li>)}
+          {live.map((p) => (
+            <li key={p.id} className={p.id === room.you.id ? "me" : ""} data-ready={p.ready ? "1" : "0"}>
+              <span>{p.name}{p.id === room.you.id ? " " + t("(anda)") : ""}</span>
+              <span className="lobrow">
+                {p.isHost ? <span className="badge yes">{t("Hos")}</span> : <span className={"badge " + (p.ready ? "yes" : "no")} data-testid={"ready-" + p.id}>{p.ready ? "✔ " + t("Bersedia") : t("Belum Bersedia")}</span>}
+                {host && !p.isHost && !counting && <button type="button" className="btn small ghost" disabled={busy} aria-label={t("Keluarkan {name}", { name: p.name })} data-testid={"kick-" + p.id} onClick={() => { if (window.confirm(t("Keluarkan {name} daripada bilik?", { name: p.name }))) act({ action: "kick", pid: p.id }); }}>🚫</button>}
+              </span>
+            </li>
+          ))}
         </ul>
-        {!host && <p className="small">{t("Menunggu hos memulakan permainan…")}</p>}
+        {others.length > 0 && <p className="small" data-testid="ready-count">{t("{a} daripada {n} bersedia", { a: readyN, n: others.length })}</p>}
+        {!host && !counting && <button type="button" className={"btn block" + (meP && meP.ready ? " ghost" : " green")} disabled={busy} onClick={() => act({ action: "ready", ready: !(meP && meP.ready) })} data-testid="ready-toggle" aria-pressed={!!(meP && meP.ready)}>{meP && meP.ready ? t("Belum Bersedia") : t("✔ Saya Bersedia")}</button>}
+        {counting && <div className="countdown" role="status" aria-live="assertive" data-testid="start-countdown">{left > 0 ? t("Permainan bermula dalam {n}…", { n: left }) : t("Bermula!")}</div>}
+        {!host && !counting && <p className="small">{t("Menunggu hos memulakan permainan…")}</p>}
       </section>
       {room.game === "quiz" && <CustomQuestions room={room} act={act} busy={busy} />}
       <section className="card" data-testid="room-settings">
         <h2>{t("Tetapan")}</h2>
         {host ? (
           <>
+            <fieldset disabled={counting} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             {fields.map((f) => f.type === "select" ? (
               <div key={f.k}>
                 <label htmlFor={f.id}>{t(f.label)}</label>
@@ -164,11 +204,21 @@ function Lobby({ room, act, busy }) {
                 <input id={f.id} className="field" type="number" inputMode="numeric" min={f.lim[0]} max={f.lim[1]} value={cfg[f.k]} onChange={(e) => set(f.k, e.target.value)} />
               </div>
             ))}
+            <label htmlFor="s-vis">{t("Jenis bilik")}</label>
+            <select id="s-vis" className="field" value={room.visibility} onChange={(e) => act({ action: "roomopts", visibility: e.target.value })} data-testid="s-vis">
+              <option value="private">{t("Bilik persendirian (kod sahaja)")}</option>
+              <option value="public">{t("Bilik awam (muncul dalam Bilik Terbuka)")}</option>
+            </select>
+            <label className="chkrow"><input type="checkbox" checked={room.requireReady} onChange={(e) => act({ action: "roomopts", requireReady: e.target.checked })} data-testid="s-req" /> {t("Semua pemain mesti Bersedia sebelum mula")}</label>
+            </fieldset>
             <div className="toolbar" style={{ marginTop: 12 }}>
-              <button className="btn ghost" disabled={busy} onClick={() => act({ action: "config", cfg })} data-testid="room-save">{t("Simpan Tetapan")}</button>
-              <button className="btn" disabled={busy || live.length < 2} onClick={() => act({ action: "start" })} data-testid="room-start">{t("▶ Mula Permainan")}</button>
+              <button className="btn ghost" disabled={busy || counting} onClick={() => act({ action: "config", cfg })} data-testid="room-save">{t("Simpan Tetapan")}</button>
+              {counting
+                ? <button className="btn ghost" disabled={busy} onClick={() => act({ action: "cancelstart" })} data-testid="room-cancelstart">{t("Batal Kiraan")}</button>
+                : <button className="btn" disabled={busy || live.length < 2 || (room.requireReady && readyN < others.length)} onClick={() => act({ action: "start", countdown: true })} data-testid="room-start">{t("▶ Mula Permainan")}</button>}
             </div>
             {live.length < 2 && <p className="small">{t("Perlu sekurang-kurangnya 2 pemain untuk bermula.")}</p>}
+            {room.requireReady && readyN < others.length && live.length >= 2 && <p className="small">{t("Menunggu pemain menekan Bersedia…")}</p>}
           </>
         ) : (
           <ul className="plist">

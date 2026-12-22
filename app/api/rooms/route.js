@@ -1,10 +1,22 @@
 // Create or join a game room. Game namespace only: this never reads or writes Secret Santa data.
 import { GK } from "../../../lib/store";
-import { createRoom, joinRoom, viewFor, CODE_RE } from "../../../lib/rooms/engine";
+import { createRoom, joinRoom, listOpenRooms, isGame, viewFor, CODE_RE } from "../../../lib/rooms/engine";
 import { whoIs } from "../../../lib/roster";
 import { json, fail, readBody, sameOriginJson, hit, clientIp } from "../../../lib/security";
 
 export const dynamic = "force-dynamic";
+
+// Public Open Rooms (minimal info; private rooms are never listed).
+export async function GET(req) {
+  try {
+    if ((await hit(GK.rate("ol:" + clientIp(req)), 60)) > 120) return json({ error: "Terlalu banyak permintaan." }, 429);
+    const g = new URL(req.url).searchParams.get("game") || "";
+    if (g && !isGame(g)) return json({ error: "Permainan tidak dikenali." }, 400);
+    return json({ ok: true, rooms: await listOpenRooms(g || null) });
+  } catch (e) {
+    return fail(e);
+  }
+}
 
 export async function POST(req) {
   try {
@@ -15,7 +27,7 @@ export async function POST(req) {
       if ((await hit(GK.rate("mk:" + ip), 3600)) > 15) return json({ error: "Terlalu banyak bilik dicipta. Cuba lagi sebentar." }, 429);
       const who = await whoIs(b.pid); // must be an active family participant; free-text names are never accepted
       if (!who) return json({ error: "Pilih nama anda daripada senarai." }, 400);
-      const r = await createRoom({ gameId: typeof b.game === "string" ? b.game : "dice", who });
+      const r = await createRoom({ gameId: typeof b.game === "string" ? b.game : "dice", who, visibility: b.visibility, requireReady: b.requireReady });
       if (r.error) return json({ error: r.error }, r.code);
       return json({ ok: true, code: r.room.code, token: r.token, room: viewFor(r.room, r.me) });
     }

@@ -91,6 +91,17 @@ Menu "Arcade" (URL kekal `/bermain`) ialah katalog permainan: grid dua lajur di 
 
 Ujian: `scripts/test-lang-state.py`, `test-arcade-ui.py` (`ARCADE_GAMES=catcher,memory,dice,gifts,number,quiz,emoji`), `test-newgames.mjs`, `test-newgames-units.mjs`, `test-newgames-ui.py` (semua pelayan baharu).
 
+## Arcade 7 permainan, bilik awam dan Juara Keluarga
+
+- **7 permainan:** Santa Gift Catcher, Christmas Memory Match (seorang); Santa Dice Race, Mystery Gift Battle, Guess the Secret Number, **ABUMAR Family Quiz** dan **Emoji Challenge** (berbilang pemain, 2–23 orang).
+- Kuiz dan Emoji menggunakan enjin ronde serentak (`lib/rooms/rounds.js`): jawapan betul disembunyikan di pelayan sehingga ronde ditutup, satu jawapan seorang setiap ronde, markah 1 mata sebenar betul. Soalan keluarga buatan hos (3–30) disahkan di pelayan.
+- **Bilik:** awam (disenaraikan dalam *Bilik Terbuka*: hanya permainan, hos, bilangan pemain) atau peribadi (kod sahaja). Bersedia/Belum Bersedia, hos boleh mengeluarkan pemain sebelum mula, kiraan detik mula 3 saat diselaraskan pelayan. API lalai: peribadi dan tidak memerlukan Bersedia; UI mencipta bilik dengan Bersedia diwajibkan.
+- **Skrin keputusan** dikongsi: pemenang, podium, kedudukan penuh, Kongsi Keputusan (teks WhatsApp), Main Lagi, Kembali ke Arcade. Setiap perlawanan siap direkod sekali; perlawanan ditinggalkan tidak direkod.
+- **Papan Markah:** satu menu pilih permainan; bahagian **Juara Keluarga ABUMAR** diisih ikut emas, perak, gangsa, kemudian lebih sedikit perlawanan (markah mentah tidak dicampur).
+- Tiada konfigurasi Vercel baharu diperlukan.
+
+Ujian baharu: `scripts/test-mobile-v3.py`, `test-rounds.mjs`, `test-rounds-ui.py`, `test-lobby.mjs`, `test-lobby-ui.py` (guna pelayan baharu bagi setiap suite; data setempat dalam memori sahaja).
+
 ## Bahasa, nama peserta dan Papan Markah
 
 - **Dua bahasa:** ikon glob di penjuru atas memilih Bahasa Melayu (lalai) atau English; pilihan disimpan pada peranti (`ss26-lang`). Kamus tempatan di `lib/i18n-en.js` (kunci = teks Melayu). Nama peserta tidak pernah diterjemah. Mesej WhatsApp admin dan kata pengesahan taipan (SAHKAN, KOSONGKAN, UBAH, KELUARKAN, UNDI) kekal dalam Bahasa Melayu.

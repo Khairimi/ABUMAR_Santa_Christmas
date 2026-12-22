@@ -11,7 +11,7 @@ def api(path): return json.loads(urllib.request.urlopen(urllib.request.Request(B
 def sw(pg,l): pg.locator("[data-testid=lang-toggle]").click(); pg.locator(f"[data-testid=lang-{l}]").click(); pg.wait_for_timeout(400)
 def enter(pg,path,name,code=None):
     pg.goto(BASE+path); pg.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); pg.select_option("#r-pid",label=name)
-    if code: pg.fill("#r-code",code); pg.locator("[data-testid=room-join]").dispatch_event("click"); pg.wait_for_selector("[data-testid=lobby]")
+    if code: pg.fill("#r-code",code); pg.locator("[data-testid=room-join]").dispatch_event("click"); pg.wait_for_selector("[data-testid=lobby]"); pg.locator("[data-testid=ready-toggle]").click()
     else: pg.locator("[data-testid=room-create]").dispatch_event("click"); pg.wait_for_selector("[data-testid=room-code]")
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
@@ -66,6 +66,7 @@ with sync_playwright() as p:
     H.goto(BASE+"/papan-markah"); H.wait_for_selector("[data-testid=filter-select]"); H.wait_for_selector("[data-testid=section-emoji]")
     ok(all(H.locator(f"[data-testid=section-{g}]").count()==1 for g in ["dice","gifts","number","quiz","emoji"]),"a section for each multiplayer game")
     H.select_option("[data-testid=filter-select]","quiz"); ok(H.locator("[data-testid=section-quiz]").is_visible() and not H.locator("[data-testid=section-emoji]").is_visible() and H.locator("[data-testid=board-quiz] li").count()==2 and H.locator("[data-testid=recent-quiz] [data-match]").count()==1,"quiz standings + recent match; dropdown filters")
+    H.select_option("[data-testid=filter-select]","champion"); H.wait_for_selector("[data-testid=section-champion]"); ok(H.locator("[data-testid=board-champion] li").count()==2 and "🥇" in H.inner_text("[data-testid=board-champion]") and "Main" in H.inner_text("[data-testid=board-champion]"),"Family Champion section: medals and matches played"); ok(H.locator("[data-testid=section-quiz]").count()==0,"champion filter hides the per-game sections")
     print("== Emoji Challenge (quick)")
     E1=page(ctx()); E2=page(ctx()); enter(E1,"/bermain/emoji","Papa"); c2=E1.inner_text("[data-testid=room-code]"); enter(E2,"/bermain/emoji","Ira",c2)
     E1.wait_for_function("document.querySelectorAll('[data-testid=lobby] .plist li').length===2",timeout=8000)
