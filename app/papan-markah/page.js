@@ -5,14 +5,16 @@ import ParticipantSelect from "../../components/ParticipantSelect";
 import { fetchBoard, getDeviceBoard, getDeviceBest } from "../../lib/clientScores";
 import { GAMES } from "../../lib/scores";
 import { FORMATS } from "../../lib/rooms/dice";
+import { SOURCES } from "../../lib/rooms/quiz";
+import { LEVELS } from "../../lib/rooms/emoji";
 import { getLang, t } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
-const ICON = { catcher: "🎅", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢" };
-const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Santa Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number" };
-const ORDER = ["catcher", "memory", "dice", "gifts", "number"];
-const MULTI = ["dice", "gifts", "number"]; // multiplayer games: ranked by wins / Top 3, never by summed raw scores
+const ICON = { catcher: "🎅", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢", quiz: "🧠", emoji: "😀" };
+const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Santa Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
+const ORDER = ["catcher", "memory", "dice", "gifts", "number", "quiz", "emoji"];
+const MULTI = ["dice", "gifts", "number", "quiz", "emoji"]; // multiplayer games: ranked by wins / Top 3, never by summed raw scores
 const medal = (r) => (r >= 1 && r <= 3 ? MEDAL[r - 1] : String(r));
 const when = (ms) => new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
 
@@ -39,12 +41,12 @@ export default function Leaderboard() {
     <>
       <PageHeader title="Leaderboard" subtitle="Skor keluarga. Siapa juara?" />
       <main className="wrap">
-        <div className="tabs" role="tablist" aria-label={t("Tapis mengikut permainan")}>
-          {["all", ...ORDER].map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={filter === k} className={"tab" + (filter === k ? " on" : "")} onClick={() => setFilter(k)} data-testid={"filter-" + k}>
-              {k === "all" ? t("Semua") : `${ICON[k]} ${TITLE[k]}`}
-            </button>
-          ))}
+        <div className="lbfilter">
+          <label htmlFor="lbfilter">{t("Permainan")}</label>
+          <select id="lbfilter" className="field" value={filter} onChange={(e) => setFilter(e.target.value)} data-testid="filter-select">
+            <option value="all">{t("Semua Permainan")}</option>
+            {ORDER.map((k) => <option key={k} value={k}>{ICON[k]} {TITLE[k]}</option>)}
+          </select>
         </div>
 
         <section className="card">
@@ -73,7 +75,7 @@ export default function Leaderboard() {
           return (
             <section className="card" key={g} data-testid={"section-" + g}>
               <h2>{ICON[g]} {TITLE[g]}</h2>
-              {!loading && rows.length === 0 && <p className="center">{t("Belum ada skor. Jadilah yang pertama!")}</p>}
+              {!loading && rows.length === 0 && <p className="center" data-testid={"empty-" + g}>{d.legacy && d.legacy.length > 0 ? t("Belum ada skor berdaftar") : t("Belum ada skor. Jadilah yang pertama!")}</p>}
               <ol className="lb" data-testid={"board-" + g}>
                 {rows.map((r) => (
                   <li key={r.rank + (r.pid || r.nick)} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")}>
@@ -107,6 +109,8 @@ function settingsText(game, m) {
   if (game === "dice") return `${t(FORMATS[m.format] || m.format)} · ${t("Sasaran {n} mata", { n: m.target })}`;
   const st = m.settings || {};
   if (game === "gifts") return t("{n} pusingan", { n: st.rounds });
+  if (game === "quiz") return `${t("{n} soalan", { n: st.rounds })} · ${t(SOURCES[st.source] || st.source)}`;
+  if (game === "emoji") return `${t("{n} pusingan", { n: st.rounds })} · ${t(LEVELS[st.difficulty] || st.difficulty)}`;
   return t("Julat {a}–{b} · Menang {w} pusingan", { a: st.min, b: st.max, w: st.wins });
 }
 
@@ -136,7 +140,7 @@ function MultiSection({ game, d, pid }) {
               <li key={m.id} data-match={m.id}>
                 <div className="rmh"><b>{m.code}</b> · {when(m.at)} · {settingsText(game, m)} · {t("{n} pemain", { n: m.n })}</div>
                 <div className="rmr">
-                  {m.results.filter((r) => r.rank && (game === "dice" || r.rank <= 3)).map((r) => <span key={r.pid}>{medal(r.rank)} {r.name} <small>({r.score}{game === "number" ? " " + t("menang") : ""})</small></span>)}
+                  {m.results.filter((r) => r.rank && (game === "dice" || r.rank <= 3)).map((r) => <span key={r.pid}>{medal(r.rank)} {r.name} <small>({r.score}{game === "number" ? " " + t("menang") : game === "quiz" || game === "emoji" ? " " + t("betul") : ""})</small></span>)}
                   {!m.results.some((r) => r.rank) && <span>{t("Tiada pemain sampai sasaran.")}</span>}
                 </div>
               </li>

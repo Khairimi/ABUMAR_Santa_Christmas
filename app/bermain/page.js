@@ -23,7 +23,7 @@ export default function Arcade() {
   const FILTERS = [["all", t("Semua")], ["single", t("Single Player")], ["multi", t("Multiplayer")]];
   return (
     <>
-      {view === "hub" && <PageHeader title={t("ABUMAR Arcade")} subtitle={t("Pilih permainan, ajak keluarga. Tidak perlu kod rahsia!")} />}
+      {view === "hub" && <PageHeader title={t("ABUMAR Arcade")} subtitle={t("Pilih permainan, ajak keluarga!")} />}
       <main className="wrap arcade">
         {view === "hub" && (
           <>

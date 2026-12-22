@@ -5,6 +5,7 @@ import { sfx } from "../../lib/sound";
 import { fireConfetti } from "../../lib/confetti";
 import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
+import ResultScreen from "./ResultScreen";
 
 const FACE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 const MEDAL = ["🥇", "🥈", "🥉"];
@@ -47,27 +48,10 @@ export default function DiceBoard({ room, act, busy, serverNow }) {
 
   if (room.status === "finished") {
     const shown = room.cfg.format === "first" ? 1 : room.cfg.format === "top3" ? 3 : room.ranking.length;
-    return (
-      <section className="card center" data-testid="dice-final" aria-live="polite">
-        <h2>{t("🏆 Keputusan Akhir")}</h2>
-        <p className="small" style={{ marginTop: 0 }}>{t(FORMATS[room.cfg.format])} · {t("Sasaran {n} mata", { n: room.cfg.target })}</p>
-        <ol className="rank">
-          {room.ranking.slice(0, shown).map((r) => (
-            <li key={r.id} className={r.id === you ? "me" : ""} data-rank={r.rank}>
-              <span className="medal" aria-hidden="true">{MEDAL[r.rank - 1] || r.rank}</span>
-              <b>{r.name}{r.id === you ? " " + t("(anda)") : ""}</b>
-              <span>{r.score} {t("mata")}{r.reached ? "" : " · " + t("tidak sampai sasaran")}</span>
-            </li>
-          ))}
-        </ol>
-        {room.ranking.length > shown && (
-          <details><summary>{t("Lihat semua pemain")}</summary>
-            <ul className="plist">{room.ranking.slice(shown).map((r) => <li key={r.id}><span>{r.rank}. {r.name}</span><span>{r.score} {t("mata")}</span></li>)}</ul>
-          </details>
-        )}
-        {room.you.isHost ? <button className="btn block" disabled={busy} onClick={() => act({ action: "again" })} data-testid="dice-again">{t("🔁 Main Lagi")}</button> : <p className="small">{t("Hos boleh menekan Main Lagi.")}</p>}
-      </section>
-    );
+    const rows = room.ranking.map((r) => ({ id: r.id, name: r.name, rank: r.reached && r.rank <= shown ? r.rank : null, label: `${r.score} ${t("mata")}${r.reached ? "" : " · " + t("tidak sampai sasaran")}` }));
+    return <ResultScreen room={room} rows={rows} act={act} busy={busy} testid="dice-final" againId="dice-again"
+      settingsLine={`${t(FORMATS[room.cfg.format])} · ${t("Sasaran {n} mata", { n: room.cfg.target })}`}
+      ruleNote={t("Hanya pemain yang sampai sasaran mendapat kedudukan.")} />;
   }
 
   const ordered = [...room.order.map((id) => room.players.find((p) => p.id === id)).filter(Boolean)];

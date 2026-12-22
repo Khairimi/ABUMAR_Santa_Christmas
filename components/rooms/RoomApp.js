@@ -6,11 +6,13 @@ import { META, roValue } from "../../lib/rooms/meta";
 import DiceBoard from "./DiceBoard";
 import GiftBoard from "./GiftBoard";
 import NumberBoard from "./NumberBoard";
+import RoundBoard from "./RoundBoard";
+import CustomQuestions from "./CustomQuestions";
 import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
 
 // One board component per game (add future games here).
-const BOARDS = { dice: DiceBoard, gifts: GiftBoard, number: NumberBoard };
+const BOARDS = { dice: DiceBoard, gifts: GiftBoard, number: NumberBoard, quiz: RoundBoard, emoji: RoundBoard };
 const POLL_MS = { lobby: 2500, playing: 1500, finished: 5000 };
 
 // Generic room shell: create/join, shared lobby, polling, reconnection. The game itself is drawn by BOARDS[room.game].
@@ -144,6 +146,7 @@ function Lobby({ room, act, busy }) {
         </ul>
         {!host && <p className="small">{t("Menunggu hos memulakan permainan…")}</p>}
       </section>
+      {room.game === "quiz" && <CustomQuestions room={room} act={act} busy={busy} />}
       <section className="card" data-testid="room-settings">
         <h2>{t("Tetapan")}</h2>
         {host ? (

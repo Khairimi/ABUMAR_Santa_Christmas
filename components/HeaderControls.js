@@ -37,7 +37,7 @@ export default function HeaderControls() {
       <div className="topbar-btns">
         <div className="langbox" ref={box}>
           <button type="button" className="rbtn" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={t("Tukar bahasa")} data-testid="lang-toggle">
-            <Globe /><span className="rcode2" aria-hidden="true">{lang.toUpperCase()}</span>
+            <Globe /><span className="rcode2" aria-hidden="true">{lang === "ms" ? "BM" : lang.toUpperCase()}</span>
           </button>
           {open && (
             <div className="langmenu" role="menu" aria-label={t("Pilih bahasa")}>

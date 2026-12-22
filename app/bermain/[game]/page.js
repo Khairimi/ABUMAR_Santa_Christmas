@@ -9,6 +9,8 @@ import { useLang } from "../../../components/LangProvider";
 // Multiplayer room pages for the newer games. (Santa Dice Race keeps its original /bermain/dadu page.)
 const PAGES = {
   hadiah: { game: "gifts", title: "Mystery Gift Battle", sub: "Pilih kotak hadiah misteri. Siapa paling bertuah?" },
+  kuiz: { game: "quiz", title: "ABUMAR Family Quiz", sub: "Semua menjawab serentak di telefon masing-masing." },
+  emoji: { game: "emoji", title: "Emoji Challenge", sub: "Teka maksud gabungan emoji. Cepat dan seronok!" },
   nombor: { game: "number", title: "Guess the Secret Number", sub: "Teka nombor rahsia dengan bantuan petunjuk lebih tinggi atau lebih rendah." },
 };
 export default function RoomPage() {

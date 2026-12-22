@@ -59,11 +59,11 @@ with sync_playwright() as p:
     ok(pg.evaluate("document.documentElement.lang")=="ms" and "Utama" in pg.inner_text("nav") and "Pilih nama anda" in pg.inner_text("body"),"switching back restores Bahasa Melayu")
     print("== Game score dropdown + unified leaderboard")
     pg.goto(BASE+"/papan-markah"); pg.wait_for_timeout(800)
-    for k in ["all","catcher","memory","dice"]: ok(pg.locator(f"[data-testid=filter-{k}]").count()==1,f"filter tab: {k}")
+    ok(pg.locator("[data-testid=filter-select] option").count()>=4,"one compact game dropdown (no big filter buttons)")
     ok(pg.locator("[data-testid=section-catcher]").count()==1 and pg.locator("[data-testid=section-memory]").count()==1 and pg.locator("[data-testid=section-dice]").count()==1,"sections for Catcher, Memory and Dice Race")
-    pg.locator("[data-testid=filter-dice]").click(); pg.wait_for_timeout(300)
+    pg.select_option("[data-testid=filter-select]","dice"); pg.wait_for_timeout(300)
     ok(pg.locator("[data-testid=section-dice]").is_visible() and not pg.locator("[data-testid=section-catcher]").is_visible(),"filtering by game type shows only that section")
-    pg.locator("[data-testid=filter-all]").click()
+    pg.select_option("[data-testid=filter-select]","all")
     ok(overflow(pg)<=0,"leaderboard: no horizontal overflow")
     # seed scores and a dice match through the real API
     ps={x["name"]:x["id"] for x in api("/api/participants")["participants"]}
@@ -86,7 +86,7 @@ with sync_playwright() as p:
     ok("🥇" in pg.inner_text("[data-testid=board-catcher]") and "🥈" in pg.inner_text("[data-testid=board-catcher]") and "🥉" in pg.inner_text("[data-testid=board-catcher]"),"medals for the Top 3")
     ok(pg.locator("[data-testid=board-dice] [data-pid]").count()==2,"Dice Race multiplayer ranking lists the two players")
     ok(pg.locator("[data-testid=recent-dice] [data-match]").count()==1,"recent completed match is listed once")
-    rt=pg.inner_text("[data-testid=recent-dice]"); ok("Papa" in rt and "2 pemain" in rt and "Ira" not in rt,"recent match respects the host's format: only the winner (Papa) gets a position, 2 players shown as a count")
+    rt=pg.inner_text("[data-testid=recent-dice]"); ok(("Papa" in rt) != ("Ira" in rt) and "2 pemain" in rt,"recent match respects the host's format: only the winner (Papa or Ira, whoever rolled first to the target) gets a position, 2 players shown as a count")
     sel=pg.locator("#pidq"); ok(sel.count()==1 and sel.locator("option").count()==24,"'my best' lookup is a dropdown of the 23 participants")
     sel.select_option(label="Ira"); pg.wait_for_timeout(600); ok(pg.locator("[data-testid=mybest]").count()>=1,"choosing a name shows that person's best")
     print("== Admin: legacy assign UI is admin-only")

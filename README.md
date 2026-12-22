@@ -89,7 +89,7 @@ Menu "Arcade" (URL kekal `/bermain`) ialah katalog permainan: grid dua lajur di 
 - Padanan tamat direkodkan sekali sahaja di pelayan; Papan Markah ada bahagian berasingan untuk setiap permainan (kedudukan ikut kemenangan, tidak pernah menjumlah markah mentah antara permainan). Padanan yang dibatalkan tidak direkodkan.
 - Tukar bahasa BM/English tidak mengosongkan permainan, borang, bilik atau pemasa (komponen dikemas kini di tempat). Mesej ralat yang sudah dipaparkan kekal dalam bahasa lama sehingga mesej seterusnya.
 
-Ujian: `scripts/test-lang-state.py`, `test-arcade-ui.py` (`ARCADE_GAMES=catcher,memory,dice,gifts,number`), `test-newgames.mjs`, `test-newgames-units.mjs`, `test-newgames-ui.py` (semua pelayan baharu).
+Ujian: `scripts/test-lang-state.py`, `test-arcade-ui.py` (`ARCADE_GAMES=catcher,memory,dice,gifts,number,quiz,emoji`), `test-newgames.mjs`, `test-newgames-units.mjs`, `test-newgames-ui.py` (semua pelayan baharu).
 
 ## Bahasa, nama peserta dan Papan Markah
 

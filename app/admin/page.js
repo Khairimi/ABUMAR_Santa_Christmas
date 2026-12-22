@@ -724,7 +724,7 @@ export default function Admin() {
                 </tbody></table>
               </section>
             ))}
-            {boards && [["dice", "Santa Dice Race"], ["gifts", "Mystery Gift Battle"], ["number", "Guess the Secret Number"]].map(([mg, mname]) => {
+            {boards && [["dice", "Santa Dice Race"], ["gifts", "Mystery Gift Battle"], ["number", "Guess the Secret Number"], ["quiz", "ABUMAR Family Quiz"], ["emoji", "Emoji Challenge"]].map(([mg, mname]) => {
               const list = matches.filter((m) => (m.game || "dice") === mg);
               return (
                 <section className="card" key={mg} data-testid={"admin-board-" + mg}>

@@ -4,6 +4,7 @@ import { sfx } from "../../lib/sound";
 import { fireConfetti } from "../../lib/confetti";
 import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
+import ResultScreen from "./ResultScreen";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
 const fmt = (v) => (v > 0 ? "+" + v : String(v));
@@ -40,24 +41,10 @@ export default function GiftBoard({ room, act, busy, serverNow }) {
     : t("Permainan bermula!");
 
   if (room.status === "finished") {
-    return (
-      <section className="card center" data-testid="gift-final" aria-live="polite">
-        <h2>{t("🏆 Keputusan Akhir")}</h2>
-        {room.aborted && <p className="msg info">{t("Permainan dihentikan kerana pemain tidak aktif atau tinggal seorang. Keputusan tidak direkodkan.")}</p>}
-        <p className="small" style={{ marginTop: 0 }}>{t("{n} pusingan · Mata permainan sahaja, tiada wang sebenar", { n: room.cfg.rounds })}</p>
-        <ol className="rank">
-          {room.ranking.map((r) => (
-            <li key={r.id} className={r.id === you ? "me" : ""} data-rank={r.rank}>
-              <span className="medal" aria-hidden="true">{MEDAL[r.rank - 1] || r.rank}</span>
-              <b>{r.name}{r.id === you ? " " + t("(anda)") : ""}</b>
-              <span>{r.score} {t("mata")} · ⭐{r.bonus} · 😬{r.penalties}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="small">{t("Seri: mata tertinggi menang. Jika sama: lebih banyak kotak bonus, kemudian lebih sedikit kotak penalti, kemudian yang masuk bilik dahulu.")}</p>
-        {room.you.isHost ? <button className="btn block" disabled={busy} onClick={() => act({ action: "again" })} data-testid="game-again">{t("🔁 Main Lagi")}</button> : <p className="small">{t("Hos boleh menekan Main Lagi.")}</p>}
-      </section>
-    );
+    const rows = room.ranking.map((r) => ({ id: r.id, name: r.name, rank: r.rank, label: `${r.score} ${t("mata")} · ⭐${r.bonus} · 😬${r.penalties}` }));
+    return <ResultScreen room={room} rows={rows} act={act} busy={busy} testid="gift-final"
+      settingsLine={t("{n} pusingan · Mata permainan sahaja, tiada wang sebenar", { n: room.cfg.rounds })}
+      ruleNote={t("Seri: mata tertinggi menang. Jika sama: lebih banyak kotak bonus, kemudian lebih sedikit kotak penalti, kemudian yang masuk bilik dahulu.")} />;
   }
 
   const ranked = [...room.players].filter((p) => !p.left).sort((a, b) => b.score - a.score);

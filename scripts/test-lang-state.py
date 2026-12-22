@@ -48,7 +48,7 @@ with sync_playwright() as p:
     ok(pg.locator("[data-testid=dice-board]").count()==1 and pl.locator("[data-testid=dice-board]").count()==1,"mid-game: both still on the board")
     ok(pl.evaluate("localStorage.getItem('ssgame-room-session')") is not None,"room session kept")
     print("== Leaderboard filter + selected name")
-    pg.goto(BASE+"/papan-markah"); pg.wait_for_selector("[data-testid=filter-dice]"); pg.locator("[data-testid=filter-dice]").click(); pg.wait_for_function("document.querySelectorAll('#pidq option').length>=24"); pg.select_option("#pidq",label="Ira")
+    pg.goto(BASE+"/papan-markah"); pg.wait_for_selector("[data-testid=filter-select]"); pg.select_option("[data-testid=filter-select]","dice"); pg.wait_for_function("document.querySelectorAll('#pidq option').length>=24"); pg.select_option("#pidq",label="Ira")
     sw(pg,"en"); ok(pg.locator("[data-testid=section-dice]").is_visible() and not pg.locator("[data-testid=section-catcher]").is_visible(),"filter tab kept"); ok(pg.eval_on_selector("#pidq","e=>e.selectedOptions[0].textContent")=="Ira","selected participant kept")
     ok(not errs,"no JS errors "+str(errs[:2])); br.close()
 print(f"\n{P} passed, {F} failed"); raise SystemExit(1 if F else 0)

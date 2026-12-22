@@ -56,7 +56,7 @@ with sync_playwright() as p:
     ok(saw_roll,"the OTHER player's screen shows the tumbling dice animation when someone rolls")
     H.wait_for_selector("[data-testid=dice-final]",timeout=15000); Pl.wait_for_selector("[data-testid=dice-final]",timeout=15000)
     fin=H.inner_text("[data-testid=dice-final]"); ok("🥇" in fin and "Keputusan Akhir" in fin and "Pemenang Pertama" in fin,"final screen with 🥇 winner after "+str(rolls)+" rolls")
-    ok(H.locator("[data-testid=dice-final] ol.rank li").count()==1,"'first winner' format shows only 1 ranked row (others under 'Lihat semua')")
+    ok(H.locator("[data-testid=dice-final] ol.rank li[data-rank=\"1\"]").count()==1 and H.locator("[data-testid=dice-final] ol.rank li[data-rank]:not([data-rank=\"\"]):not([data-rank=\"1\"])").count()==0,"'first winner' format: only the winner gets a placement (everyone is still listed)")
     ok(H.locator("canvas[data-confetti]").count()>=0,"(confetti on finish)")
     ok(H.locator("[data-testid=dice-again]").count()==1 and Pl.locator("[data-testid=dice-again]").count()==0,"only the host sees Main Lagi")
     ok(overflow(H)<=0,"final screen: no horizontal overflow"); H.screenshot(path="/tmp/dice-final.png",full_page=True)

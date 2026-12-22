@@ -26,7 +26,13 @@ function Secret() { return (<>{bg("ge", G, "#0f2b1e")}<rect width="160" height="
   <rect x="52" y="48" width="56" height="48" rx="8" fill={Y} /><path d="M64 48v-12a16 16 0 0 1 32 0v12" fill="none" stroke={Y} strokeWidth="9" />
   <circle cx="80" cy="68" r="7" fill={RD} /><rect x="77" y="70" width="6" height="14" rx="2" fill={RD} />
   <text x="22" y="34" fontSize="20" fontWeight="800" fill={C} opacity=".9">7</text><text x="128" y="36" fontSize="20" fontWeight="800" fill={C} opacity=".9">42</text><text x="124" y="98" fontSize="18" fontWeight="800" fill={C} opacity=".7">↑↓</text></>); }
-const ART = { catcher: Catcher, memory: Memory, dice: Dice, gifts: Boxes, number: Secret };
+function Quiz() { return (<>{bg("gf", "#2a2a5c", "#1b1b3d")}<rect width="160" height="110" fill="url(#gf)" /><Star x={20} y={20} s={1.1} /><Star x={140} y={16} s={0.9} />
+  <rect x="26" y="18" width="108" height="30" rx="8" fill={C} /><text x="80" y="39" textAnchor="middle" fontSize="19" fontWeight="800" fill={RD}>? ? ?</text>
+  {[[26, 56, G], [84, 56, R], [26, 82, Y], [84, 82, G]].map(([x, y, c], i) => <g key={i}><rect x={x} y={y} width="50" height="20" rx="6" fill={c} /><text x={x + 25} y={y + 15} textAnchor="middle" fontSize="13" fontWeight="800" fill={C}>{"ABCD"[i]}</text></g>)}</>); }
+function Emoji() { return (<>{bg("gg", "#f4b942", "#e08a1e")}<rect width="160" height="110" fill="url(#gg)" /><Star x={22} y={90} s={1} f={C} /><Star x={140} y={22} s={1.1} f={C} />
+  <circle cx="58" cy="52" r="28" fill="#ffe27a" stroke={RD} strokeWidth="3" /><circle cx="48" cy="45" r="4" fill={RD} /><circle cx="68" cy="45" r="4" fill={RD} /><path d="M42 58q16 18 32 0" fill="none" stroke={RD} strokeWidth="4" strokeLinecap="round" />
+  <circle cx="112" cy="62" r="22" fill={C} stroke={G} strokeWidth="3" /><text x="112" y="72" textAnchor="middle" fontSize="28" fontWeight="800" fill={G}>?</text></>); }
+const ART = { catcher: Catcher, memory: Memory, dice: Dice, gifts: Boxes, number: Secret, quiz: Quiz, emoji: Emoji };
 export default function Art({ id }) {
   const A = ART[id] || Catcher;
   return <svg viewBox="0 0 160 110" className="artsvg" aria-hidden="true" focusable="false"><A /></svg>;
