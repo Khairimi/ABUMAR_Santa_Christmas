@@ -23,7 +23,7 @@ export async function GET(req) {
     const fam = await familyList(); const all = [...ids.map((id) => [id, names[id]]), ...fam.map((f) => [f.id, f.name])];
     for (const [id, nm] of all) {
       const p = await d.get(GK.profile(id));
-      if (p && p.photo) rows.push({ pid: id, name: nm, share: !!p.share, approved: !!p.approved, v: p.av || 0 });
+      if (p && p.photo) rows.push({ pid: id, name: nm, share: !!p.share, approved: !!p.approved, tv: !!p.tv, blocked: !!p.blk, pending: !!(p.share && !p.approved && !p.blk), v: p.av || 0 });
     }
     return json({ rows }, 200, { "Cache-Control": "no-store" });
   } catch (e) {

@@ -200,3 +200,12 @@ RESUME NOTE (V4) — done: neutral Family Gathering branding; optional sign-in w
 - Family-only account `f01` (Emi): `lib/family.js`. NOT a gift/event participant (id never matches `^p\d{2}$`). Provisioned manually by the admin (Acara tab → type SAHKAN); the code is shown once, only its hash is stored. Never created by deploy. Practice rooms only.
 - Env test switches (ignored in production): `BDAY_NOW_MS` (birthday clock), plus the existing `GAME_SCHEDULE_NOW_MS`.
 - Tests: `scripts/test-v5.mjs`, `test-bdcorner.mjs`, `test-tv-ui.py`, `test-v5-ui.py` (all synthetic).
+
+## V5.1 (universal join, profile hero, live TV + rehearsal) — RESUME NOTE
+- Join Room card on `/bermain`: `GET /api/rooms?resolve=1&code=` (rate-limited, returns only valid/reason/game/ranked) routes to the right lobby; per-game join screens still work. Preserved through login.
+- Profile: one shared hero (avatar overlaps banner; name once, distinct nickname once, bio only if non-empty and different). Emi gets a compact "Ahli Keluarga" badge and a separate event-status row.
+- Avatars: a validated owner upload is auto-approved; family sharing and the new public-TV opt-in (`tv`) stay explicit; admin block (`blk`) is never auto-republished. Admin has a one-time "approve pending" action (type SAHKAN). TV avatars also need adult/guardian clearance (`lib/tvavatar.js`).
+- Birthdays: unknown year = AGE UNVERIFIED (fail closed). Admin import is `name,YYYY-MM-DD` CSV with a dry-run preview, then an explicit upsert (no silent overwrite or delete; no auto-linking).
+- `/event-tv`: light cheerful theme, 7 s polling (paused when hidden), server-clock countdown, stale banner, one confetti/highlight per new match ref, TV-only snow/sleigh and synthesized Jingle Bells (user-started, independent toggles). Admin-only REHEARSAL/UJIAN mode reads one Practice room (`/api/admin/rehearsal`, read-only, never writes).
+- Tests: `scripts/test-v51.mjs` (API), `test-v51-ui.py` (screenshots to /tmp/v51shots), `test-v51-tv-live.py` (needs `GAME_AUTH_OPTIONAL=1`, plays synthetic matches via `scripts/tv-play.mjs`; never use against production).
+- Not verified: real phone camera/audio/PWA install, production Redis, deployment.

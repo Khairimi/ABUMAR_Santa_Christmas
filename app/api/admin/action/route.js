@@ -7,7 +7,7 @@ import { randomDerangement, validateAssignment } from "../../../../lib/draw";
 import { klToIso } from "../../../../lib/countdown";
 import { GAMES } from "../../../../lib/scores";
 import { whoIs } from "../../../../lib/roster";
-import { familyList, provisionFamily, isFamilyId, whoFamily } from "../../../../lib/family";
+import { familyList, provisionFamily, isFamilyId, whoFamily, FAMILY } from "../../../../lib/family";
 import { json, fail, readBody, sameOriginJson, isAdmin, randomPin, pinFp, makePinRecord, newToken } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -256,9 +256,25 @@ export async function POST(req) {
     if (body.action === "avatar-approve" || body.action === "avatar-remove") {
       if (typeof body.pid !== "string" || !((await whoIs(body.pid)) || (await whoFamily(body.pid)))) return json({ error: "Peserta tidak sah." }, 400);
       const prof = (await d.get(GK.profile(body.pid))) || {};
-      if (body.action === "avatar-remove") { await d.del(GK.avatar(body.pid)); await d.set(GK.profile(body.pid), { ...prof, photo: 0, share: false, approved: false, av: (prof.av || 0) + 1, at: Date.now() }); }
-      else await d.set(GK.profile(body.pid), { ...prof, approved: !!body.on, av: (prof.av || 0) + 1, at: Date.now() });
+      // Withdrawing or removing a photo BLOCKS it (blk): retries and re-uploads are never auto-approved again until an admin approves explicitly.
+      if (body.action === "avatar-remove") { await d.del(GK.avatar(body.pid)); await d.set(GK.profile(body.pid), { ...prof, photo: 0, share: false, tv: false, approved: false, blk: true, av: (prof.av || 0) + 1, at: Date.now() }); }
+      else if (body.on === true) await d.set(GK.profile(body.pid), { ...prof, approved: true, blk: false, av: (prof.av || 0) + 1, at: Date.now() });
+      else await d.set(GK.profile(body.pid), { ...prof, approved: false, blk: true, tv: false, av: (prof.av || 0) + 1, at: Date.now() });
       return json({ ok: true });
+    }
+    // One-time review for photos uploaded before auto-approval: a photo is a candidate only if it exists, is not approved, is not blocked and
+    // the owner opted in to sharing. The admin sees the list first and must confirm; nothing blocked or private is touched.
+    if (body.action === "avatar-approve-pending") {
+      if (body.confirm !== "SAHKAN") return json({ error: "Pengesahan diperlukan: taip SAHKAN." }, 400);
+      const ids = [...(await getActiveIds()), ...Object.keys(FAMILY)];
+      const want = Array.isArray(body.pids) ? new Set(body.pids.filter((x) => typeof x === "string")) : null;
+      let n = 0;
+      for (const id of ids) {
+        if (want && !want.has(id)) continue;
+        const pr = await d.get(GK.profile(id));
+        if (pr && pr.photo && pr.share && !pr.approved && !pr.blk) { await d.set(GK.profile(id), { ...pr, approved: true, av: (pr.av || 0) + 1, at: Date.now() }); n++; }
+      }
+      return json({ ok: true, approved: n });
     }
 
     // ---- leaderboard management (game namespace only) ----

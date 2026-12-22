@@ -10,6 +10,7 @@ import { arcadeGames } from "../../lib/arcade";
 import { t } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
 import ModeBar from "../../components/ModeBar";
+import JoinRoomCard from "../../components/JoinRoomCard";
 import { useSchedule, fmtLeft } from "../../lib/useSchedule";
 
 // ABUMAR Arcade. No Gift Exchange PIN is needed here and nothing on this page can reach Gift Exchange data.
@@ -35,6 +36,7 @@ export default function Arcade() {
         {view === "hub" && (
           <>
             <ModeBar compact />
+            <JoinRoomCard />
             <div className="filters" role="group" aria-label={t("Tapis permainan")}>
               {FILTERS.map(([k, label]) => (
                 <button key={k} type="button" className={"fchip" + (filter === k ? " on" : "")} aria-pressed={filter === k} data-testid={"afilter-" + k} onClick={() => setFilter(k)}>{label}</button>

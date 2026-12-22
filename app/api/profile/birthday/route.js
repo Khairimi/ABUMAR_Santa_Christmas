@@ -27,7 +27,8 @@ export async function GET(req) {
     const sub = subs.find((s) => s.pid === pid), pr = prof || {};
     const now = bdNow();
     if (!sub) return owner || admin ? json({ ok: true, visible: true, available: false, owner, admin: admin && !owner, ...(owner ? { share: { day: !!pr.bdDay, age: !!pr.bdAge } } : {}) }, 200, NS) : EMPTY();
-    const age = ageOn(sub, now), minor = age !== null && age < 18, guardOk = !minor || !!pr.bdGuard;
+    const age = ageOn(sub, now), minor = age !== null && age < 18, unverified = age === null; // no birth year = AGE UNVERIFIED (never assumed adult)
+    const guardOk = (age !== null && age >= 18) || !!pr.bdGuard; // sharing for a minor or an unverified age needs the admin-recorded clearance
     const dayOk = !!pr.bdDay && guardOk, ageOk = !!pr.bdAge && guardOk;
     const full = owner || admin, showDay = full || dayOk, showAge = full || ageOk;
     if (!showDay && !showAge) return EMPTY();
@@ -39,7 +40,7 @@ export async function GET(req) {
     }
     if (showAge && sub.y) { out.year = sub.y; out.age = age; out.animal = zodiac(sub); }
     if (showAge && !sub.y) out.noYear = true;
-    if (owner) { out.share = { day: !!pr.bdDay, age: !!pr.bdAge }; out.effective = { day: dayOk, age: ageOk }; out.minor = minor; out.guardianOk = !!pr.bdGuard; }
+    if (owner) { out.share = { day: !!pr.bdDay, age: !!pr.bdAge }; out.effective = { day: dayOk, age: ageOk }; out.minor = minor; out.ageUnverified = unverified; out.guardianOk = !!pr.bdGuard; }
     return json(out, 200, NS);
   } catch (e) { return fail(e); }
 }

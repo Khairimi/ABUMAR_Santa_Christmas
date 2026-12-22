@@ -5,7 +5,8 @@ import { allMatches } from "../../../lib/rooms/matches";
 import { playerStats } from "../../../lib/rooms/stats";
 import { profAny } from "../../../lib/psession";
 import { whoFamily } from "../../../lib/family";
-import { photoVisibleToOthers } from "../../../lib/avatar";
+import { photoVisibleToOthers, photoOnTv } from "../../../lib/avatar";
+import { adultKnown } from "../../../lib/tvavatar";
 import { whoIs, ANY_RE } from "../../../lib/roster";
 import { json, fail, readBody, sameOriginJson, hit, clientIp } from "../../../lib/security";
 
@@ -23,7 +24,7 @@ export async function GET(req) {
     const runs = Object.values(runsH || {});
     const owner = profAny(req) === pid, family = pid[0] === "f";
     const pr = prof || {}, pub = photoVisibleToOthers(pr);
-    const avatar = { preset: pr.preset || "", photo: owner ? !!pr.photo : pub, v: pr.av || 0, ...(owner ? { share: !!pr.share, approved: !!pr.approved } : {}) };
+    const avatar = { preset: pr.preset || "", photo: owner ? !!pr.photo : pub, v: pr.av || 0, ...(owner ? { share: !!pr.share, approved: !!pr.approved, tv: !!pr.tv, blocked: !!pr.blk, tvOk: photoOnTv(pr, await adultKnown(pid)) } : {}) };
     return json({ ok: true, family, name: who.name, nickname: (prof && prof.nick) || null, bio: (prof && prof.bio) || "", banner: (prof && prof.banner) || "pine", owner, avatar,
       event: playerStats(pid, ms, runs, "event"), history: playerStats(pid, ms, runs, "history"), all: playerStats(pid, ms, runs, "all"),
       note: { legacy: "Skor lama tanpa nama peserta dan rekod sebelum penjejakan larian tidak dikira dalam XP." } });

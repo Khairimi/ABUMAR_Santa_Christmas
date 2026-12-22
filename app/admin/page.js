@@ -216,10 +216,12 @@ export default function Admin() {
     if (a.ok) setCentre(a); if (b.ok) setBd(b);
     const f = await call("/api/admin/feedback"); if (f.ok) setFb(f);
   }, [call]);
-  const importBd = async () => { // lines: Nama, bulan, hari[, tahun[, id peserta]]
-    const rows = bdText.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const [name, month, day, year, pid] = l.split(",").map((x) => x.trim()); return { name, month: Number(month), day: Number(day), year: year ? Number(year) : undefined, pid: pid || undefined, consent: bdConsent }; });
-    const r = await act({ action: "import", consent: bdConsent, rows }, null, "/api/admin/birthdays");
-    if (r) { setNote({ kind: "ok", text: t("{n} orang diimport.", { n: r.count }) }); setBdText(""); loadCentre(); }
+  const [bdPrev, setBdPrev] = useState(null), [bdOw, setBdOw] = useState({}), [bdSure, setBdSure] = useState("");
+  const BADMSG = { format: t("format salah (guna Nama,YYYY-MM-DD)"), name: t("nama kosong"), date: t("tarikh tidak sah"), leap: t("29 Feb pada tahun bukan lompat"), year: t("tahun di luar 1900–2026"), dup: t("nama berulang") };
+  const previewBd = async () => { setBdPrev(null); const r = await act({ action: "preview", csv: bdText }, null, "/api/admin/birthdays"); if (r) { setBdPrev(r); setBdOw({}); setBdSure(""); } };
+  const upsertBd = async () => {
+    const r = await act({ action: "upsert", csv: bdText, consent: bdConsent, confirm: bdSure, overwrite: Object.keys(bdOw).filter((k) => bdOw[k]) }, null, "/api/admin/birthdays");
+    if (r) { setNote({ kind: "ok", text: t("Ditambah {a}, dikemas kini {u}, dilangkau {s}.", { a: r.added, u: r.updated, s: r.skipped }) }); setBdText(""); setBdPrev(null); setBdSure(""); loadCentre(); }
   };
   const [fb, setFb] = useState(null);
   const [avatars, setAvatars] = useState(null);
@@ -752,10 +754,21 @@ export default function Admin() {
               <p className="small">{t("Hanya pentadbir. Import hanya dengan persetujuan setiap orang. Tarikh disimpan di pelayan sahaja dan tidak pernah dipaparkan semula di sini atau kepada pemain, kecuali sebagai satu soalan.")}</p>
               <p data-testid="bday-count">{bd ? t("Disimpan: {n} orang ({y} dengan tahun)", { n: bd.count, y: bd.withYear }) : t("Memuatkan…")}</p>
               {bd && bd.items.length > 0 && <p className="small">{bd.items.map((i) => i.name).join(", ")}</p>}
-              <label htmlFor="bd-text">{t("Satu baris setiap orang: Nama, bulan, hari, tahun (pilihan), id peserta (pilihan, cth p05)")}</label>
-              <textarea id="bd-text" className="field" rows={6} value={bdText} onChange={(e) => setBdText(e.target.value)} data-testid="bd-text" />
-              <label className="chk"><input type="checkbox" checked={bdConsent} onChange={(e) => setBdConsent(e.target.checked)} data-testid="bd-consent" /> {t("Saya sahkan setiap orang dalam senarai ini telah memberi persetujuan.")}</label>
-              <div className="row"><button className="btn" disabled={busy || !bdConsent || !bdText.trim()} onClick={importBd} data-testid="bd-import">{t("Import (gantikan semua)")}</button>
+              <label htmlFor="bd-text">{t("Tampal CSV peribadi: satu baris setiap orang, Nama,YYYY-MM-DD (cth Ahmad Contoh,1990-05-17). Tanpa tahun: Nama,MM-DD (umur tidak disahkan). Tarikh tidak pernah dipaparkan semula.")}</label>
+              <textarea id="bd-text" className="field" rows={6} value={bdText} onChange={(e) => { setBdText(e.target.value); setBdPrev(null); }} data-testid="bd-text" spellCheck={false} autoComplete="off" />
+              <div className="row"><button className="btn ghost" disabled={busy || !bdText.trim()} onClick={previewBd} data-testid="bd-preview">{t("Semak (tiada perubahan)")}</button></div>
+              {bdPrev && (
+                <div className="msg info" data-testid="bd-preview-box">
+                  <p style={{ margin: "0 0 6px" }} data-testid="bd-preview-sum">{t("Baris: {r} · sah: {v} · baharu: {n} · sama: {s} · tanpa tahun: {y}", { r: bdPrev.rows, v: bdPrev.valid, n: bdPrev.new, s: bdPrev.same, y: bdPrev.noYear })}<br />{t("Jumlah selepas import: {n} subjek · belum dipautkan: {u}. Tiada pautan dibuat secara automatik.", { n: bdPrev.totalAfter, u: bdPrev.unlinkedAfter })}</p>
+                  {bdPrev.invalid.length > 0 && <ul className="small" data-testid="bd-invalid">{bdPrev.invalid.map((x) => <li key={x.line}>{t("Baris {l}", { l: x.line })}: {BADMSG[x.code] || x.code}</li>)}</ul>}
+                  {bdPrev.conflicts.length > 0 && <div data-testid="bd-conflicts"><p className="small" style={{ margin: "4px 0" }}>{t("Nama ini sudah ada dengan tarikh berbeza. Tandakan untuk menimpa; yang tidak ditanda dilangkau:")}</p>{bdPrev.conflicts.map((c) => <label key={c.name} className="chk"><input type="checkbox" checked={!!bdOw[c.name]} onChange={(e) => setBdOw({ ...bdOw, [c.name]: e.target.checked })} /> {c.name}</label>)}</div>}
+                  <label className="chk"><input type="checkbox" checked={bdConsent} onChange={(e) => setBdConsent(e.target.checked)} data-testid="bd-consent" /> {t("Saya sahkan setiap orang dalam senarai ini telah memberi persetujuan.")}</label>
+                  <label htmlFor="bd-sure" className="small">{t("Taip SAHKAN untuk menambah/mengemas kini (tiada apa dipadam):")}</label>
+                  <input id="bd-sure" className="field" value={bdSure} onChange={(e) => setBdSure(e.target.value)} data-testid="bd-sure" autoComplete="off" />
+                  <div className="row"><button className="btn" disabled={busy || !bdConsent || bdSure !== "SAHKAN" || bdPrev.invalid.length > 0 || !bdPrev.valid} onClick={upsertBd} data-testid="bd-upsert">{t("Import (tambah/kemas kini)")}</button></div>
+                </div>
+              )}
+              <div className="row">
                 <button className="btn ghost" disabled={busy || !bd || !bd.count} onClick={() => setConfirm({ title: t("Padam data tarikh lahir?"), text: t("Semua tarikh lahir yang diimport dipadam. Tidak boleh dibatalkan."), run: async () => { await act({ action: "clear", confirm: "PADAM" }, t("Data dipadam."), "/api/admin/birthdays"); loadCentre(); } })} data-testid="bd-clear">{t("Padam semua")}</button></div>
             </section>
             <AdminFamily bd={bd} reloadBd={loadCentre} />
@@ -765,13 +778,19 @@ export default function Admin() {
         {tab === "avatar" && (
           <section className="card" data-testid="admin-avatars">
             <h2>{t("Gambar Profil")}</h2>
-            <p className="small">{t("Gambar hanya dipaparkan kepada orang lain jika pemilik bersetuju DAN anda meluluskan. Untuk kanak-kanak, luluskan hanya selepas penjaga bersetuju. Gambar yang diproses sahaja ditunjukkan di sini.")}</p>
+            <p className="small">{t("Gambar yang lulus pengesahan pelayan diluluskan secara automatik, tetapi tetap peribadi sehingga pemilik membenarkan paparan. Anda boleh menarik balik atau membuang mana-mana gambar; gambar yang ditarik balik atau dibuang tidak diluluskan semula secara automatik. Untuk Event TV awam, kanak-kanak atau umur yang belum disahkan memerlukan pengesahan anda di tab Acara.")}</p>
+            {avatars && avatars.some((a) => a.pending) && (
+              <div className="msg info" data-testid="av-pending-box">
+                <p style={{ margin: "0 0 6px" }}>{t("Gambar lama menunggu kelulusan:")} <b data-testid="av-pending-count">{avatars.filter((a) => a.pending).length}</b> — {avatars.filter((a) => a.pending).map((a) => a.name).join(", ")}</p>
+                <button className="btn small" disabled={busy} onClick={() => setConfirm({ title: t("Luluskan semua gambar yang menunggu?"), text: t("Hanya gambar yang pemiliknya telah benarkan dikongsi, dan belum ditarik balik atau dibuang, akan diluluskan. Satu kali sahaja."), run: async () => { await act({ action: "avatar-approve-pending", confirm: "SAHKAN" }, t("Gambar yang menunggu diluluskan.")); loadAvatars(); } })} data-testid="av-approve-pending">{t("Luluskan semua yang menunggu")}</button>
+              </div>
+            )}
             {!avatars ? <p>{t("Memuatkan…")}</p> : !avatars.length ? <p className="center" data-testid="avatars-empty">{t("Tiada gambar profil dimuat naik.")}</p> : (
               <ul className="avlist">{avatars.map((a) => (
                 <li key={a.pid} data-testid={"avrow-" + a.pid}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/api/admin/avatars?img=${a.pid}&v=${a.v}`} alt="" width={64} height={64} className="avimg" />
-                  <div><b>{a.name}</b><br /><span className="small">{a.share ? t("Pemilik bersetuju dipaparkan") : t("Pemilik belum bersetuju (peribadi)")} · {a.approved ? t("Diluluskan") : t("Belum diluluskan")}</span></div>
+                  <div><b>{a.name}</b><br /><span className="small">{a.share ? t("Pemilik bersetuju dipaparkan") : t("Pemilik belum bersetuju (peribadi)")} · {a.approved ? t("Diluluskan") : a.blocked ? t("Dihalang") : t("Belum diluluskan")}{a.tv ? " · " + t("TV awam: dibenarkan") : ""}</span></div>
                   <div className="row">
                     <button className="btn small" disabled={busy || a.approved} onClick={async () => { await act({ action: "avatar-approve", pid: a.pid, on: true }, t("Gambar diluluskan.")); loadAvatars(); }} data-testid={"av-approve-" + a.pid}>{t("Luluskan")}</button>
                     <button className="btn small ghost" disabled={busy || !a.approved} onClick={async () => { await act({ action: "avatar-approve", pid: a.pid, on: false }, t("Kelulusan ditarik balik.")); loadAvatars(); }} data-testid={"av-unapprove-" + a.pid}>{t("Tarik balik")}</button>

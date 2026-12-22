@@ -90,6 +90,9 @@ export default function Profil() {
   const st = ready ? data[season] : null, life = ready ? data.all : null;
   const lang = getLang() === "en" ? "en" : "ms";
   const av = ready ? data.avatar || {} : {};
+  const fold = (x) => String(x || "").trim().toLowerCase();
+  const nickShown = !!(ready && data.nickname && fold(data.nickname) !== fold(me && me.name)); // secondary name only when it adds something
+  const bioShown = !!(ready && data.bio && fold(data.bio) && fold(data.bio) !== fold(me && me.name) && fold(data.bio) !== fold(data.nickname)); // saved text is kept; only the redundant echo is hidden
 
   async function call(path, body, okMsg) {
     const r = await jpost(path, body);
@@ -116,16 +119,21 @@ export default function Profil() {
             <div className="profcol">
               <section className="card profmain" data-testid="prof-hero">
                 <div className="profbanner" style={{ background: BANNERS[data.banner] || BANNERS.pine }} />
-                <div className="profhero">
+                <div className="phero" data-testid="prof-herobox">
                   <PlayerAvatar pid={view} name={me.name} size={96} preset={av.preset || ""} src={owner && av.photo ? `/api/avatar/${view}?v=${av.v}` : undefined} />
-                  <div><h2>{me.name}</h2>{data.nickname && <p className="small" data-testid="prof-nick">“{data.nickname}”</p>}{data.family && <span className="famtag" data-testid="prof-family">{t("Ahli Keluarga · Tidak menyertai acara")}</span>}{data.bio && <p className="small" data-testid="prof-bio">{data.bio}</p>}</div>
+                  <div className="pid" data-testid="prof-id">
+                    <h2 data-testid="prof-name">{me.name}</h2>
+                    {nickShown && <p className="pnick" data-testid="prof-nick">“{data.nickname}”</p>}
+                    {data.family && <span className="famtag" data-testid="prof-family">{t("Ahli Keluarga")}</span>}
+                    <p className="small pevent" data-testid="prof-eventstatus">{data.family ? t("Tidak menyertai acara 26 Disember. Boleh bermain Mod Latihan sahaja.") : t("Peserta acara 26 Disember")}</p>
+                    {bioShown && <p className="small pbio" data-testid="prof-bio">{data.bio}</p>}
+                  </div>
                 </div>
                 <div className="xpbox" data-testid="prof-xp">
                   <b>{t("Tahap {n}", { n: life.level })} · {lang === "ms" ? TITLES[life.title] || life.title : life.title}</b>
                   <div className="xpbar" role="progressbar" aria-valuemin={life.levelStart} aria-valuemax={life.nextLevelAt} aria-valuenow={life.xp}><i style={{ width: Math.min(100, Math.round(((life.xp - life.levelStart) / (life.nextLevelAt - life.levelStart)) * 100)) + "%" }} /></div>
                   <span className="small" data-testid="prof-xp-total">{life.xp} XP · {t("seterusnya pada {n} XP", { n: life.nextLevelAt })}</span>
-                  <p className="small" data-testid="prof-xp-season">{season === "event" ? t("XP diperoleh dalam Acara:") : t("XP diperoleh dalam Sejarah:")} <b>{st.xp}</b> · {t("Tahap dan XP ialah jumlah sepanjang masa dan tidak berubah antara tab.")}</p>
-                  <details><summary>{t("Bagaimana XP dikira?")}</summary><p className="small">{t("XP ialah kemajuan, bukan markah pertandingan: 20 XP setiap padanan selesai, +10 untuk kemenangan, 10 XP setiap larian permainan solo (maksimum 5 sehari bagi setiap permainan). Hanya permainan bermarkah dikira; latihan tidak dikira.")}</p></details>
+                  <details><summary>{t("Bagaimana XP dikira?")}</summary><p className="small" data-testid="prof-xp-season">{season === "event" ? t("XP diperoleh dalam Acara:") : t("XP diperoleh dalam Sejarah:")} <b>{st.xp}</b> · {t("Tahap dan XP ialah jumlah sepanjang masa dan tidak berubah antara tab.")}</p><p className="small">{t("XP ialah kemajuan, bukan markah pertandingan: 20 XP setiap padanan selesai, +10 untuk kemenangan, 10 XP setiap larian permainan solo (maksimum 5 sehari bagi setiap permainan). Hanya permainan bermarkah dikira; latihan tidak dikira.")}</p></details>
                 </div>
               </section>
               <BirthdayCorner pid={view} name={me.name} owner={owner} authed={auth.authed} />
@@ -152,12 +160,20 @@ export default function Profil() {
                       {PRESETS.map((p) => <button key={p} type="button" className={"fchip" + (av.preset === p ? " on" : "")} aria-pressed={av.preset === p} aria-label={p} onClick={() => call("/api/profile/avatar", { action: "preset", preset: p })} data-testid={"preset-" + p}>{PRESET_EMOJI[p]}</button>)}
                       <button type="button" className={"fchip" + (!av.preset ? " on" : "")} aria-pressed={!av.preset} onClick={() => call("/api/profile/avatar", { action: "preset", preset: "" })} data-testid="preset-none">{t("Inisial")}</button>
                     </div>
-                    {photoMode ? <PhotoEditor onCancel={() => setPhotoMode(false)} onDone={async (img) => { const r = await call("/api/profile/avatar", { action: "upload", image: img }, t("Foto disimpan (peribadi).")); if (r.ok) setPhotoMode(false); }} />
+                    {photoMode ? <PhotoEditor onCancel={() => setPhotoMode(false)} onDone={async (img) => { const r = await call("/api/profile/avatar", { action: "upload", image: img }, t("Foto disimpan dan disahkan. Ia tetap peribadi sehingga anda membenarkan paparan.")); if (r.ok) setPhotoMode(false); }} />
                       : <div className="toolbar"><button type="button" className="btn ghost" onClick={() => setPhotoMode(true)} data-testid="photo-open">{av.photo ? t("Tukar foto") : t("Muat naik foto")}</button>{av.photo && <button type="button" className="btn ghost" onClick={() => call("/api/profile/avatar", { action: "delete" }, t("Foto dipadam."))} data-testid="photo-delete">{t("Padam foto")}</button>}</div>}
                     {av.photo && (
-                      <label className="chk"><input type="checkbox" checked={!!av.share} onChange={(e) => call("/api/profile/avatar", { action: "share", on: e.target.checked })} data-testid="photo-share" /> {t("Benarkan foto dipaparkan kepada orang lain (perlu kelulusan pentadbir)")}</label>
+                      <>
+                        <label className="chk"><input type="checkbox" checked={!!av.share} onChange={(e) => call("/api/profile/avatar", { action: "share", on: e.target.checked })} data-testid="photo-share" /> {t("Benarkan foto dipaparkan kepada keluarga")}</label>
+                        <label className="chk"><input type="checkbox" checked={!!av.tv} disabled={!av.share} onChange={(e) => call("/api/profile/avatar", { action: "tv", on: e.target.checked })} data-testid="photo-tv" /> {t("Benarkan foto dipaparkan di Event TV awam")}</label>
+                        <p className="small" data-testid="photo-status">{
+                          av.blocked ? t("Foto ini dihalang oleh pentadbir dan tidak dipaparkan kepada orang lain.")
+                          : !av.share ? t("Foto anda peribadi: hanya anda boleh melihatnya.")
+                          : !av.approved ? t("Foto menunggu kelulusan pentadbir. Sehingga itu foto hanya kelihatan kepada anda.")
+                          : av.tv ? (av.tvOk ? t("Foto kelihatan kepada keluarga dan di Event TV awam.") : t("Foto kelihatan kepada keluarga. Event TV menggunakan inisial sehingga pentadbir mengesahkan umur atau kebenaran penjaga."))
+                          : t("Foto kelihatan kepada keluarga. Event TV awam menggunakan inisial anda.")}</p>
+                      </>
                     )}
-                    {av.photo && av.share && <p className="small" data-testid="photo-status">{av.approved ? t("Foto anda kelihatan kepada keluarga.") : t("Menunggu kelulusan pentadbir. Sehingga itu foto hanya kelihatan kepada anda.")}</p>}
                   </div>
                 )}
                 {owner && <div className="proflinks"><a href="/tentang#feedback" data-testid="prof-rate">⭐ {t("Nilai aplikasi")}</a></div>}

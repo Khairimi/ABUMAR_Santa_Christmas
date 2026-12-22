@@ -17,6 +17,7 @@ import { sfx } from "../../lib/sound";
 import Link from "next/link";
 import { useSchedule, fmtLeft } from "../../lib/useSchedule";
 import { parseInvite, gamePath } from "../../lib/rooms/invite";
+import { resolveCode, joinReason } from "../JoinRoomCard";
 import { setGameLock } from "../../lib/lock";
 import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
@@ -175,11 +176,14 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
     const clean = () => { try { window.history.replaceState(null, "", window.location.pathname); } catch {} };
     const p = parseInvite(window.location.href, window.location.origin, null);
     if (!p.ok) { clean(); setNote({ kind: "err", text: t("Pautan jemputan tidak sah. Masukkan kod bilik secara manual.") }); return; }
-    checkInvite(p.code, p.inv).then((v) => {
+    // The server decides the game and whether this room can still be joined (a bare code works; the invite part is optional).
+    resolveCode(p.code).then(async (v) => {
       if (v.valid && v.game !== game) { window.location.replace(gamePath(v.game) + window.location.search); return; }
       clean();
-      if (v.valid) { setCode(p.code); setInv(p.inv); setNote({ kind: "ok", text: t("Jemputan sah untuk bilik {c}. Pilih nama anda dan tekan Sertai.", { c: p.code }) }); }
-      else setNote({ kind: "err", text: t("Jemputan ini sudah tamat atau bilik sudah bermula. Cipta bilik baharu atau minta kod daripada hos.") });
+      if (!v.valid) { setNote({ kind: "err", text: joinReason(v.reason) }); return; }
+      let useInv = "";
+      if (p.inv) { const iv = await checkInvite(p.code, p.inv); if (iv.valid) useInv = p.inv; }
+      setCode(p.code); setInv(useInv); setNote({ kind: "ok", text: t("Jemputan sah untuk bilik {c}. Pilih nama anda dan tekan Sertai.", { c: p.code }) });
     });
   }, [game]);
   async function onScan(p) {

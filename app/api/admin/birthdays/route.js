@@ -1,7 +1,7 @@
 import { db, GK } from "../../../../lib/store";
 import { getActiveIds, getNames } from "../../../../lib/data";
 import { FAMILY, isFamilyId } from "../../../../lib/family";
-import { cleanRows, loadSubjects } from "../../../../lib/rooms/birthday";
+import { cleanRows, loadSubjects, parseDobCsv, planUpsert, foldName } from "../../../../lib/rooms/birthday";
 import { json, fail, isAdmin, readBody, sameOriginJson } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +28,30 @@ export async function POST(req) {
       if (b.confirm !== "PADAM") return json({ error: "Pengesahan tidak betul. Taip PADAM untuk mengesahkan." }, 400);
       await d.del(GK.bday);
       return json({ ok: true });
+    }
+    // V5.1 private CSV import. "preview" writes nothing and never returns a date; "upsert" needs explicit confirmation, never deletes,
+    // never relinks accounts, and overwrites a differing existing date only for the names the admin explicitly ticked.
+    if (b.action === "preview" || b.action === "upsert") {
+      const csv = typeof b.csv === "string" ? b.csv.slice(0, 20000) : "";
+      const p = parseDobCsv(csv);
+      if (p.bad.length === 1 && p.bad[0].code === "toomany") return json({ error: "Maksimum 60 baris." }, 400);
+      const list = await loadSubjects(), plan = planUpsert(p.rows, list);
+      const cnt = (st) => plan.filter((x) => x.status === st).length;
+      const summary = { rows: p.rows.length + p.bad.length, valid: p.rows.length, invalid: p.bad, new: cnt("new"), same: cnt("same"), conflicts: plan.filter((x) => x.status === "conflict").map((x) => ({ line: x.line, name: x.name })), noYear: p.rows.filter((x) => !x.year).length, totalAfter: list.length + cnt("new"), unlinkedAfter: list.filter((s) => !s.pid).length + cnt("new") };
+      if (b.action === "preview") return json({ ok: true, ...summary }, 200, { "Cache-Control": "no-store" });
+      if (b.confirm !== "SAHKAN") return json({ error: "Pengesahan diperlukan: taip SAHKAN." }, 400);
+      if (b.consent !== true) return json({ error: "Anda mesti mengesahkan bahawa setiap orang telah memberi persetujuan." }, 400);
+      if (p.bad.length) return json({ error: "Betulkan baris yang tidak sah dahulu (guna Semak).", invalid: p.bad }, 400);
+      if (!p.rows.length) return json({ error: "Tiada baris untuk diimport." }, 400);
+      const ow = new Set((Array.isArray(b.overwrite) ? b.overwrite : []).filter((x) => typeof x === "string").map(foldName));
+      const used = new Set(list.map((s) => s.id)); let nextN = 1; const nid = () => { for (;;) { const id = "b" + String(nextN++).padStart(2, "0"); if (!used.has(id)) { used.add(id); return id; } } };
+      let added = 0, updated = 0, skipped = 0;
+      for (const r of plan) {
+        if (r.status === "same") continue;
+        if (r.status === "conflict") { if (!ow.has(foldName(r.name))) { skipped++; continue; } const cur = list.find((s) => s.id === r.id); await d.hset(GK.bday, { [r.id]: { ...cur, m: r.month, d: r.day, y: r.year, fixedAt: Date.now() } }); updated++; continue; }
+        const id = nid(); await d.hset(GK.bday, { [id]: { id, n: r.name, m: r.month, d: r.day, y: r.year, pid: null } }); added++;
+      }
+      return json({ ok: true, added, updated, skipped, unchanged: cnt("same"), count: list.length + added }, 200, { "Cache-Control": "no-store" });
     }
     if (b.action === "import") {
       if (b.consent !== true) return json({ error: "Anda mesti mengesahkan bahawa setiap orang telah memberi persetujuan." }, 400);

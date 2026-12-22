@@ -20,9 +20,9 @@ export function useAvatars() {
 export const initialsOf = (n) => (n || "?").split(/\s+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 const hash = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
-export default function PlayerAvatar({ pid, name, size = 36, src, preset, ring }) {
+export default function PlayerAvatar({ pid, name, size = 36, src, preset, ring, only }) {
   const map = useAvatars();
-  const a = (pid && map[pid]) || {};
+  const a = only ? {} : (pid && map[pid]) || {}; // only: draw exactly what the caller passes (the public Event TV never consults the shared-photo map)
   const pr = preset !== undefined ? preset : a.p;
   const photo = src || (a.v ? `/api/avatar/${pid}?v=${a.v}` : "");
   const [bad, setBad] = useState(false);

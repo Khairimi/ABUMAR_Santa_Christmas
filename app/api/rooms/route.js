@@ -1,6 +1,6 @@
 // Create or join a game room. Game namespace only: this never reads or writes Gift Exchange data.
 import { GK } from "../../../lib/store";
-import { createRoom, joinRoom, listOpenRooms, checkInvite, isGame, viewFor, CODE_RE } from "../../../lib/rooms/engine";
+import { createRoom, joinRoom, listOpenRooms, checkInvite, resolveRoom, isGame, viewFor, CODE_RE } from "../../../lib/rooms/engine";
 import { EVENT_START_MS, LOCKED_GAMES, isLocked, scheduleNow } from "../../../lib/schedule";
 import { whoIs } from "../../../lib/roster";
 import { profPid, profAny, authOptional } from "../../../lib/psession";
@@ -20,6 +20,11 @@ export async function GET(req) {
     if (sp.get("schedule") === "1") { // public release schedule (server clock, no secrets)
       const now = scheduleNow();
       return json({ ok: true, now, eventStart: EVENT_START_MS, locked: Object.fromEntries(LOCKED_GAMES.map((g) => [g, isLocked(g, now)])) });
+    }
+    if (sp.get("resolve") === "1") { // Universal Join: resolve a bare room code (rate-limited; minimal, non-secret answer)
+      if ((await hit(GK.rate("rs:" + clientIp(req)), 600)) > 40) return json({ error: "Terlalu banyak percubaan. Cuba lagi sebentar.", limited: true }, 429);
+      const v = await resolveRoom(String(sp.get("code") || "").trim().toUpperCase());
+      return json({ ok: true, valid: !!v.valid, reason: v.reason || null, game: v.game || null, gameName: v.gameName || null, ranked: v.ranked === undefined ? null : v.ranked });
     }
     if (sp.get("invite") === "1") { // is this invite still good? (no secrets returned)
       const v = await checkInvite(String(sp.get("code") || "").toUpperCase(), sp.get("inv") || "");

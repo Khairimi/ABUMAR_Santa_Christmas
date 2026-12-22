@@ -33,7 +33,8 @@ let pub=(await call("/api/avatars")).j.avatars; ok(pub.p01&&pub.p01.v===0,"publi
 ok(!JSON.stringify(await call("/api/avatars")).includes("base64")&&Object.keys(pub).length>=23,"projection has no image bytes and covers the roster");
 ok((await av(B,{action:"share",on:true})).status===200&&(await call("/api/avatar/p01",{raw:true})).status===404,"another user's opt-in cannot expose p01's photo");
 await av(A,{action:"share",on:true});
-ok((await call("/api/avatar/p01",{raw:true})).status===404,"owner opt-in alone does NOT make it public (admin approval needed)");
+ok((await call("/api/avatar/p01",{raw:true})).status===200,"V5.1: a validated upload is auto-approved, so the owner's explicit opt-in alone makes it visible to family");
+ok((await call("/api/admin/action",{method:"POST",cookie:ac,body:{action:"avatar-approve",pid:"p01",on:false}})).status===200&&(await call("/api/avatar/p01",{raw:true})).status===404,"admin withdrawal hides it again (and blocks auto re-approval)");
 ok((await call("/api/admin/action",{method:"POST",body:{action:"avatar-approve",pid:"p01",on:true}})).status===401,"approval needs the admin session");
 ok((await call("/api/admin/action",{method:"POST",cookie:A,body:{action:"avatar-approve",pid:"p01",on:true}})).status===401,"a participant session is not admin");
 ok((await call("/api/admin/action",{method:"POST",cookie:ac,body:{action:"avatar-approve",pid:"p01",on:true}})).status===200,"admin approves");

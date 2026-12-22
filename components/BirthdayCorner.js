@@ -59,6 +59,7 @@ export default function BirthdayCorner({ pid, name, owner, authed }) {
           <label className="chk"><input type="checkbox" disabled={busy} checked={!!(d.share && d.share.day)} onChange={(e) => share({ day: e.target.checked })} data-testid="bd-share-day" /> {t("Kongsi hari dan bulan lahir (termasuk kiraan hari)")}</label>
           <label className="chk"><input type="checkbox" disabled={busy} checked={!!(d.share && d.share.age)} onChange={(e) => share({ age: e.target.checked })} data-testid="bd-share-age" /> {t("Kongsi umur, tahun lahir dan haiwan kalendar")}</label>
           {d.minor && !d.guardianOk && <p className="small" data-testid="bd-minor">{t("Di bawah 18 tahun: perkongsian hanya aktif selepas pentadbir merekodkan kebenaran penjaga.")}</p>}
+          {d.ageUnverified && !d.guardianOk && <p className="small" data-testid="bd-unverified">{t("Umur belum disahkan: perkongsian hanya aktif selepas pentadbir mengesahkan umur atau merekodkan kebenaran penjaga.")}</p>}
           {!d.available && <p className="small" data-testid="bd-unlinked">{t("Tiada tarikh lahir dipautkan ke akaun ini lagi. Pentadbir mengesahkannya.")}</p>}
           <p className="small">{t("Tarikh lahir hanya boleh dibetulkan oleh pentadbir.")}</p>
           {err && <div className="msg err" role="alert">{err}</div>}

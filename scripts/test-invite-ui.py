@@ -72,6 +72,6 @@ with sync_playwright() as p:
     ok(G.locator(".cdover").is_visible() and G.locator(".cdnum").inner_text() in ("1","2","3","MULA!"),"guest sees the full-screen 3-2-1 overlay")
     H.wait_for_selector("[data-testid=round-board]",timeout=10000); G.wait_for_selector("[data-testid=round-board]",timeout=10000); ok(G.locator(".cdover").count()==0,"both phones are in the match after the shared deadline")
     # expired invite after start
-    E=new(); E.goto(link); E.wait_for_selector("[data-testid=invite-note]"); ok("tamat" in E.inner_text("[data-testid=invite-note]") and E.locator("[data-testid=round-board]").count()==0 and E.locator("[data-testid=room-create]").count()==1,"expired invite: friendly message, normal entry page, no old room")
+    E=new(); E.goto(link); E.wait_for_selector("[data-testid=invite-note]"); ok(("tamat" in E.inner_text("[data-testid=invite-note]") or "sudah bermula" in E.inner_text("[data-testid=invite-note]")) and E.locator("[data-testid=round-board]").count()==0 and E.locator("[data-testid=room-create]").count()==1,"expired invite: friendly message, normal entry page, no old room")
     ok(not errs,"no page errors "+str(errs[:2])); br.close()
 print(f"\n{P} passed, {F} failed"); raise SystemExit(1 if F else 0)
