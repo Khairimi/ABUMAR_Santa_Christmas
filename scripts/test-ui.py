@@ -146,7 +146,7 @@ with sync_playwright() as pw:
     ok(overflow(pg)<=0,"win screen: no horizontal overflow"); c.close()
     print("\n== Leaderboard page")
     c=ctx(); pg=c.new_page(); pg.goto(BASE+"/papan-markah"); pg.wait_for_timeout(800)
-    t=pg.inner_text("main"); ok("Zharif" in t,"leaderboard lists the participant who submitted"); ok(re.search(r"tidak kalis tipu|cheat",t,re.I) is not None,"states rankings are not cheat-proof")
+    pg.evaluate("document.querySelector('[data-testid=rank-rules]').open=true"); t=pg.inner_text("main"); ok("Zharif" in t,"leaderboard lists the participant who submitted"); ok(re.search(r"tidak kalis tipu|cheat",t,re.I) is not None,"states rankings are not cheat-proof")
     ok("🥇" in t or pg.locator(".medal, .gold").count()>0,"gold medal for rank 1"); ok(overflow(pg)<=0,"no horizontal overflow"); c.close()
     # offline fallback
     c=ctx(); pg=c.new_page(); pg.goto(BASE+"/papan-markah"); pg.wait_for_timeout(500); pg.route("**/api/scores**",lambda r:r.abort()); pg.reload(); pg.wait_for_timeout(1200)
@@ -187,7 +187,7 @@ with sync_playwright() as pw:
             o=overflow(pg); cl=clipped(pg)
             ok(o<=0 and not cl,f"{name} {path}: overflow {o}px, clipped {cl}")
         pg.goto(BASE+"/"); 
-        cr=pg.inner_text("body"); ok(all(x in cr for x in ["Designed & Developed by Emi","Computer Science · Mobile Computing","Made with code, creativity & love for ABUMAR.","© 2026 ABUMAR Secret Santa"]),f"{name}: full developer credit present")
+        cr=pg.inner_text("body"); ok(all(x in cr for x in ["Designed & Developed by Emi","Computer Science · Mobile Computing","Made with code, creativity & love for ABUMAR.","© 2026 ABUMAR Gift Exchange"]),f"{name}: full developer credit present")
         navok=pg.evaluate("[...document.querySelectorAll('nav a')].map(a=>{const r=a.getBoundingClientRect();return [a.textContent.trim(),Math.round(r.width),a.scrollWidth>a.clientWidth+1]})")
         ok(len(navok)==4 and not any(x[2] for x in navok),f"{name}: 4 nav items, none truncated {navok if w<400 else ''}")
         ok(not errs,f"{name}: no JS errors {errs[:1]}")
