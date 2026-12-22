@@ -9,6 +9,7 @@ import GameSheet from "../../components/arcade/GameSheet";
 import { arcadeGames } from "../../lib/arcade";
 import { t } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
+import { useSchedule, fmtLeft } from "../../lib/useSchedule";
 
 // ABUMAR Arcade. No Secret Santa PIN is needed here and nothing on this page can reach Secret Santa data.
 // Single-player games open in place (their participant selection comes with the score box); multiplayer games open room create/join.
@@ -17,10 +18,13 @@ export default function Arcade() {
   const [view, setView] = useState("hub");
   const [filter, setFilter] = useState("all");
   const [sel, setSel] = useState(null); // game id shown in the bottom sheet
+  const sch = useSchedule();
   const games = arcadeGames();
-  const NEW_IDS = ["quiz", "emoji"];
-  const ordered = [...games.filter((g) => NEW_IDS.includes(g.id)), ...games.filter((g) => !NEW_IDS.includes(g.id))];
-  const shown = ordered.filter((g) => filter === "all" || g.kind === filter);
+  const byId = (ids) => ids.map((i) => games.find((g) => g.id === i)).filter(Boolean);
+  const FIRST = ["quiz", "emoji"]; // newest games: grouped as "upcoming" while locked, first in the catalog after release
+  const ok = (g) => filter === "all" || g.kind === filter;
+  const upcoming = byId(FIRST).filter((g) => sch.locked(g.id) && ok(g));
+  const shown = [...byId(FIRST).filter((g) => !sch.locked(g.id)), ...games.filter((g) => !FIRST.includes(g.id))].filter(ok);
   const open = games.find((g) => g.id === sel);
   const FILTERS = [["all", t("Semua")], ["single", t("Single Player")], ["multi", t("Multiplayer")]];
   return (
@@ -34,16 +38,15 @@ export default function Arcade() {
                 <button key={k} type="button" className={"fchip" + (filter === k ? " on" : "")} aria-pressed={filter === k} data-testid={"afilter-" + k} onClick={() => setFilter(k)}>{label}</button>
               ))}
             </div>
+            {upcoming.length > 0 && (
+              <section data-testid="upcoming" aria-label={t("Akan Dilancarkan")}>
+                <h2 className="uphead">{t("🔒 Akan Dilancarkan")}</h2>
+                <p className="small" style={{ marginTop: 0 }} data-testid="upcoming-when">{t("Dibuka Sabtu 26 Dis 2026, 4:00 PM (waktu Malaysia)")} · <b data-testid="upcoming-count">{sch.ready ? fmtLeft(sch.msLeft) : "…"}</b></p>
+                <ul className="agrid">{upcoming.map((g) => <Card key={g.id} g={g} locked isNew={false} onOpen={setSel} />)}</ul>
+              </section>
+            )}
             <ul className="agrid" data-testid="agrid">
-              {shown.map((g) => (
-                <li key={g.id}>
-                  <button type="button" className="acard" data-testid={"acard-" + g.id} data-kind={g.kind} aria-haspopup="dialog" onClick={() => setSel(g.id)}>
-                    <span className="athumb"><Art id={g.id} />{NEW_IDS.includes(g.id) && <span className="newbadge" data-testid={"new-" + g.id}>{t("BAHARU")}</span>}</span>
-                    <span className="atitle">{g.title}</span>
-                    <span className={"gtag " + (g.kind === "multi" ? "multi" : "single")}>{g.kind === "multi" ? t("Multiplayer") : t("Single Player")}</span>
-                  </button>
-                </li>
-              ))}
+              {shown.map((g) => <Card key={g.id} g={g} locked={false} isNew={sch.isNew(g.id)} onOpen={setSel} />)}
             </ul>
             <p className="center"><Link href="/papan-markah" className="btnlink">{t("🏆 Lihat Papan Markah Keluarga")}</Link></p>
           </>
@@ -51,7 +54,19 @@ export default function Arcade() {
         {view === "catcher" && <CatcherGame onExit={() => setView("hub")} />}
         {view === "memory" && <MemoryGame onExit={() => setView("hub")} />}
       </main>
-      {open && view === "hub" && <GameSheet game={open} onClose={() => setSel(null)} onPlay={(g) => { setSel(null); setView(g.id); }} />}
+      {open && view === "hub" && <GameSheet game={open} locked={sch.locked(open.id)} msLeft={sch.msLeft} ready={sch.ready} onClose={() => setSel(null)} onPlay={(g) => { setSel(null); setView(g.id); }} />}
     </>
+  );
+}
+
+function Card({ g, locked, isNew, onOpen }) {
+  return (
+    <li>
+      <button type="button" className={"acard" + (locked ? " locked" : "")} data-testid={"acard-" + g.id} data-kind={g.kind} data-locked={locked ? "1" : "0"} aria-haspopup="dialog" onClick={() => onOpen(g.id)}>
+        <span className="athumb"><Art id={g.id} />{isNew && <span className="newbadge" data-testid={"new-" + g.id}>{t("BAHARU")}</span>}{locked && <span className="soonbadge" data-testid={"soon-" + g.id}>🔒 {t("Akan datang")}</span>}</span>
+        <span className="atitle">{g.title}</span>
+        <span className={"gtag " + (g.kind === "multi" ? "multi" : "single")}>{g.kind === "multi" ? t("Multiplayer") : t("Single Player")}</span>
+      </button>
+    </li>
   );
 }

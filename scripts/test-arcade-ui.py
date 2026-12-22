@@ -14,7 +14,7 @@ with sync_playwright() as p:
     print("== Catalog (375px)")
     pg.goto(BASE+"/"); ok("Arcade" in pg.inner_text("nav") and "Playground" not in pg.inner_text("nav") and pg.locator("nav a[href='/bermain']").count()==1,"navigation says Arcade and still links to /bermain")
     pg.goto(BASE+"/bermain"); pg.wait_for_selector("[data-testid=agrid]")
-    cards=pg.locator("[data-testid=agrid] .acard"); ok(cards.count()==len(GAMES),f"{len(GAMES)} games listed")
+    pg.wait_for_function("document.querySelectorAll('[data-testid=agrid] .acard').length>=%d"%len(GAMES),timeout=8000) if os.environ.get("GAME_SCHEDULE_NOW_MS") else None; cards=pg.locator("[data-testid=agrid] .acard"); ok(cards.count()==len(GAMES),f"{len(GAMES)} games listed")
     for g in GAMES: ok(pg.locator(f"[data-testid=acard-{g}]").count()==1,f"card: {g}")
     xs=sorted({round(b["x"]) for b in [cards.nth(i).bounding_box() for i in range(cards.count())]}); ok(len(xs)==2,f"two-column grid on a phone (column x: {xs})")
     ok(all(cards.nth(i).locator(".atitle").inner_text().strip() and cards.nth(i).locator(".gtag").inner_text() in ("Single Player","Multiplayer") for i in range(cards.count())),"each card has a title and a Single Player / Multiplayer label")
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     ok(pg.url.endswith("/bermain/dadu") and pg.locator("[data-testid=room-join]").count()==1 and pg.locator("#r-pid").count()==1,"Play opens Create Room / Join Room with the participant dropdown")
     print("== Larger screens")
     for w,cols in [(768,3),(1280,4)]:
-        c2=br.new_context(viewport={"width":w,"height":900}); q=c2.new_page(); q.goto(BASE+"/bermain"); q.wait_for_selector("[data-testid=agrid]")
+        c2=br.new_context(viewport={"width":w,"height":900}); q=c2.new_page(); q.goto(BASE+"/bermain"); q.wait_for_selector("[data-testid=agrid]"); q.wait_for_function("document.querySelectorAll('.acard').length>=%d"%len(GAMES),timeout=8000); q.wait_for_timeout(300)
         xs={round(q.locator(".acard").nth(i).bounding_box()["x"]) for i in range(q.locator(".acard").count())}; ok(len(xs)==min(cols,len(GAMES)),f"{w}px: {min(cols,len(GAMES))} columns"); ok(ov(q)<=0,f"{w}px: no overflow"); c2.close()
     print("== English")
     pg.goto(BASE+"/bermain"); pg.locator("[data-testid=lang-toggle]").click(); pg.locator("[data-testid=lang-en]").click(); pg.locator("[data-testid=acard-catcher]").click()

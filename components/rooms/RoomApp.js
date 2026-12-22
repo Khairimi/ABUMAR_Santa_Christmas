@@ -11,6 +11,8 @@ import CustomQuestions from "./CustomQuestions";
 import { InviteBar, QrScanner, CountdownOverlay } from "./Invite";
 import Art from "../arcade/Art";
 import { sfx } from "../../lib/sound";
+import Link from "next/link";
+import { useSchedule, fmtLeft } from "../../lib/useSchedule";
 import { parseInvite, gamePath } from "../../lib/rooms/invite";
 import { setGameLock } from "../../lib/lock";
 import { t } from "../../lib/i18n";
@@ -23,6 +25,7 @@ const POLL_MS = { lobby: 2500, playing: 1500, finished: 5000 };
 // Generic room shell: create/join, shared lobby, polling, reconnection. The game itself is drawn by BOARDS[room.game].
 export default function RoomApp({ game = "dice" }) {
   useLang(); // re-render (without remounting) when the language changes
+  const sch = useSchedule();
   const [session, setSession] = useState(null); // { code, token }
   const [room, setRoom] = useState(null);
   const [ready, setReady] = useState(false);
@@ -105,6 +108,14 @@ export default function RoomApp({ game = "dice" }) {
   }
 
   if (!ready) return null;
+  if (!session && sch.locked(game)) return (
+    <section className="card center" data-testid="game-locked">
+      <h2>🔒 {t("Belum dibuka")}</h2>
+      <p>{t("Permainan ini dibuka Sabtu 26 Dis 2026, 4:00 PM (waktu Malaysia).")}</p>
+      <p className="bigcount" data-testid="locked-count">{sch.ready ? fmtLeft(sch.msLeft) : "…"}</p>
+      <Link href="/bermain" className="btn block">{t("Kembali ke Arcade")}</Link>
+    </section>
+  );
   if (!session) return <Entry game={game} icon={(META[game] || META.dice).icon} onCreate={(pid) => enter({ action: "create", game, pid, requireReady: true })} onJoin={(code, pid, inv) => enter({ action: "join", code, pid, inv: inv || undefined })} busy={busy} msg={msg} />;
   if (!room) return <section className="card center" role="status"><p>{t("Memuatkan bilik…")}</p><button className="btn ghost" onClick={() => leaveLocal()}>{t("Batal")}</button></section>;
 

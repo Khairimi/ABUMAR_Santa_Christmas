@@ -175,3 +175,14 @@ BASE=http://localhost:3100 python3 scripts/test-audio-ui.py # ujian muzik/bunyi 
 - `lib/` logik: keselamatan, storan, undian, integriti, kiraan detik, enjin permainan, pengesahan skor
 - `components/` komponen UI dan permainan
 - `scripts/` ujian
+
+## Event upgrade (Fasa A–D)
+
+- **Aktif permainan dilindungi / Active-game protection:** while a room is live the 4 bottom-nav items are disabled; **Keluar/Exit** (with confirmation) leaves safely and passes the host role on. Finished rooms never auto-restore; **Main Baharu** returns to the Arcade for a fresh room.
+- **Jemputan / Invites:** host gets Copy Code, WhatsApp, QR; every Join area has a camera **Scan QR** (camera only on tap, stopped on close, manual fallback). An invite dies when the host starts. All players see the same server-timed 3-2-1 countdown.
+- **Emoji Challenge:** 24 clues per tier; each player gets a DIFFERENT clue each round (no repeats per player, same difficulty mix for all).
+- **Family Quiz:** every player (host included) must add at least one original question; the quiz mixes built-in and family questions, nobody sees their own question, everyone gets the same count and mix. The bank stays server-side.
+- **Pelepasan 4 PM / Release gate:** Family Quiz and Emoji Challenge are locked until **Sat 26 Dec 2026, 4:00 PM MYT** (`lib/schedule.js`, enforced server-side on create/join/invite/actions; fail-closed). The Mystery Santa reveal (6 PM) is unchanged and separate.
+- **Musim acara / Event season:** from 4 PM all leaderboards and the Family Champion start a new **Acara/Event** season; earlier records stay under **Sejarah/History** (nothing is deleted, no cron). A multiplayer match belongs to the season of its server START time; single-player scores are attributed by submission time (a run started just before 4 PM and submitted after counts as event).
+- **Podium:** gold/silver/bronze stage above the full ranking (ties share a place).
+- Tests: set `GAME_SCHEDULE_NOW_MS` (ignored in production builds) to simulate the clock, e.g. `scripts/test-schedule.mjs` (MODE=pre/post) and `scripts/test-release-ui.py`.

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
-import { MAX_CONTRIB, MIN_CONTRIB } from "../../lib/rooms/quiz";
+import { MAX_CONTRIB, MIN_CONTRIB } from "../../lib/rooms/consts";
 
 const blank = () => ({ q: "", opts: ["", "", "", ""], ans: 0, cat: "", diff: "" });
 // Family Quiz lobby: EVERY player (host included) writes at least one original question. Players only ever see HOW MANY questions

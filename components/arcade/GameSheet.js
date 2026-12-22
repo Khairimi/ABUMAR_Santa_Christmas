@@ -5,9 +5,10 @@ import { createPortal } from "react-dom";
 import Art from "./Art";
 import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
+import { fmtLeft } from "../../lib/useSchedule";
 
 // Bottom sheet with a game's details. Accessible dialog: focus moves in, Escape / backdrop / Close dismiss it, Tab is kept inside.
-export default function GameSheet({ game, onClose, onPlay }) {
+export default function GameSheet({ game, onClose, onPlay, locked = false, msLeft = 0, ready = true }) {
   useLang();
   const ref = useRef(null), closeRef = useRef(null);
   useEffect(() => {
@@ -45,8 +46,11 @@ export default function GameSheet({ game, onClose, onPlay }) {
           <dt>{t("Bilangan pemain")}</dt><dd>{game.players}</dd>
           <dt>{t("Peraturan menang")}</dt><dd>{game.win}</dd>
         </dl>
+        {locked && <p className="msg info" data-testid="sheet-locked-info">{t("Permainan ini dibuka Sabtu 26 Dis 2026, 4:00 PM (waktu Malaysia).")} <b data-testid="sheet-count">{ready ? fmtLeft(msLeft) : "…"}</b></p>}
         <div className="sheetact">
-          {multi
+          {locked
+            ? <button type="button" className="btn block" disabled data-testid="sheet-locked">{t("🔒 Belum dibuka")}</button>
+            : multi
             ? <Link href={game.href} className="btn block" data-testid="sheet-play">{t("▶ Cipta atau Sertai Bilik")}</Link>
             : <button type="button" className="btn block" data-testid="sheet-play" onClick={() => onPlay(game)}>{t("▶ Main Sekarang")}</button>}
           <button type="button" className="btn ghost block" ref={closeRef} onClick={onClose} data-testid="sheet-close">{t("Tutup")}</button>

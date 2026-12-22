@@ -606,3 +606,18 @@ main.wrap > .card:first-child { margin-top: 0; }
 .cdnum { font-size: min(34vw, 9rem); font-weight: 900; color: var(--gold); text-shadow: 0 6px 0 rgba(0,0,0,.35); animation: cdpop .9s ease-out; }
 @keyframes cdpop { 0% { transform: scale(1.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .waiting i, .cdnum { animation: none; } }
+.uphead { margin: 6px 0 2px; font-size: 1.05rem; }
+.soonbadge { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.72); color: #fff; font-weight: 800; font-size: .72rem; padding: 3px 8px; border-radius: 999px; }
+.acard.locked .athumb > :first-child { filter: grayscale(.55) brightness(.85); }
+.bigcount{font-size:1.8rem;font-weight:900;margin:8px 0}
+.seasontabs { display: flex; gap: 8px; margin: 6px 0; }
+.podium { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 6px; margin: 10px 0 14px; }
+.pod { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; text-align: center; }
+.podwho { display: grid; gap: 4px; padding: 0 2px 6px; font-size: .88rem; overflow-wrap: anywhere; }
+.podwho b { display: block; line-height: 1.15; }
+.podwho small { display: block; opacity: .8; }
+.podblock { display: grid; place-items: center; font-size: 1.6rem; border-radius: 10px 10px 0 0; color: #3a2a00; font-weight: 900; }
+.pod1 .podblock { height: 86px; background: linear-gradient(#ffe27a, #d9a520); }
+.pod2 .podblock { height: 64px; background: linear-gradient(#f1f1f1, #aeb4bb); }
+.pod3 .podblock { height: 48px; background: linear-gradient(#e8b27a, #b0713a); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

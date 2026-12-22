@@ -5,10 +5,10 @@ import ParticipantSelect from "../../components/ParticipantSelect";
 import { fetchBoard, getDeviceBoard, getDeviceBest } from "../../lib/clientScores";
 import { GAMES } from "../../lib/scores";
 import { FORMATS } from "../../lib/rooms/dice";
-import { SOURCES } from "../../lib/rooms/quiz";
-import { LEVELS } from "../../lib/rooms/emoji";
+import { SOURCES, LEVELS } from "../../lib/rooms/consts";
 import { getLang, t } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
+import { useSchedule } from "../../lib/useSchedule";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
 const ICON = { catcher: "🎅", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢", quiz: "🧠", emoji: "😀" };
@@ -25,15 +25,22 @@ export default function Leaderboard() {
   const [pid, setPid] = useState("");
   const [data, setData] = useState({}); // game -> response
   const [loading, setLoading] = useState(true);
+  const sch = useSchedule();
+  const [pick, setPick] = useState(null); // season chosen by the person; otherwise Event once the event has started, History before
+  const season = pick || (sch.ready && !sch.locked("quiz") ? "event" : "history");
 
-  const load = useCallback(async (who) => {
+  const load = useCallback(async (who, sn) => {
     setLoading(true);
     const all = [...ORDER, "champion"];
-    const res = await Promise.all(all.map((g) => fetchBoard(g, who)));
+    const res = await Promise.all(all.map((g) => fetchBoard(g, who, sn)));
     setData(Object.fromEntries(all.map((g, i) => [g, res[i]])));
     setLoading(false);
   }, []);
-  useEffect(() => { load(pid); }, [pid, load]);
+  const [waited, setWaited] = useState(false); // don't flash the wrong season: wait for the server schedule (but never longer than 2.5 s)
+  useEffect(() => { const x = setTimeout(() => setWaited(true), 2500); return () => clearTimeout(x); }, []);
+  const go = sch.ready || waited || !!pick;
+  useEffect(() => { if (go) load(pid, season); }, [pid, season, load, go]);
+  const ev = season === "event";
 
   const shown = filter === "all" ? ORDER : filter === "champion" ? [] : [filter];
   const offline = ORDER.some((g) => data[g] && !data[g].shared);
@@ -50,6 +57,12 @@ export default function Leaderboard() {
             {ORDER.map((k) => <option key={k} value={k}>{ICON[k]} {TITLE[k]}</option>)}
           </select>
         </div>
+
+        <div className="seasontabs" role="group" aria-label={t("Musim papan markah")} data-testid="season-tabs">
+          <button type="button" className={"fchip" + (ev ? " on" : "")} aria-pressed={ev} data-testid="season-event" onClick={() => setPick("event")}>{t("Acara")}</button>
+          <button type="button" className={"fchip" + (!ev ? " on" : "")} aria-pressed={!ev} data-testid="season-history" onClick={() => setPick("history")}>{t("Sejarah")}</button>
+        </div>
+        <p className="small" data-testid="season-note" style={{ marginTop: 0 }}>{ev ? t("Papan markah acara bermula Sabtu 26 Dis 2026, 4:00 PM. Rekod sebelum itu disimpan di Sejarah.") : t("Sejarah: semua rekod sebelum acara bermula. Tiada apa-apa dipadam.")}</p>
 
         <details className="card rankrules" data-testid="rank-rules">
           <summary>{t("Cara Kedudukan Dikira")}</summary>
@@ -79,17 +92,18 @@ export default function Leaderboard() {
         </div>
         {loading && <p className="center" aria-busy="true">{t("Memuatkan…")}</p>}
 
-        {(filter === "all" || filter === "champion") && data.champion && <Champion d={data.champion} pid={pid} loading={loading} />}
+        {(filter === "all" || filter === "champion") && data.champion && <Champion d={data.champion} pid={pid} loading={loading} ev={ev} />}
 
         {shown.map((g) => {
           const d = data[g];
           if (!d) return null;
-          if (MULTI.includes(g)) return <MultiSection key={g} game={g} d={d} pid={pid} />;
+          if (MULTI.includes(g)) return <MultiSection key={g} game={g} d={d} pid={pid} ev={ev} loading={loading} />;
           const rows = d.shared ? d.top : getDeviceBoard(g);
           return (
             <section className="card" key={g} data-testid={"section-" + g}>
               <h2>{ICON[g]} {TITLE[g]}</h2>
-              {!loading && rows.length === 0 && <p className="center" data-testid={"empty-" + g}>{d.legacy && d.legacy.length > 0 ? t("Belum ada skor berdaftar") : t("Belum ada skor. Jadilah yang pertama!")}</p>}
+              {!loading && rows.length === 0 && <p className="center" data-testid={"empty-" + g}>{ev ? t("Belum ada skor/keputusan untuk acara ini") : d.legacy && d.legacy.length > 0 ? t("Belum ada skor berdaftar") : t("Belum ada skor. Jadilah yang pertama!")}</p>}
+              <Podium id={g} rows={rows} keyOf={(r) => r.score} sub={(r) => String(r.score)} nameOf={(r) => r.nick} />
               <ol className="lb" data-testid={"board-" + g}>
                 {rows.map((r) => (
                   <li key={r.rank + (r.pid || r.nick)} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")}>
@@ -124,14 +138,15 @@ function settingsText(game, m) {
   return t("Julat {a}–{b} · Menang {w} pusingan", { a: st.min, b: st.max, w: st.wins });
 }
 
-function MultiSection({ game, d, pid }) {
+function MultiSection({ game, d, pid, ev, loading }) {
   const top = d.top || [], recent = d.recent || [];
   return (
     <section className="card" data-testid={"section-" + game}>
       <h2>{ICON[game]} {TITLE[game]}</h2>
       <p className="small" style={{ marginTop: 0 }}>{t("Jumlah permainan selesai: {n}", { n: d.total || 0 })}</p>
       {!d.shared && <p className="center">{t("Papan markah dikongsi tidak tersedia sekarang.")}</p>}
-      {d.shared && top.length === 0 && <p className="center">{t("Belum ada permainan selesai.")}</p>}
+      {d.shared && !loading && top.length === 0 && <p className="center" data-testid={"empty-" + game}>{ev ? t("Belum ada skor/keputusan untuk acara ini") : t("Belum ada permainan selesai.")}</p>}
+      <Podium id={game} rows={top} keyOf={(r) => `${r.wins}|${r.top3}|${r.games}`} sub={(r) => `🥇${r.wins}`} nameOf={(r) => r.name} />
       <ol className="lb" data-testid={"board-" + game}>
         {top.map((r) => (
           <li key={r.pid} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")} data-pid={r.pid}>
@@ -161,13 +176,14 @@ function MultiSection({ game, d, pid }) {
   );
 }
 
-function Champion({ d, pid, loading }) {
+function Champion({ d, pid, loading, ev }) {
   const top = d.top || [];
   return (
     <section className="card" data-testid="section-champion">
       <h2>🏅 {t("Juara Keluarga ABUMAR")}</h2>
       {!d.shared && <p className="center">{t("Papan markah dikongsi tidak tersedia sekarang.")}</p>}
-      {d.shared && !loading && top.length === 0 && <p className="center">{t("Belum ada permainan selesai.")}</p>}
+      {d.shared && !loading && top.length === 0 && <p className="center" data-testid="empty-champion">{ev ? t("Belum ada skor/keputusan untuk acara ini") : t("Belum ada permainan selesai.")}</p>}
+      <Podium id="champion" rows={top} keyOf={(r) => `${r.gold}|${r.silver}|${r.bronze}|${r.games}`} sub={(r) => `🥇${r.gold} 🥈${r.silver} 🥉${r.bronze}`} nameOf={(r) => r.name} />
       <ol className="lb" data-testid="board-champion">
         {top.map((r) => (
           <li key={r.pid} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")} data-pid={r.pid}>
@@ -179,4 +195,26 @@ function Champion({ d, pid, loading }) {
       </ol>
     </section>
   );
+}
+
+// Gold / silver / bronze stage for the top three PLACES. Players equal on every ranking measure share a place (competition ranking: two golds -> next place is 3rd).
+function Podium({ id, rows, keyOf, sub, nameOf }) {
+  if (!rows || rows.length === 0) return null;
+  const rk = [];
+  rows.forEach((r, i) => rk.push(i > 0 && keyOf(r) === keyOf(rows[i - 1]) ? rk[i - 1] : i + 1));
+  const tier = (n) => rows.filter((_, i) => rk[i] === n);
+  const col = (n) => {
+    const who = tier(n), shown = who.slice(0, 3);
+    return (
+      <div className={"pod pod" + n} data-testid={`pod-${id}-${n}`} data-count={who.length} key={n}>
+        <div className="podwho">
+          {shown.map((r) => <div key={r.pid || nameOf(r)}><b>{nameOf(r)}</b><small>{sub(r)}</small></div>)}
+          {who.length > shown.length && <small>+{who.length - shown.length}</small>}
+          {who.length === 0 && <small aria-hidden="true">—</small>}
+        </div>
+        <div className="podblock"><span aria-hidden="true">{MEDAL[n - 1]}</span><span className="sr">{t("Tempat {n}", { n })}</span></div>
+      </div>
+    );
+  };
+  return <div className="podium" data-testid={"podium-" + id}>{[2, 1, 3].map(col)}</div>;
 }
