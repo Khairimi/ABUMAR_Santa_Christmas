@@ -1,6 +1,6 @@
 // Create or join a game room. Game namespace only: this never reads or writes Secret Santa data.
 import { GK } from "../../../lib/store";
-import { createRoom, joinRoom, listOpenRooms, isGame, viewFor, CODE_RE } from "../../../lib/rooms/engine";
+import { createRoom, joinRoom, listOpenRooms, checkInvite, isGame, viewFor, CODE_RE } from "../../../lib/rooms/engine";
 import { whoIs } from "../../../lib/roster";
 import { json, fail, readBody, sameOriginJson, hit, clientIp } from "../../../lib/security";
 
@@ -10,7 +10,12 @@ export const dynamic = "force-dynamic";
 export async function GET(req) {
   try {
     if ((await hit(GK.rate("ol:" + clientIp(req)), 60)) > 120) return json({ error: "Terlalu banyak permintaan." }, 429);
-    const g = new URL(req.url).searchParams.get("game") || "";
+    const sp = new URL(req.url).searchParams;
+    if (sp.get("invite") === "1") { // is this invite still good? (no secrets returned)
+      const v = await checkInvite(String(sp.get("code") || "").toUpperCase(), sp.get("inv") || "");
+      return json({ ok: true, valid: !!v.valid, reason: v.reason || null, game: v.game || null, gameName: v.gameName || null });
+    }
+    const g = sp.get("game") || "";
     if (g && !isGame(g)) return json({ error: "Permainan tidak dikenali." }, 400);
     return json({ ok: true, rooms: await listOpenRooms(g || null) });
   } catch (e) {
@@ -37,8 +42,8 @@ export async function POST(req) {
       if (!CODE_RE.test(code)) return json({ error: "Kod bilik tidak sah (5 aksara)." }, 400);
       const who = await whoIs(b.pid);
       if (!who) return json({ error: "Pilih nama anda daripada senarai." }, 400);
-      const r = await joinRoom(code, who);
-      if (r.error) return json({ error: r.error, started: r.started, full: r.full, nameTaken: r.nameTaken }, r.code);
+      const r = await joinRoom(code, who, typeof b.inv === "string" ? b.inv.slice(0, 40) : undefined);
+      if (r.error) return json({ error: r.error, started: r.started, full: r.full, nameTaken: r.nameTaken, expired: r.expired }, r.code);
       return json({ ok: true, code, token: r.token, room: viewFor(r.room, r.me) });
     }
     return json({ error: "Tindakan tidak sah." }, 400);

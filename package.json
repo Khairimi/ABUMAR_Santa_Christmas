@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@upstash/redis": "1.41.1",
+    "jsqr": "1.4.0",
     "next": "16.5.3",
+    "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }

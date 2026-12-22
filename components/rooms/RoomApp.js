@@ -8,6 +8,10 @@ import GiftBoard from "./GiftBoard";
 import NumberBoard from "./NumberBoard";
 import RoundBoard from "./RoundBoard";
 import CustomQuestions from "./CustomQuestions";
+import { InviteBar, QrScanner, CountdownOverlay } from "./Invite";
+import Art from "../arcade/Art";
+import { sfx } from "../../lib/sound";
+import { parseInvite, gamePath } from "../../lib/rooms/invite";
 import { setGameLock } from "../../lib/lock";
 import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
@@ -70,7 +74,7 @@ export default function RoomApp({ game = "dice" }) {
           }
         } catch {}
       }
-      timer = setTimeout(poll, countdown.current ? 700 : POLL_MS[status.current] || 2500);
+      timer = setTimeout(poll, countdown.current ? 350 : POLL_MS[status.current] || 2500);
     }
     poll();
     const vis = () => { if (!document.hidden) { clearTimeout(timer); poll(); } };
@@ -101,7 +105,7 @@ export default function RoomApp({ game = "dice" }) {
   }
 
   if (!ready) return null;
-  if (!session) return <Entry game={game} icon={(META[game] || META.dice).icon} onCreate={(pid) => enter({ action: "create", game, pid, requireReady: true })} onJoin={(code, pid) => enter({ action: "join", code, pid })} busy={busy} msg={msg} />;
+  if (!session) return <Entry game={game} icon={(META[game] || META.dice).icon} onCreate={(pid) => enter({ action: "create", game, pid, requireReady: true })} onJoin={(code, pid, inv) => enter({ action: "join", code, pid, inv: inv || undefined })} busy={busy} msg={msg} />;
   if (!room) return <section className="card center" role="status"><p>{t("Memuatkan bilik…")}</p><button className="btn ghost" onClick={() => leaveLocal()}>{t("Batal")}</button></section>;
 
   const Board = BOARDS[room.game];
@@ -136,12 +140,42 @@ function OpenRooms({ game, pid, onJoin, busy }) {
   );
 }
 
+const GAME_NAMES = { dice: "Santa Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
+async function checkInvite(code, inv) {
+  try { const r = await fetch(`/api/rooms?invite=1&code=${encodeURIComponent(code)}&inv=${encodeURIComponent(inv)}`, { cache: "no-store" }); return r.ok ? await r.json() : { valid: false, reason: "gone" }; } catch { return { valid: false, reason: "gone" }; }
+}
+
 function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
+  useLang();
   const [pid, setPid] = useState(""); // the family member picked from the dropdown (no typed names)
   const [code, setCode] = useState("");
+  const [inv, setInv] = useState("");
+  const [note, setNote] = useState(null); // { kind: "ok"|"err", text, href? }
+  // An invite link (?r=CODE&i=INVITE): validated on the server; opens the correct game or explains why it no longer works.
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search), r = sp.get("r"), i = sp.get("i");
+    if (!r) return;
+    const clean = () => { try { window.history.replaceState(null, "", window.location.pathname); } catch {} };
+    const p = parseInvite(window.location.href, window.location.origin, null);
+    if (!p.ok) { clean(); setNote({ kind: "err", text: t("Pautan jemputan tidak sah. Masukkan kod bilik secara manual.") }); return; }
+    checkInvite(p.code, p.inv).then((v) => {
+      if (v.valid && v.game !== game) { window.location.replace(gamePath(v.game) + window.location.search); return; }
+      clean();
+      if (v.valid) { setCode(p.code); setInv(p.inv); setNote({ kind: "ok", text: t("Jemputan sah untuk bilik {c}. Pilih nama anda dan tekan Sertai.", { c: p.code }) }); }
+      else setNote({ kind: "err", text: t("Jemputan ini sudah tamat atau bilik sudah bermula. Cipta bilik baharu atau minta kod daripada hos.") });
+    });
+  }, [game]);
+  async function onScan(p) {
+    if (!p.ok) { setNote({ kind: "err", text: t("QR ini untuk permainan lain: {g}.", { g: GAME_NAMES[p.game] }), href: gamePath(p.game) + `?r=${p.code}${p.inv ? "&i=" + p.inv : ""}` }); return; }
+    if (!p.inv) { setCode(p.code); setInv(""); setNote({ kind: "ok", text: t("Kod bilik {c} diisi. Pilih nama anda dan tekan Sertai.", { c: p.code }) }); return; }
+    const v = await checkInvite(p.code, p.inv);
+    if (v.valid) { setCode(p.code); setInv(p.inv); setNote({ kind: "ok", text: t("Jemputan sah untuk bilik {c}. Pilih nama anda dan tekan Sertai.", { c: p.code }) }); }
+    else setNote({ kind: "err", text: t("Jemputan ini sudah tamat atau bilik sudah bermula. Cipta bilik baharu atau minta kod daripada hos.") });
+  }
   return (
     <>
       {msg && <div className="msg info" role="status">{msg}</div>}
+      {note && <div className={"msg " + (note.kind === "ok" ? "info" : "err")} role="status" data-testid="invite-note">{note.text}{note.href && <> <a href={note.href} className="btnlink" data-testid="invite-goto">{t("Buka permainan itu")}</a></>}</div>}
       <section className="card">
         <ParticipantSelect id="r-pid" label={t("Nama anda")} value={pid} onChange={setPid} />
       </section>
@@ -154,8 +188,9 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
       <section className="card">
         <h2>{t("Sertai Bilik")}</h2>
         <label htmlFor="r-code">{t("Kod bilik (5 aksara)")}</label>
-        <input id="r-code" className="field mono-in" maxLength={5} autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder={t("ABCDE")} />
-        <button className="btn green block" disabled={busy || code.length !== 5 || !pid} onClick={() => onJoin(code, pid)} data-testid="room-join">{t("🎁 Sertai")}</button>
+        <input id="r-code" className="field mono-in" maxLength={5} autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); setInv(""); }} placeholder={t("ABCDE")} />
+        <button className="btn green block" disabled={busy || code.length !== 5 || !pid} onClick={() => onJoin(code, pid, inv)} data-testid="room-join">{t("🎁 Sertai")}</button>
+        <div style={{ marginTop: 8 }}><QrScanner game={game} onFound={onScan} /></div>
       </section>
     </>
   );
@@ -203,11 +238,21 @@ function Lobby({ room, act, busy, serverNow }) {
   const [, tick] = useState(0);
   const counting = !!room.startAt;
   useEffect(() => { if (!counting) return; const iv = setInterval(() => tick((n) => n + 1), 200); return () => clearInterval(iv); }, [counting]);
-  const left = counting ? Math.max(0, Math.ceil((room.startAt - serverNow()) / 1000)) : 0;
   const others = live.filter((p) => !p.isHost), readyN = others.filter((p) => p.ready).length;
   const meP = live.find((p) => p.id === room.you.id);
   return (
     <>
+      {counting && !host && <CountdownOverlay startAt={room.startAt} serverNow={serverNow} isHost={false} sfx={sfx} />}
+      <section className="card lobbyhero" data-testid="lobby-hero">
+        <div className="lh-art" aria-hidden="true"><Art id={room.game} /></div>
+        <div className="lh-txt">
+          <b className="lh-title">{t(room.gameName)}</b>
+          <span className="small">{host ? t("Anda ialah Hos") : t("Hos: {name}", { name: (room.players.find((p) => p.isHost) || {}).name || "" })} · {t("{n}/{m} pemain", { n: live.length, m: room.cfg.maxPlayers })}</span>
+          <span className="waiting" aria-hidden="true"><i /><i /><i /></span>
+        </div>
+      </section>
+      <p className="small center" data-testid="lobby-guide">{t("Permainan akan bermula apabila semua pemain bersedia dan hos menekan Mula Permainan.")}</p>
+      {host && <InviteBar room={room} />}
       <section className="card" data-testid="lobby">
         <h2>{t("Lobi")} ({live.length}/{room.cfg.maxPlayers})</h2>
         <ul className="plist" aria-label={t("Senarai pemain")}>
@@ -223,7 +268,7 @@ function Lobby({ room, act, busy, serverNow }) {
         </ul>
         {others.length > 0 && <p className="small" data-testid="ready-count">{t("{a} daripada {n} bersedia", { a: readyN, n: others.length })}</p>}
         {!host && !counting && <button type="button" className={"btn block" + (meP && meP.ready ? " ghost" : " green")} disabled={busy} onClick={() => act({ action: "ready", ready: !(meP && meP.ready) })} data-testid="ready-toggle" aria-pressed={!!(meP && meP.ready)}>{meP && meP.ready ? t("Belum Bersedia") : t("✔ Saya Bersedia")}</button>}
-        {counting && <div className="countdown" role="status" aria-live="assertive" data-testid="start-countdown">{left > 0 ? t("Permainan bermula dalam {n}…", { n: left }) : t("Bermula!")}</div>}
+        {counting && host && <CountdownOverlay startAt={room.startAt} serverNow={serverNow} isHost sfx={sfx} />}
         {!host && !counting && <p className="small">{t("Menunggu hos memulakan permainan…")}</p>}
       </section>
       {room.game === "quiz" && <CustomQuestions room={room} act={act} busy={busy} />}

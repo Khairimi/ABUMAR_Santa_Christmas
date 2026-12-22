@@ -587,3 +587,22 @@ main.wrap > .card:first-child { margin-top: 0; }
 .exitbtn { position: absolute; top: 8px; left: 8px; min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--gold); background: var(--white); color: var(--burgundy, #8a1c2b); font: inherit; font-weight: 800; cursor: pointer; }
 .modal-back { position: fixed; inset: 0; z-index: 100; background: rgba(10, 30, 20, .6); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal-box { background: var(--white); border: 3px solid var(--gold); border-radius: var(--radius); padding: 18px; max-width: 380px; width: 100%; text-align: center; color: var(--ink); }
+
+/* Waiting lobby, invites, QR, scanner, synchronized countdown */
+.lobbyhero { display: flex; gap: 12px; align-items: center; padding: 10px; }
+.lh-art { flex: none; width: 96px; border-radius: 12px; overflow: hidden; aspect-ratio: 160 / 110; background: var(--green); }
+.lh-art svg { display: block; width: 100%; height: 100%; }
+.lh-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lh-title { font-size: 1.15rem; line-height: 1.2; }
+.waiting { display: inline-flex; gap: 6px; margin-top: 2px; }
+.waiting i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); display: block; animation: wdot 1.2s ease-in-out infinite; }
+.waiting i:nth-child(2) { animation-delay: .2s; } .waiting i:nth-child(3) { animation-delay: .4s; }
+@keyframes wdot { 0%, 80%, 100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-6px); opacity: 1; } }
+.qrbox { max-width: 340px; }
+.qrimg { background: #fff; padding: 8px; border-radius: 12px; border: 3px solid var(--green); margin: 8px auto; width: min(260px, 70vw); }
+.qrimg svg { display: block; width: 100%; height: auto; }
+.scanvid { width: 100%; max-height: 52vh; background: #000; border-radius: 12px; object-fit: cover; margin-bottom: 8px; }
+.cdover { position: fixed; inset: 0; z-index: 120; background: rgba(23, 61, 44, .93); display: flex; align-items: center; justify-content: center; }
+.cdnum { font-size: min(34vw, 9rem); font-weight: 900; color: var(--gold); text-shadow: 0 6px 0 rgba(0,0,0,.35); animation: cdpop .9s ease-out; }
+@keyframes cdpop { 0% { transform: scale(1.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .waiting i, .cdnum { animation: none; } }
