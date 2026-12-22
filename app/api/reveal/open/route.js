@@ -20,7 +20,7 @@ export async function POST(req) {
     // Pause during a repair WITHOUT using up the token, so the person can simply try again.
     if (await isMaintenance()) return json(MAINTENANCE_RESPONSE, 503);
     const rec = await d.getdel(K.tok(tokenHash(token)));
-    if (!rec || !rec.id) return json({ error: "Sesi tamat. Sila masukkan kod rahsia semula.", expired: true }, 401);
+    if (!rec || !rec.id || rec.kind) return json({ error: "Sesi tamat. Sila masukkan kod rahsia semula.", expired: true }, 401); // rec.kind = a Mystery Santa token: never valid here
 
     // A repair changes the epoch: any token issued before it is void and must be re-issued with the PIN.
     const epoch = (await d.get(K.epoch)) || 0;

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Hero from "../components/Hero";
 import Countdown from "../components/Countdown";
+import SantaReveal from "../components/SantaReveal";
 import { GiftBox, GiftIcon } from "../components/Decor";
 import { fireConfetti } from "../lib/confetti";
 import { fmtDur } from "../lib/format";
@@ -195,6 +196,8 @@ export default function Home() {
         </div>
 
         <Countdown />
+
+        <SantaReveal people={people} />
 
         <section className="card">
           <h2>Cara Penggunaan</h2>

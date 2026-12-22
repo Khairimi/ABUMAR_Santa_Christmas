@@ -407,3 +407,18 @@ body { padding-top: calc(62px + env(safe-area-inset-top)); }
   .t.flat th { font-size: .85rem; padding: 8px 6px; }
   .t.flat td:first-child, .t.flat th:first-child { width: 2.4em; text-align: right; }
 }
+
+/* ---- Mystery Santa reveal ("Siapa Secret Santa Saya?") ---- */
+.santa .lockedbox { position: relative; width: 150px; margin: 4px auto 12px; }
+.santa .lockedbox .giftbox { width: 150px; height: 150px; margin: 0; filter: grayscale(.55) brightness(.9); }
+.santa .lockedbox .padlock { position: absolute; right: -6px; bottom: 4px; font-size: 2.2rem; background: var(--cream); border: 2px solid var(--gold); border-radius: 50%; width: 3.2rem; height: 3.2rem; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.santa .cd-tiles { margin-bottom: 4px; }
+.santa .btn[disabled] { opacity: .55; cursor: not-allowed; margin-top: 12px; }
+.santa form { text-align: left; }
+.santa form .cd-done { text-align: center; }
+.santa-pair { display: grid; gap: 12px; margin: 12px 0; }
+.santa-box { border: 3px solid var(--gold); border-radius: 18px; padding: 12px 10px 14px; background: #fffdf5; text-align: center; }
+.santa-box small { display: block; font-weight: 700; color: var(--red); font-size: .95rem; letter-spacing: .02em; margin-bottom: 4px; }
+.santa-box.recv { background: linear-gradient(180deg, #fff 0%, #f6efe0 100%); }
+.santa-box .recipient { margin: 4px auto 0; }
+.giftbtn.mystery { border-color: var(--red); }

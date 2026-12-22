@@ -1,5 +1,6 @@
 import { db, K } from "../../../../lib/store";
 import { getNames, getAssignment, getActiveIds, getRemovedIds } from "../../../../lib/data";
+import { getSantaAt, santaUnlocked } from "../../../../lib/santa";
 import { plannedBudget } from "../../../../lib/participants";
 import { json, fail, adminExp, remaining } from "../../../../lib/security";
 
@@ -12,7 +13,7 @@ export async function GET(req) {
     const d = db();
     const [IDS, removedIds, repairLog] = await Promise.all([getActiveIds(), getRemovedIds(), d.get(K.repairLog)]);
     const TOTAL = IDS.length;
-    const [names, assign, pins, viewed, locks, drawnAt, event] = await Promise.all([
+    const [names, assign, pins, viewed, locks, drawnAt, event, santaSeen, santaAt] = await Promise.all([
       getNames(),
       getAssignment(),
       Promise.all(IDS.map((id) => d.get(K.pin(id)))),
@@ -20,6 +21,8 @@ export async function GET(req) {
       Promise.all(IDS.map((id) => remaining(K.lock(id)))), // real lockout: starts at the 5th wrong PIN
       d.get(K.drawnAt),
       d.get(K.event),
+      Promise.all(IDS.map((id) => d.get(K.santaSeen(id)))), // Mystery Santa reveal status: its own keys, not K.viewed
+      getSantaAt(),
     ]);
     const rows = IDS.map((id, i) => ({
       id,
@@ -28,6 +31,7 @@ export async function GET(req) {
       recipient: assign && assign[id] ? names[assign[id]] : null,
       viewedAt: viewed[i] ? viewed[i].at : null,
       lockedSec: locks[i],
+      santaSeenAt: santaSeen[i] ? santaSeen[i].at : null,
     }));
     const viewedCount = rows.filter((r) => r.viewedAt).length;
     const assignedCount = assign ? IDS.filter((id) => assign[id]).length : 0;
@@ -47,6 +51,7 @@ export async function GET(req) {
         const e = Array.isArray(repairLog) && repairLog.length ? repairLog[repairLog.length - 1] : null; // ids only, never recipients
         return e ? { at: e.at, activeCount: e.activeCount, removed: e.removed.map((id) => ({ id, name: names[id] })), changed: e.changed.map((c) => ({ id: c.id, name: names[c.id], wasRevealed: c.wasRevealed })) } : null;
       })(),
+      santa: { at: santaAt.at, atMs: santaAt.atMs, isDefault: santaAt.isDefault, unlocked: santaUnlocked(santaAt.atMs), seenCount: rows.filter((r) => r.santaSeenAt).length },
       event: event && typeof event.at === "string" ? event.at : null,
       sessionExpiresAt: exp,
       serverNow: Date.now(),

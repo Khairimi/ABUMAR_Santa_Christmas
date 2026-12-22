@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fmtDur } from "../../lib/format";
-import { formatKL, isoToKlInputs } from "../../lib/countdown";
+import { formatKL, formatKLMalay, isoToKlInputs, parts } from "../../lib/countdown";
 import { GAMES } from "../../lib/scores";
 
 const fmt = (t) =>
@@ -123,6 +123,8 @@ export default function Admin() {
   const [evDate, setEvDate] = useState("");
   const [evTime, setEvTime] = useState("");
   const offset = useRef(0);
+  const [sd, setSd] = useState({ date: "", time: "", phrase: "" }); // Mystery Santa schedule editor
+  const [sNow, setSNow] = useState(0);
   const [rm, setRm] = useState({ sel: [], plan: null, phrase: "", busy: false });
 
   // Ends the admin session on screen: wipes every piece of admin data held in memory.
@@ -166,6 +168,7 @@ export default function Admin() {
     setUpdatedAt(Date.now());
     setEvDate((d) => d || isoToKlInputs(r.event || "").date);
     setEvTime((t) => t || isoToKlInputs(r.event || "").time);
+    setSd((x) => (x.date ? x : { ...x, ...isoToKlInputs(r.santa.at) }));
     setPhase("dash");
   }, [call]);
 
@@ -215,6 +218,13 @@ export default function Admin() {
     if (r.ok) setFull(r); else if (!r.expired) setNote({ kind: "err", text: r.noDraw ? "Undian belum dibuat." : r.error || "Gagal memuatkan keputusan." });
   }, [call]);
   useEffect(() => { if (tab !== "keputusan") setFull(null); }, [tab]); // leaving the tab hides the results again
+
+  useEffect(() => {
+    if (tab !== "santa") return;
+    const t = setInterval(() => setSNow(Date.now() + offset.current), 1000);
+    setSNow(Date.now() + offset.current);
+    return () => clearInterval(t);
+  }, [tab]);
 
   async function login(e) {
     e.preventDefault();
@@ -388,7 +398,7 @@ export default function Admin() {
         {note && <div className={"msg " + (note.kind === "ok" ? "ok" : "err")} role="status" onClick={() => setNote(null)}>{note.text}</div>}
 
         <div className="atabs" role="tablist" aria-label="Bahagian pentadbir">
-          {[["ringkasan", "Ringkasan"], ["peserta", "Peserta"], ["integriti", "Integriti"], ["keputusan", "Keputusan"], ["markah", "Skor Game"]].map(([k, l]) => (
+          {[["ringkasan", "Ringkasan"], ["peserta", "Peserta"], ["integriti", "Integriti"], ["keputusan", "Keputusan"], ["santa", "Santa Misteri"], ["markah", "Skor Game"]].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={"atab" + (tab === k ? " on" : "")} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -632,6 +642,51 @@ export default function Admin() {
             )}
           </section>
         )}
+
+        {tab === "santa" && (() => {
+          const sa = d.santa;
+          const left = parts(sa.atMs, sNow || Date.now() + offset.current);
+          const open = sa.unlocked || left.done;
+          return (
+            <section className="card" data-testid="santa-admin">
+              <h2>Mystery Santa Reveal</h2>
+              <p className="small" style={{ marginTop: 0 }}>Ciri "Siapa Secret Santa Saya?". Dikawal oleh jam pelayan dan berasingan daripada tarikh pertukaran hadiah dan status buka penerima.</p>
+              <ul className="rstats">
+                <li><b data-k="santa-seen">{sa.seenCount}</b><span>Sudah buka Santa</span></li>
+                <li><b data-k="santa-notseen">{d.total - sa.seenCount}</b><span>Belum buka</span></li>
+              </ul>
+              <p data-testid="santa-admin-when"><b>Dibuka pada:</b> {formatKLMalay(sa.atMs)} (Waktu Malaysia){sa.isDefault ? " · tetapan asal" : " · telah diubah oleh admin"}</p>
+              <p data-testid="santa-admin-status"><b>Status:</b> {open ? <span className="badge yes">Sudah dibuka</span> : <span className="badge lock">Terkunci</span>}{" "}
+                {!open && <span data-testid="santa-admin-left">Baki {left.days} hari {left.hours} jam {left.minutes} minit {left.seconds} saat</span>}</p>
+
+              <h3 style={{ marginTop: 16 }}>Ubah tarikh dan masa buka</h3>
+              <div className="msg info">Mengubah masa ini mengubah bila SEMUA peserta boleh membuka Santa mereka. Jika anda pilih masa yang sudah berlalu, ia terbuka serta-merta.</div>
+              <div className="evrow">
+                <div><label htmlFor="sd-date">Tarikh</label><input id="sd-date" type="date" className="field" value={sd.date} onChange={(e) => setSd((x) => ({ ...x, date: e.target.value }))} /></div>
+                <div><label htmlFor="sd-time">Masa (Waktu Malaysia)</label><input id="sd-time" type="time" className="field" value={sd.time} onChange={(e) => setSd((x) => ({ ...x, time: e.target.value }))} /></div>
+              </div>
+              <label htmlFor="sd-phrase">Taip <b>UBAH</b> untuk mengesahkan</label>
+              <input id="sd-phrase" className="field" autoComplete="off" autoCapitalize="characters" value={sd.phrase} onChange={(e) => setSd((x) => ({ ...x, phrase: e.target.value }))} />
+              <div className="toolbar" style={{ marginTop: 10 }}>
+                <button className="btn green" disabled={busy || !sd.date || !sd.time || sd.phrase !== "UBAH"} data-testid="santa-save-btn"
+                  onClick={async () => { const r = await act({ action: "santa-set-time", date: sd.date, time: sd.time, confirm: "UBAH" }, "Masa buka Santa Misteri disimpan."); if (r) setSd((x) => ({ ...x, phrase: "" })); }}>Simpan Masa Buka</button>
+                <button className="btn ghost" disabled={busy || sd.phrase !== "UBAH" || sa.isDefault} data-testid="santa-reset-btn"
+                  onClick={async () => { const r = await act({ action: "santa-reset-time", confirm: "UBAH" }, "Dikembalikan kepada 26 Disember 2026, 3:00 petang."); if (r) setSd({ date: "", time: "", phrase: "" }); }}>Kembalikan Tetapan Asal</button>
+              </div>
+
+              <h3 style={{ marginTop: 18 }}>Status buka setiap peserta</h3>
+              <p className="small" style={{ marginTop: 0 }}>Hanya status. Tiada nama Santa dipaparkan di sini.</p>
+              <ul className="affected" data-testid="santa-rows">
+                {d.rows.map((r) => (
+                  <li key={r.id} data-santa-row={r.id}>
+                    <b>{r.name}</b>
+                    <span className="why">{r.santaSeenAt ? `Sudah buka · ${fmt(r.santaSeenAt)}` : "Belum buka"}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })()}
 
         {tab === "markah" && (
           <>

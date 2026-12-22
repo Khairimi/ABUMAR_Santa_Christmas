@@ -42,6 +42,17 @@ Designed & Developed by Emi · Computer Science · Mobile Computing
 - **Papan markah permainan tidak kalis tipu.** Pelayan menyemak had skor dan masa yang munasabah serta menghadkan penghantaran, tetapi pemain yang bertekad masih boleh menipu. Ia untuk keseronokan keluarga.
 - Kod 4 digit mempunyai 10,000 kemungkinan. Had 5 percubaan + kunci 15 minit menjadikan meneka tidak praktikal, tetapi jangan kongsi kod.
 
+## Siapa Secret Santa Saya? (Mystery Santa Reveal)
+
+Peserta boleh mengetahui siapa yang akan memberi hadiah kepada mereka (carian songsang bagi undian sedia ada). Dibuka pada **Sabtu, 26 Disember 2026, 3:00 petang (Waktu Malaysia)**.
+
+- Kiraan detik berasingan di halaman utama (hari, jam, minit, saat) dengan kotak hadiah berkunci dan butang yang dilumpuhkan. Butang dibuka sendiri apabila pelayan mengesahkan masa telah tiba, tanpa muat semula.
+- Masa dikuatkuasakan oleh **jam pelayan** (`/api/santa`, `/api/santa/reveal`, `/api/santa/open`). Menukar tarikh/masa telefon tidak membuka ciri ini. Sebelum masa itu pelayan menolak (403) dan tiada nama dihantar ke pelayar.
+- Nama + kod rahsia 4 digit yang sama. Pengesahan, had percubaan dan kunci akaun dikongsi dengan ciri penerima hadiah (`lib/auth.js`). Token sekali guna, jawapan tanpa cache, hanya dua nama milik peserta itu sendiri dipulangkan.
+- Hasil: "Saya Memberi Hadiah Kepada" dan "Saya Menerima Hadiah Daripada", dengan animasi hadiah, confetti dan bunyi Krismas.
+- Status buka direkod berasingan (`ss26:santaseen:<id>`). Sejarah "sudah lihat penerima", undian, kod rahsia dan kiraan detik hari pertukaran hadiah tidak disentuh.
+- Admin: tab **Santa Misteri** (masa buka, status kiraan detik, bilangan dan status setiap peserta, ubah masa dengan menaip **UBAH**). Tarikh asal boleh dipulihkan.
+
 ## Keputusan Penuh Undian (admin sahaja, baca sahaja)
 
 Admin → tab **Keputusan**. Disorokkan secara lalai; tekan **Tunjuk Keputusan** (dengan pengesahan) untuk memuatkannya. Jadual No. / Pemberi Hadiah / Penerima Hadiah, semakan integriti (pemberi unik, penerima unik, tiada diri sendiri), **Salin Semua Keputusan** (teks WhatsApp) dan **Eksport Keputusan CSV**. Hanya membaca `GET /api/admin/results`; tidak mengubah undian, nama, kod rahsia atau status buka, dan tiada kod rahsia dipaparkan. Keluar dari tab menyorok semula keputusan.
@@ -100,6 +111,8 @@ Ujian (pelayan dev di port 3100, dengan pemboleh ubah di atas):
 ```bash
 node scripts/test-units.mjs                 # enjin permainan, kiraan detik, integriti, undian
 node scripts/test-env.mjs                   # pemilihan pasangan URL/token pangkalan data
+BASE=http://localhost:3800 node scripts/test-santa-api.mjs      # Santa Misteri: API (pelayan baharu)
+BASE=http://localhost:3900 python3 scripts/test-santa-ui.py     # Santa Misteri: UI (pelayan baharu, ~2 minit)
 BASE=http://localhost:3500 python3 scripts/test-results.py   # keputusan penuh (pelayan baharu)
 node scripts/test-repair.mjs               # perancang pembetulan (unit)
 node scripts/test-audio.mjs                 # susunan muzik

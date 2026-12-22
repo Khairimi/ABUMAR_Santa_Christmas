@@ -223,6 +223,20 @@ export async function POST(req) {
       return json({ ok: true });
     }
 
+    // ---- Mystery Santa reveal schedule (separate from the gift-exchange date above) ----
+    if (body.action === "santa-set-time") {
+      if (body.confirm !== "UBAH") return json({ error: "Pengesahan tidak betul. Taip UBAH untuk mengesahkan." }, 400);
+      const iso = klToIso(body.date, body.time);
+      if (!iso) return json({ error: "Tarikh atau masa tidak sah." }, 400);
+      await d.set(K.santaAt, { at: iso, updatedAt: Date.now() });
+      return json({ ok: true, at: iso });
+    }
+    if (body.action === "santa-reset-time") {
+      if (body.confirm !== "UBAH") return json({ error: "Pengesahan tidak betul. Taip UBAH untuk mengesahkan." }, 400);
+      await d.del(K.santaAt);
+      return json({ ok: true });
+    }
+
     // ---- leaderboard management (game namespace only) ----
     if (body.action === "lb-delete") {
       if (!GAMES[body.game] || typeof body.key !== "string" || !body.key) return json({ error: "Data tidak sah." }, 400);
