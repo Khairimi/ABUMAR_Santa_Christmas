@@ -10,7 +10,7 @@ const medal = (r) => (r >= 1 && r <= 3 ? MEDAL[r - 1] : r ? String(r) : "–");
 // Shared end-of-match screen for every multiplayer game.
 // rows: [{ id, name, rank|null, label }] already ordered best first. rank null = no placement was awarded (for example a racer who
 // did not finish, or a position outside the host's winner format). `label` is the game's own score text ("8 betul", "42 mata" ...).
-export default function ResultScreen({ room, rows, act, busy, settingsLine, ruleNote, testid, againId = "game-again" }) {
+export default function ResultScreen({ room, rows, act, busy, settingsLine, ruleNote, testid }) {
   useLang(); // re-render (without remounting) when the language changes
   const [copied, setCopied] = useState("");
   const you = room.you.id;
@@ -64,8 +64,7 @@ export default function ResultScreen({ room, rows, act, busy, settingsLine, rule
       )}
       {copied && <p className="msg info" role="status" data-testid="share-msg">{copied}</p>}
       <div className="toolbar" style={{ justifyContent: "center" }}>
-        {room.you.isHost ? <button className="btn" disabled={busy} onClick={() => act({ action: "again" })} data-testid={againId}>{t("🔁 Main Lagi")}</button> : <p className="small">{t("Hos boleh menekan Main Lagi.")}</p>}
-        <Link href="/bermain" className="btn ghost" data-testid="back-arcade">{t("← Kembali ke Arcade")}</Link>
+        <Link href="/bermain" className="btn" data-testid="game-new">{t("🆕 Main Baharu")}</Link>
       </div>
     </section>
   );

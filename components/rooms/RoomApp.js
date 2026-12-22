@@ -8,6 +8,7 @@ import GiftBoard from "./GiftBoard";
 import NumberBoard from "./NumberBoard";
 import RoundBoard from "./RoundBoard";
 import CustomQuestions from "./CustomQuestions";
+import { setGameLock } from "../../lib/lock";
 import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
 
@@ -26,13 +27,22 @@ export default function RoomApp({ game = "dice" }) {
   const anchor = useRef(null); // server clock anchored to performance.now (phone clock changes do not matter)
   const vRef = useRef(0);
 
-  useEffect(() => { setSession(loadSession()); setReady(true); }, []);
+  const sref = useRef(null); // the session currently in use: late responses for an older session are dropped
+  useEffect(() => { sref.current = session; }, [session]);
+  const restored = useRef(false);
+  useEffect(() => { const s = loadSession(game); restored.current = !!s; setSession(s); setReady(true); }, [game]);
+  // Navigation is locked only while this browser is in a live (not finished) room.
+  const live = !!session && !!room && room.status !== "finished" && !room.closed;
+  useEffect(() => { setGameLock(live); }, [live]);
+  useEffect(() => () => setGameLock(false), []);
+  // A finished match retires the active-session pointer (the result stays on screen, but is never auto-restored).
+  useEffect(() => { if (room && room.status === "finished") clearSession(); }, [room && room.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const apply = useCallback((r) => {
     if (r.now) anchor.current = { server: r.now, perf: performance.now() };
     if (r.room) { vRef.current = r.room.v; setRoom(r.room); }
   }, []);
-  const leaveLocal = useCallback((m = "") => { clearSession(); setSession(null); setRoom(null); vRef.current = 0; setMsg(m); }, []);
+  const leaveLocal = useCallback((m = "") => { clearSession(); sref.current = null; setSession(null); setRoom(null); vRef.current = 0; setMsg(m); }, []);
   const serverNow = () => (anchor.current ? anchor.current.server + (performance.now() - anchor.current.perf) : Date.now());
 
   // Lightweight polling: only while a room is open and the page is visible; slows down once the game has finished.
@@ -48,7 +58,16 @@ export default function RoomApp({ game = "dice" }) {
           const j = await r.json().catch(() => ({}));
           if (dead) return;
           if (r.status === 403 || r.status === 404) return leaveLocal(t("Bilik sudah tamat, ditutup atau anda telah keluar."));
-          if (r.ok) { if (j.now) anchor.current = { server: j.now, perf: performance.now() }; if (j.room) { vRef.current = j.room.v; status.current = j.room.status; countdown.current = !!j.room.startAt; setRoom(j.room); } }
+          if (r.ok) {
+            if (j.now) anchor.current = { server: j.now, perf: performance.now() };
+            if (j.room) {
+              // A restored session must be a LIVE room of THIS game, else drop it silently (never reopen an old result or another game's room).
+              if (restored.current && (j.room.game !== game || j.room.status === "finished" || (j.room.you && j.room.you.id !== session.pid))) return leaveLocal();
+              restored.current = false;
+              vRef.current = j.room.v; status.current = j.room.status; countdown.current = !!j.room.startAt; setRoom(j.room);
+              if (j.room.status === "finished") return; // stop polling: the result is final
+            }
+          }
         } catch {}
       }
       timer = setTimeout(poll, countdown.current ? 700 : POLL_MS[status.current] || 2500);
@@ -57,13 +76,14 @@ export default function RoomApp({ game = "dice" }) {
     const vis = () => { if (!document.hidden) { clearTimeout(timer); poll(); } };
     document.addEventListener("visibilitychange", vis);
     return () => { dead = true; clearTimeout(timer); document.removeEventListener("visibilitychange", vis); };
-  }, [session, leaveLocal]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [session, leaveLocal, game]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = useCallback(async (body) => {
     if (!session) return null;
     setBusy(true); setMsg("");
     const r = await post(`/api/rooms/${session.code}`, body, session.token);
     setBusy(false);
+    if (sref.current !== session) return r; // the player left this room while the request was in flight: ignore
     if (r.closed) { leaveLocal(t("Bilik ditutup.")); return r; }
     if (r.status === 403 || r.status === 404) { leaveLocal(t("Bilik sudah tamat, ditutup atau anda telah keluar.")); return r; }
     if (r.ok) apply(r); else if (!r.stale && !r.notYourTurn) setMsg(t(r.error || t("Tindakan gagal.")));
@@ -75,8 +95,9 @@ export default function RoomApp({ game = "dice" }) {
     const r = await post("/api/rooms", body);
     setBusy(false);
     if (!r.ok) return setMsg(t(r.error || t("Gagal.")));
-    saveSession({ code: r.code, token: r.token });
-    apply(r); setSession({ code: r.code, token: r.token });
+    const ns = { code: r.code, token: r.token, game, pid: body.pid };
+    saveSession(ns); restored.current = false; sref.current = ns;
+    apply(r); setSession(ns);
   }
 
   if (!ready) return null;
@@ -86,10 +107,10 @@ export default function RoomApp({ game = "dice" }) {
   const Board = BOARDS[room.game];
   return (
     <>
-      <RoomHeader room={room} />
+      <RoomHeader room={room} onExit={async () => { await act({ action: "leave" }); leaveLocal(); }} busy={busy} />
       {msg && <div className="msg err" role="alert">{msg}</div>}
       {room.status === "lobby" ? <Lobby room={room} act={act} busy={busy} serverNow={serverNow} /> : <Board room={room} act={act} busy={busy} serverNow={serverNow} />}
-      <PlayerFooter room={room} act={act} busy={busy} />
+      {room.status !== "finished" && <PlayerFooter room={room} act={act} busy={busy} />}
     </>
   );
 }
@@ -140,11 +161,31 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
   );
 }
 
-function RoomHeader({ room }) {
+function ExitDialog({ room, onCancel, onConfirm, busy }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current && ref.current.focus(); const k = (e) => { if (e.key === "Escape") onCancel(); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [onCancel]);
+  return (
+    <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="exit-h" data-testid="exit-dialog">
+      <div className="modal-box">
+        <h2 id="exit-h">{t("Keluar dari bilik?")}</h2>
+        <p>{room.status === "lobby" ? t("Anda akan meninggalkan bilik ini. Anda boleh menyertai semula dengan kod bilik selagi permainan belum bermula.") : t("Jika anda keluar semasa permainan sedang berlangsung, anda mungkin kehilangan tempat dan kemajuan anda dalam perlawanan ini.")}</p>
+        <div className="toolbar" style={{ justifyContent: "center" }}>
+          <button type="button" className="btn ghost" ref={ref} onClick={onCancel} data-testid="exit-cancel">{t("Batal")}</button>
+          <button type="button" className="btn" disabled={busy} onClick={onConfirm} data-testid="exit-confirm">{t("Ya, Keluar")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RoomHeader({ room, onExit, busy }) {
   const [copied, setCopied] = useState(false);
+  const [asking, setAsking] = useState(false);
   async function copy() { try { await navigator.clipboard.writeText(room.code); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} }
   return (
-    <section className="card center">
+    <section className="card center" style={{ position: "relative" }}>
+      {room.status !== "finished" && <button type="button" className="exitbtn" onClick={() => setAsking(true)} data-testid="room-exit" aria-label={t("Keluar")}>← {t("Keluar")}</button>}
+      {asking && <ExitDialog room={room} busy={busy} onCancel={() => setAsking(false)} onConfirm={() => { setAsking(false); onExit(); }} />}
       <p className="small" style={{ margin: 0 }}>{room.gameName} · {t("Pusingan {n}", { n: room.round })}</p>
       <div className="rcode" data-testid="room-code" aria-label={t("Kod bilik {c}", { c: room.code.split("").join(" ") })}>{room.code}</div>
       <button type="button" className="btn small ghost" onClick={copy}>{copied ? t("✔ Disalin") : t("Salin Kod")}</button>
@@ -234,7 +275,6 @@ function PlayerFooter({ room, act, busy }) {
   const host = room.you.isHost;
   return (
     <div className="toolbar" style={{ justifyContent: "center", marginTop: 8 }}>
-      <button className="btn ghost" disabled={busy} onClick={() => act({ action: "leave" })} data-testid="room-leave">{t("Keluar Bilik")}</button>
       {host && <button className="btn ghost" disabled={busy} onClick={() => { if (window.confirm(t("Tutup bilik untuk semua pemain?"))) act({ action: "close" }); }} data-testid="room-close">{t("Tutup Bilik")}</button>}
     </div>
   );

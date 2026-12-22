@@ -52,7 +52,7 @@ with sync_playwright() as p:
             ok(pg.locator(".gbox[data-open='1']").is_disabled(),"an opened box cannot be picked again")
     H.wait_for_selector("[data-testid=gift-final]",timeout=15000); Pl.wait_for_selector("[data-testid=gift-final]",timeout=15000)
     ok("🥇" in H.inner_text("[data-testid=gift-final]") and H.locator("[data-testid=gift-final] ol.rank li").count()==2,"final screen: medals and both players ranked")
-    ok(H.locator("[data-testid=game-again]").count()==1 and Pl.locator("[data-testid=game-again]").count()==0,"only the host sees Play Again")
+    ok(H.locator("[data-testid=game-new]").count()==1 and H.locator("[data-testid=game-again]").count()==0,"Main Baharu replaces Play Again")
     g=api("/api/scores?game=gifts"); ok(g["total"]==1 and len(g["top"])==2,"match recorded once on the server")
     H.goto(BASE+"/papan-markah"); H.wait_for_selector("[data-testid=section-gifts]"); ok(H.locator("[data-testid=board-gifts] li").count()==2 and H.locator("[data-testid=recent-gifts] [data-match]").count()==1,"leaderboard: Mystery Gift Battle section lists standings and the recent match")
     ok(H.locator("[data-testid=section-dice]").count()==1 and H.locator("[data-testid=section-number]").count()==1,"separate sections for each multiplayer game")

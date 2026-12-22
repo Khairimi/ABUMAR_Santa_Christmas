@@ -49,7 +49,7 @@ export default function DiceBoard({ room, act, busy, serverNow }) {
   if (room.status === "finished") {
     const shown = room.cfg.format === "first" ? 1 : room.cfg.format === "top3" ? 3 : room.ranking.length;
     const rows = room.ranking.map((r) => ({ id: r.id, name: r.name, rank: r.reached && r.rank <= shown ? r.rank : null, label: `${r.score} ${t("mata")}${r.reached ? "" : " · " + t("tidak sampai sasaran")}` }));
-    return <ResultScreen room={room} rows={rows} act={act} busy={busy} testid="dice-final" againId="dice-again"
+    return <ResultScreen room={room} rows={rows} act={act} busy={busy} testid="dice-final"
       settingsLine={`${t(FORMATS[room.cfg.format])} · ${t("Sasaran {n} mata", { n: room.cfg.target })}`}
       ruleNote={t("Hanya pemain yang sampai sasaran mendapat kedudukan.")} />;
   }
