@@ -6,6 +6,7 @@ import { formatKL, formatKLMalay, isoToKlInputs, parts } from "../../lib/countdo
 import { GAMES } from "../../lib/scores";
 import { t, getLang } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
+import AdminFamily from "../../components/AdminFamily";
 
 const fmt = (t) =>
   new Date(t).toLocaleString("ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -757,6 +758,7 @@ export default function Admin() {
               <div className="row"><button className="btn" disabled={busy || !bdConsent || !bdText.trim()} onClick={importBd} data-testid="bd-import">{t("Import (gantikan semua)")}</button>
                 <button className="btn ghost" disabled={busy || !bd || !bd.count} onClick={() => setConfirm({ title: t("Padam data tarikh lahir?"), text: t("Semua tarikh lahir yang diimport dipadam. Tidak boleh dibatalkan."), run: async () => { await act({ action: "clear", confirm: "PADAM" }, t("Data dipadam."), "/api/admin/birthdays"); loadCentre(); } })} data-testid="bd-clear">{t("Padam semua")}</button></div>
             </section>
+            <AdminFamily bd={bd} reloadBd={loadCentre} />
           </>
         )}
 

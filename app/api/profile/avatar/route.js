@@ -1,7 +1,7 @@
 // Owner-only avatar settings (preset, photo upload/delete, public opt-in). Needs the PIN-verified participant session; the id comes from
 // the session, never from the request. Photos are re-encoded server-side (see lib/avatar.js) and stored once per participant.
 import { db, GK } from "../../../../lib/store";
-import { profPid } from "../../../../lib/psession";
+import { profAny } from "../../../../lib/psession";
 import { reencode, PRESETS } from "../../../../lib/avatar";
 import { json, fail, readBody, sameOriginJson, hit } from "../../../../lib/security";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req) {
   try {
     if (!sameOriginJson(req)) return json({ error: "Permintaan tidak sah." }, 400);
-    const me = profPid(req);
+    const me = profAny(req);
     if (!me) return json({ error: "Sila log masuk dengan kod rahsia anda dahulu.", needLogin: true }, 401);
     if ((await hit(GK.rate("av:" + me), 600)) > 12) return json({ error: "Terlalu banyak perubahan. Cuba lagi sebentar." }, 429);
     const b = await readBody(req), d = db();

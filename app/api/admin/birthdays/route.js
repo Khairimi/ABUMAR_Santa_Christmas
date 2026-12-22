@@ -1,5 +1,6 @@
 import { db, GK } from "../../../../lib/store";
-import { getActiveIds } from "../../../../lib/data";
+import { getActiveIds, getNames } from "../../../../lib/data";
+import { FAMILY, isFamilyId } from "../../../../lib/family";
 import { cleanRows, loadSubjects } from "../../../../lib/rooms/birthday";
 import { json, fail, isAdmin, readBody, sameOriginJson } from "../../../../lib/security";
 
@@ -10,8 +11,11 @@ export const dynamic = "force-dynamic";
 export async function GET(req) {
   if (!isAdmin(req)) return json({ error: "Sesi tamat atau belum log masuk.", sessionExpired: true }, 401);
   try {
-    const list = await loadSubjects();
-    return json({ count: list.length, withYear: list.filter((s) => s.y).length, items: list.map((s) => ({ id: s.id, name: s.n, hasYear: !!s.y, player: !!s.pid })) });
+    const [list, names] = await Promise.all([loadSubjects(), getNames()]);
+    const who = (pid) => (pid ? (FAMILY[pid] ? FAMILY[pid].name : names[pid] || null) : null);
+    const norm = (x) => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
+    // nameMatch=false flags a linked subject whose name differs from the account name (e.g. Rayyan vs Ryan): the admin must confirm it, nothing is guessed.
+    return json({ count: list.length, withYear: list.filter((s) => s.y).length, items: list.map((s) => ({ id: s.id, name: s.n, hasYear: !!s.y, player: !!s.pid, pid: s.pid || null, linkedName: who(s.pid), nameMatch: s.pid ? norm(who(s.pid)) === norm(s.n) : null })) });
   } catch (e) { return fail(e); }
 }
 
@@ -27,11 +31,44 @@ export async function POST(req) {
     }
     if (b.action === "import") {
       if (b.consent !== true) return json({ error: "Anda mesti mengesahkan bahawa setiap orang telah memberi persetujuan." }, 400);
-      const c = cleanRows(b.rows, await getActiveIds());
+      const c = cleanRows(b.rows, [...(await getActiveIds()), ...Object.keys(FAMILY)]);
       if (c.error) return json({ error: c.error }, 400);
       await d.del(GK.bday); // replace the whole set so removed people really disappear
       await d.hset(GK.bday, Object.fromEntries(c.list.map((s) => [s.id, s])));
       return json({ ok: true, count: c.list.length });
+    }
+    // Link a subject to an account (or unlink with pid:null). Explicit and confirmed: a name is NEVER matched automatically.
+    if (b.action === "link") {
+      if (b.confirm !== "SAHKAN") return json({ error: "Pengesahan diperlukan: taip SAHKAN selepas mengesahkan identiti." }, 400);
+      const list = await loadSubjects(), sub = list.find((x) => x.id === b.id);
+      if (!sub) return json({ error: "Subjek tidak ditemui." }, 404);
+      const pid = b.pid === null ? null : b.pid;
+      if (pid !== null) {
+        const ok = (await getActiveIds()).includes(pid) || isFamilyId(pid);
+        if (!ok) return json({ error: "Akaun tidak sah." }, 400);
+        if (list.some((x) => x.id !== sub.id && x.pid === pid)) return json({ error: "Akaun ini sudah dipautkan kepada subjek lain." }, 409);
+      }
+      await d.hset(GK.bday, { [sub.id]: { ...sub, pid } });
+      return json({ ok: true });
+    }
+    // Admin-only correction of a verified date. Participants have no route that can change a birth date, year or anything derived from it.
+    if (b.action === "correct") {
+      if (b.confirm !== "SAHKAN") return json({ error: "Pengesahan diperlukan: taip SAHKAN." }, 400);
+      const list = await loadSubjects(), sub = list.find((x) => x.id === b.id);
+      if (!sub) return json({ error: "Subjek tidak ditemui." }, 404);
+      const c = cleanRows([{ name: sub.n, month: b.month, day: b.day, year: b.year, pid: sub.pid || undefined, consent: true }], null);
+      if (c.error) return json({ error: c.error.replace(/^Baris 1: /, "") }, 400);
+      const n = c.list[0];
+      await d.hset(GK.bday, { [sub.id]: { ...sub, m: n.m, d: n.d, y: n.y, fixedAt: Date.now() } });
+      return json({ ok: true });
+    }
+    // Guardian consent for a minor's profile sharing (admin only; a participant can never set it).
+    if (b.action === "guardian") {
+      if (b.confirm !== "SAHKAN") return json({ error: "Pengesahan diperlukan: taip SAHKAN." }, 400);
+      if (typeof b.pid !== "string" || !((await getActiveIds()).includes(b.pid) || isFamilyId(b.pid))) return json({ error: "Akaun tidak sah." }, 400);
+      const prof = (await d.get(GK.profile(b.pid))) || {};
+      await d.set(GK.profile(b.pid), { ...prof, bdGuard: b.on === true, at: Date.now() });
+      return json({ ok: true });
     }
     return json({ error: "Tindakan tidak dikenali." }, 400);
   } catch (e) { return fail(e); }

@@ -2,13 +2,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import PageHeader from "../../components/PageHeader";
 import ParticipantSelect, { useRoster } from "../../components/ParticipantSelect";
+import { gameLabel } from "../../lib/gamemeta";
+import BirthdayCorner from "../../components/BirthdayCorner";
 import PlayerAvatar, { resetAvatars } from "../../components/PlayerAvatar";
 import { useAuth, openLogin, logoutParticipant } from "../../lib/auth-client";
 import { getPid } from "../../lib/who";
 import { t, getLang } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
 
-const TITLE = { dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge", birthday: "Guess Family Birthday" };
+const TITLE = new Proxy({}, { get: (_, g) => gameLabel(String(g)) });
 const initials = (n) => (n || "?").split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 const MEDAL = ["🥇", "🥈", "🥉"];
 const TITLES = { Newcomer: "Pemain Baharu", "Rising Star": "Bintang Meningkat", "Game Master": "Pakar Permainan", "Elite Player": "Pemain Elit", "ABUMAR Legend": "Legenda ABUMAR" };
@@ -66,9 +68,9 @@ export default function Profil() {
   const [view, setView] = useState("");
   const [data, setData] = useState(null); // { pid, ...api }
   const [season, setSeason] = useState("event");
-  const [msg, setMsg] = useState(null), [nick, setNick] = useState(""), [banner, setBanner] = useState("pine");
+  const [msg, setMsg] = useState(null), [nick, setNick] = useState(""), [banner, setBanner] = useState("pine"), [bio, setBio] = useState("");
   const [photoMode, setPhotoMode] = useState(false);
-  const { list } = useRoster();
+  const { list } = useRoster(true);
   const seq = useRef(0);
   useEffect(() => { if (!view && auth.ready) { const s = auth.pid || getPid(); if (s) setView(s); } }, [auth.pid, auth.ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const me = (list || []).find((p) => p.id === view);
@@ -79,7 +81,7 @@ export default function Profil() {
     try {
       const r = await fetch("/api/profile?pid=" + id, { cache: "no-store" }); const j = await r.json().catch(() => null);
       if (my !== seq.current) return;
-      if (r.ok && j) { setData({ pid: id, ...j }); setNick(j.nickname || ""); setBanner(j.banner || "pine"); }
+      if (r.ok && j) { setData({ pid: id, ...j }); setNick(j.nickname || ""); setBanner(j.banner || "pine"); setBio(j.bio || ""); }
     } catch {}
   }, []);
   useEffect(() => { setMsg(null); setPhotoMode(false); load(view); }, [view, auth.pid, load]);
@@ -95,7 +97,7 @@ export default function Profil() {
     setMsg({ k: "err", x: t(r.j.error || "Gagal menyimpan.") }); if (r.status === 401) openLogin("Sesi log masuk tamat. Log masuk semula untuk meneruskan.");
     return r;
   }
-  const save = () => call("/api/profile", { pid: view, nickname: nick, banner }, t("Profil disimpan."));
+  const save = () => call("/api/profile", { pid: view, nickname: nick, banner, bio }, t("Profil disimpan."));
   return (
     <>
       <PageHeader title={t("Profil")} subtitle="Rekod permainan anda di papan markah keluarga." />
@@ -104,7 +106,7 @@ export default function Profil() {
           {auth.authed
             ? <p style={{ margin: 0 }} data-testid="prof-signed">👤 {t("Log masuk sebagai {name}", { name: auth.name })} · <button type="button" className="tbtn" onClick={() => { logoutParticipant().then(() => openLogin("Tukar pemain: log masuk dengan kod rahsia pemain lain.")); }} data-testid="prof-switch">{t("Tukar pemain")}</button> · <button type="button" className="tbtn" onClick={() => { logoutParticipant(); setMsg({ k: "ok", x: t("Anda telah log keluar.") }); }} data-testid="prof-logout">{t("Log keluar")}</button></p>
             : <p style={{ margin: 0 }}><button type="button" className="btn small" onClick={() => openLogin("Log masuk untuk mengedit profil dan bermain bermarkah.")} data-testid="prof-signin">{t("Log masuk")}</button> <span className="small">{t("Anda sedang melihat profil. Log masuk diperlukan untuk mengedit atau bermain bermarkah.")}</span></p>}
-          <ParticipantSelect id="prof-pid" label={t("Lihat profil pemain")} value={view} onChange={setView} />
+          <ParticipantSelect id="prof-pid" label={t("Lihat profil pemain")} value={view} onChange={setView} family />
           {!me && <p className="small">{t("Pilih nama untuk melihat rekod permainan. Ini bukan log masuk.")}</p>}
           {me && view !== auth.pid && <p className="small" data-testid="prof-viewing">{t("Anda sedang MELIHAT profil {name}.", { name: me.name })}</p>}
         </section>
@@ -116,7 +118,7 @@ export default function Profil() {
                 <div className="profbanner" style={{ background: BANNERS[data.banner] || BANNERS.pine }} />
                 <div className="profhero">
                   <PlayerAvatar pid={view} name={me.name} size={96} preset={av.preset || ""} src={owner && av.photo ? `/api/avatar/${view}?v=${av.v}` : undefined} />
-                  <div><h2>{me.name}</h2>{data.nickname && <p className="small" data-testid="prof-nick">“{data.nickname}”</p>}</div>
+                  <div><h2>{me.name}</h2>{data.nickname && <p className="small" data-testid="prof-nick">“{data.nickname}”</p>}{data.family && <span className="famtag" data-testid="prof-family">{t("Ahli Keluarga · Tidak menyertai acara")}</span>}{data.bio && <p className="small" data-testid="prof-bio">{data.bio}</p>}</div>
                 </div>
                 <div className="xpbox" data-testid="prof-xp">
                   <b>{t("Tahap {n}", { n: life.level })} · {lang === "ms" ? TITLES[life.title] || life.title : life.title}</b>
@@ -126,6 +128,7 @@ export default function Profil() {
                   <details><summary>{t("Bagaimana XP dikira?")}</summary><p className="small">{t("XP ialah kemajuan, bukan markah pertandingan: 20 XP setiap padanan selesai, +10 untuk kemenangan, 10 XP setiap larian permainan solo (maksimum 5 sehari bagi setiap permainan). Hanya permainan bermarkah dikira; latihan tidak dikira.")}</p></details>
                 </div>
               </section>
+              <BirthdayCorner pid={view} name={me.name} owner={owner} authed={auth.authed} />
               <section className="card" data-testid="prof-edit">
                 <h2>{t("Tetapan profil")}</h2>
                 {!owner ? (
@@ -138,6 +141,8 @@ export default function Profil() {
                     <h3>{t("Maklumat")}</h3>
                     <label htmlFor="prof-nick">{t("Nama panggilan (pilihan)")}</label>
                     <input id="prof-nick" className="field" maxLength={20} value={nick} onChange={(e) => setNick(e.target.value)} />
+                    <label htmlFor="prof-bio">{t("Bio pendek (pilihan)")}</label>
+                    <input id="prof-bio" className="field" maxLength={120} value={bio} onChange={(e) => setBio(e.target.value)} data-testid="prof-bio-input" />
                     <label htmlFor="prof-banner">{t("Sepanduk")}</label>
                     <select id="prof-banner" className="field" value={banner} onChange={(e) => setBanner(e.target.value)}>{Object.keys(BANNERS).map((b) => <option key={b} value={b}>{b}</option>)}</select>
                     <button className="btn" type="button" onClick={save} data-testid="prof-save">{t("Simpan")}</button>
@@ -155,6 +160,7 @@ export default function Profil() {
                     {av.photo && av.share && <p className="small" data-testid="photo-status">{av.approved ? t("Foto anda kelihatan kepada keluarga.") : t("Menunggu kelulusan pentadbir. Sehingga itu foto hanya kelihatan kepada anda.")}</p>}
                   </div>
                 )}
+                {owner && <div className="proflinks"><a href="/tentang#feedback" data-testid="prof-rate">⭐ {t("Nilai aplikasi")}</a></div>}
                 {msg && <div className={"msg " + (msg.k === "ok" ? "info" : "err")} role="status" data-testid="prof-msg">{msg.x}</div>}
               </section>
             </div>
@@ -166,10 +172,25 @@ export default function Profil() {
                   <div className="stat"><b>{st.games}</b><span>{t("Padanan")}</span></div>
                   <div className="stat"><b>{st.wins}</b><span>{t("Menang")}</span></div>
                   <div className="stat"><b>{st.winRate == null ? "—" : st.winRate + "%"}</b><span>{t("Kadar menang")}</span></div>
-                  <div className="stat"><b>{st.currentStreak}<small> / {st.bestStreak}</small></b><span>{t("Rentetan (kini / terbaik)")}</span></div>
+                  <div className="stat" data-testid="stat-streak"><b><span className="sr-only">{t("Kini")} </span>{st.currentStreak}<small aria-hidden="true"> / {st.bestStreak}</small><span className="sr-only"> {t("Terbaik")} {st.bestStreak}</span></b><span>{t("Rentetan")}</span></div>
                 </div>
                 <p data-testid="prof-medals">{MEDAL[0]} {st.gold} · {MEDAL[1]} {st.silver} · {MEDAL[2]} {st.bronze}</p>
                 {st.games === 0 && <p className="small">{t("Belum ada padanan berbilang pemain untuk paparan ini.")}</p>}
+              </section>
+              <section className="card" data-testid="prof-records">
+                <h2>{t("Kegemaran dan rekod peribadi")}</h2>
+                <p className="favbox" data-testid="prof-fav">{life.favorite.length === 0 ? t("Permainan kegemaran: belum ada permainan selesai.") : <>{t("Permainan kegemaran:")} <b>{life.favorite.map((g) => TITLE[g] || g).join(" · ")}</b> ({life.counts[life.favorite[0]]} {t("selesai")}{life.favorite.length > 1 ? " · " + t("seri") : ""})</>}</p>
+                {Object.keys(life.bests).length === 0 ? <p className="small" data-testid="prof-pb-empty">{t("Rekod terbaik belum ada.")}</p> : (
+                  <table className="proftable pbtable" data-testid="prof-pb"><thead><tr><th>{t("Permainan")}</th><th>{t("Skor terbaik")}</th></tr></thead>
+                    <tbody>{Object.entries(life.bests).map(([g, v]) => <tr key={g} data-game={g}><td>{TITLE[g] || g}</td><td>{v}</td></tr>)}</tbody></table>
+                )}
+                <p className="small">{t("Rekod terbaik datang daripada padanan dan larian bermarkah yang disahkan pelayan, bukan skor pada peranti ini.")}</p>
+              </section>
+              <section className="card" data-testid="prof-trophies">
+                <h2>{t("Kabinet Trofi")}</h2>
+                <p data-testid="prof-trophy-medals">{MEDAL[0]} {life.gold} · {MEDAL[1]} {life.silver} · {MEDAL[2]} {life.bronze}</p>
+                {life.achievements.some((a) => a.earned) ? <ul className="trophies" data-testid="prof-trophy-list">{life.achievements.filter((a) => a.earned).map((a) => <li key={a.id}><span aria-hidden="true">{a.icon}</span> {a[lang]}</li>)}</ul> : <p className="small" data-testid="prof-trophy-empty">{t("Belum ada pencapaian.")}</p>}
+                {owner && !data.family && <div className="proflinks"><a href="/sijil" data-testid="prof-certs">🏅 {t("Sijil saya")}</a></div>}
               </section>
               <section className="card" data-testid="prof-ach">
                 <h2>{t("Pencapaian")}</h2>

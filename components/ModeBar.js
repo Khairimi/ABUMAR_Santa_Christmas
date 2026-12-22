@@ -8,6 +8,12 @@ export default function ModeBar({ compact = false }) {
   useLang();
   const a = useAuth();
   if (!a.ready) return null;
+  if (a.family) return ( // family-only member (not attending the event): Practice only, no Ranked toggle
+    <section className={"card modebar" + (compact ? " compact" : "")} data-testid="modebar" data-mode="practice" data-family="1">
+      <p className="small" data-testid="mode-note">🎮 {t("Latihan sahaja untuk akaun ahli keluarga: tiada skor, pingat atau XP direkodkan.")}</p>
+      <p className="small"><button type="button" className="tbtn" onClick={() => { logoutParticipant().then(() => openLogin("Tukar pemain: log masuk dengan kod rahsia pemain lain.")); }} data-testid="mode-switch">{t("Tukar pemain")}</button> · <b>{a.name}</b></p>
+    </section>
+  );
   const pickRanked = () => (a.authed ? setModePref("ranked") : openLogin("Log masuk untuk bermain bermarkah: skor, pingat dan XP direkodkan atas nama anda."));
   return (
     <section className={"card modebar" + (compact ? " compact" : "")} data-testid="modebar" data-mode={a.ranked ? "ranked" : "practice"}>

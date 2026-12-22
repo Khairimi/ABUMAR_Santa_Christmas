@@ -26,7 +26,8 @@ export default function AuthHost() {
     const r = await loginParticipant(pid, pin);
     setBusy(false); setPin("");
     if (!r.ok) return setMsg(t(r.error));
-    setModePref("ranked"); setOpen(false);
+    if (!r.family) setModePref("ranked"); // the family-only account has no ranked mode
+    setOpen(false);
   }
   return (
     <div className="sheetbg" role="presentation" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
@@ -34,7 +35,7 @@ export default function AuthHost() {
         <h2 id="login-title">{t("Log masuk peserta")}</h2>
         <p className="small" style={{ marginTop: 0 }}>{reason ? t(reason) : t("Log masuk diperlukan untuk skor bermarkah, pingat, XP dan penyuntingan profil. Bermain latihan tidak memerlukan log masuk.")}</p>
         {auth.authed && <p className="small" data-testid="login-current">{t("Anda sedang log masuk sebagai {name}. Log masuk lagi untuk menukar pemain.", { name: auth.name })}</p>}
-        <ParticipantSelect id="login-pid" label="Nama anda" value={pid} onChange={setPid} />
+        <ParticipantSelect id="login-pid" label="Nama anda" value={pid} onChange={setPid} family />
         <label htmlFor="login-pin">{t("Kod rahsia (4 digit)")}</label>
         <input id="login-pin" ref={pinRef} className="field" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} />
         {msg && <div className="msg err" role="alert" data-testid="login-msg">{msg}</div>}

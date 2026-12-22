@@ -7,6 +7,7 @@ import { randomDerangement, validateAssignment } from "../../../../lib/draw";
 import { klToIso } from "../../../../lib/countdown";
 import { GAMES } from "../../../../lib/scores";
 import { whoIs } from "../../../../lib/roster";
+import { familyList, provisionFamily, isFamilyId, whoFamily } from "../../../../lib/family";
 import { json, fail, readBody, sameOriginJson, isAdmin, randomPin, pinFp, makePinRecord, newToken } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -238,9 +239,22 @@ export async function POST(req) {
       return json({ ok: true });
     }
 
+    // ---- family-only account (Emi, f01): NOT a gift/event participant. Narrow, previewed, confirmed, idempotent. Never touches participant PINs, the draw or the roster. ----
+    if (body.action === "family-status") {
+      const fam = await familyList();
+      return json({ ok: true, giftParticipants: (await getActiveIds()).length, familyOnly: fam.length, familyAccounts: (await getActiveIds()).length + fam.length, provisioned: fam.map((f) => f.id), available: [{ id: "f01", name: "Emi" }] });
+    }
+    if (body.action === "family-provision") {
+      if (!isFamilyId(body.id)) return json({ error: "Akaun keluarga tidak sah." }, 400);
+      if (body.confirm !== "SAHKAN") return json({ error: "Pengesahan diperlukan: taip SAHKAN.", preview: { id: body.id, name: "Emi", effect: "Cipta akaun ahli keluarga sahaja (bukan peserta pertukaran hadiah). Satu kod unik dijana dan dipaparkan sekali." } }, 400);
+      const r = await provisionFamily(body.id, { rotate: body.rotate === true });
+      if (r.error) return json({ error: r.error }, r.code || 400);
+      return json(r, 200, { "Cache-Control": "no-store" });
+    }
+
     // ---- avatar photos: public display needs the owner's opt-in AND this approval (use it for guardian-approved cases) ----
     if (body.action === "avatar-approve" || body.action === "avatar-remove") {
-      if (typeof body.pid !== "string" || !(await whoIs(body.pid))) return json({ error: "Peserta tidak sah." }, 400);
+      if (typeof body.pid !== "string" || !((await whoIs(body.pid)) || (await whoFamily(body.pid)))) return json({ error: "Peserta tidak sah." }, 400);
       const prof = (await d.get(GK.profile(body.pid))) || {};
       if (body.action === "avatar-remove") { await d.del(GK.avatar(body.pid)); await d.set(GK.profile(body.pid), { ...prof, photo: 0, share: false, approved: false, av: (prof.av || 0) + 1, at: Date.now() }); }
       else await d.set(GK.profile(body.pid), { ...prof, approved: !!body.on, av: (prof.av || 0) + 1, at: Date.now() });

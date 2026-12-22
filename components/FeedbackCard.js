@@ -18,7 +18,7 @@ export default function FeedbackCard() {
     setBusy(false);
   };
   return (
-    <section className="card" data-testid="feedback">
+    <section className="card" id="feedback" data-testid="feedback">
       <h2>{t("Seronok menggunakan ABUMAR Gift Exchange?")}</h2>
       <p className="small">{t("Beritahu kami pendapat anda. Tiada ganjaran; hanya untuk memperbaik pengalaman keluarga.")}</p>
       {!auth.authed ? <button className="btn" onClick={() => openLogin("Log masuk untuk memberi penilaian.")} data-testid="fb-login">{t("Log masuk untuk menilai")}</button> : (

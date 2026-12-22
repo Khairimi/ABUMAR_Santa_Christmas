@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
 import PlayerAvatar from "../../components/PlayerAvatar";
 import { fmtLeft } from "../../lib/useSchedule";
 import { t, getLang } from "../../lib/i18n";
@@ -23,20 +25,25 @@ export default function EventTV() {
     document.addEventListener("visibilitychange", vis);
     return () => { dead = true; clearInterval(timer); clearInterval(sec); document.removeEventListener("visibilitychange", vis); };
   }, []);
+  // presentation mode: rendered into <body> (outside the animated page wrapper, whose transform would trap position:fixed); normal chrome hidden
+  const [host, setHost] = useState(null), [fs, setFs] = useState(false);
+  useEffect(() => { document.body.classList.add("tvmode"); setHost(document.body); const f = () => setFs(!!document.fullscreenElement); document.addEventListener("fullscreenchange", f); return () => { document.body.classList.remove("tvmode"); document.removeEventListener("fullscreenchange", f); }; }, []);
+  const GIFT_DEFAULT = Date.parse("2026-12-26T15:00:00+08:00");
   const now = d ? Date.now() + d.off : 0;
   const row = (label, at, testid) => { const left = at - now; return (<div className="tvrow" data-testid={testid}><span>{label}</span><b>{d ? (left > 0 ? fmtLeft(left) : t("Sudah bermula")) : "…"}</b></div>); };
   const lang = getLang();
-  return (
+  const ui = (
     <div className="tvwrap" data-testid="event-tv">
-      <header><p className="tvbrand">ABUMAR Gift Exchange · Family Gathering 2026</p><h1>{t("Siaran Acara Keluarga")}</h1></header>
+      <header className="tvhead"><div><p className="tvbrand">ABUMAR Gift Exchange · Family Gathering 2026</p><h1>{t("Siaran Acara Keluarga")}</h1></div>
+        <div className="tvtools"><Link href="/" className="tvbtn" data-testid="tv-exit">← {t("Keluar")}</Link>
+          {host && document.fullscreenEnabled && <button type="button" className="tvbtn" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}))} data-testid="tv-fs" aria-pressed={fs}>{fs ? t("Tutup skrin penuh") : t("Skrin penuh")}</button>}</div></header>
       {err && <p className="tvwarn" role="status">{t("Sambungan terputus. Mencuba semula…")}</p>}
       {!d ? <p className="tvbig" aria-busy="true">{t("Memuatkan…")}</p> : (
         <div className="tvgrid">
           <section className="tvcard" data-testid="tv-clock">
             <h2>{t("Jadual")}</h2>
-            {row(t("Permainan baharu dibuka (4:00 PM)"), d.eventStart, "tv-open")}
-            {d.giftAt && row(t("Pertukaran hadiah"), Date.parse(d.giftAt), "tv-gift")}
-            {row(t("Siapa Pemberi Hadiah Saya? (6:00 PM)"), d.santaAt, "tv-reveal")}
+            {[[Date.parse(d.giftAt || "") || GIFT_DEFAULT, t("Pertukaran hadiah"), "tv-gift"], [d.eventStart, t("Permainan baharu dibuka"), "tv-open"], [d.santaAt, t("Siapa Pemberi Hadiah Saya?"), "tv-reveal"]].sort((x, y) => x[0] - y[0]).map(([at, label, id]) => (
+              <div className="tvrow" key={id} data-testid={id} data-at={at}><span><small className="tvtime">{new Date(at).toLocaleTimeString("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit" })}</small> {label}</span><b>{at - now > 0 ? fmtLeft(at - now) : t("Sudah bermula")}</b></div>))}
             <ul className="tvgames">{d.games.map((g) => <li key={g.id} data-testid={"tv-game-" + g.id}>{g.locked ? "🔒" : "✅"} {g.name} <small>{g.locked ? t("Belum dibuka") : t("Dibuka")}</small></li>)}</ul>
           </section>
           <section className="tvcard" data-testid="tv-board">
@@ -57,4 +64,5 @@ export default function EventTV() {
       <footer>{lang === "en" ? "One Family. One Gathering. Endless Memories." : "Satu Keluarga. Satu Perhimpunan. Kenangan Tanpa Hujung."}</footer>
     </div>
   );
+  return host ? createPortal(ui, host) : null;
 }

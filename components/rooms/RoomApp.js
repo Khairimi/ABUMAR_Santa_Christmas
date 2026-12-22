@@ -164,7 +164,7 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
   const auth = useAuth();
   const [pick, setPid] = useState(""); // practice only: the family member picked from the dropdown (display name; not authentication)
   const official = game === "birthday";
-  const pid = auth.ranked ? auth.pid : pick; // ranked: the VERIFIED participant, never the dropdown
+  const pid = auth.ranked || auth.family ? auth.pid : pick; // ranked: the VERIFIED participant, never the dropdown
   const [code, setCode] = useState("");
   const [inv, setInv] = useState("");
   const [note, setNote] = useState(null); // { kind: "ok"|"err", text, href? }
@@ -194,11 +194,12 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
       {msg && <div className="msg info" role="status">{msg}</div>}
       {note && <div className={"msg " + (note.kind === "ok" ? "info" : "err")} role="status" data-testid="invite-note">{note.text}{note.href && <> <a href={note.href} className="btnlink" data-testid="invite-goto">{t("Buka permainan itu")}</a></>}</div>}
       <ModeBar compact />
-      {official && !auth.ranked && (
+      {official && auth.family && <section className="card" data-testid="official-family"><p className="msg info" style={{ margin: 0 }}>{t("Permainan ini Bermarkah sahaja untuk peserta acara. Akaun ahli keluarga hanya untuk Mod Latihan.")}</p></section>}
+      {official && !auth.ranked && !auth.family && (
         <section className="card" data-testid="official-only"><p className="msg info" style={{ marginTop: 0 }}>{t("Permainan ini rasmi dan peribadi: hanya pemain yang telah log masuk boleh mencipta atau menyertai bilik.")}</p>
           <button type="button" className="btn block" onClick={() => openLogin("Log masuk untuk bermain Guess Family Birthday.")} data-testid="official-login">{t("Log masuk")}</button></section>
       )}
-      {!official && !auth.ranked && (
+      {!official && !auth.ranked && !auth.family && (
         <section className="card">
           <ParticipantSelect id="r-pid" label={t("Nama anda")} value={pick} onChange={setPid} />
           <p className="small" style={{ marginBottom: 0 }}>{t("Mod latihan: nama ini hanya untuk paparan dan tidak mengesahkan identiti.")}</p>

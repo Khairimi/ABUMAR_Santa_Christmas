@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import PlayerAvatar from "../../components/PlayerAvatar";
 import PageHeader from "../../components/PageHeader";
+import { gameName, gameIcon } from "../../lib/gamemeta";
 import ParticipantSelect from "../../components/ParticipantSelect";
 import { fetchBoard, getDeviceBoard, getDeviceBest } from "../../lib/clientScores";
 import { GAMES } from "../../lib/scores";
@@ -12,8 +13,8 @@ import { useLang } from "../../components/LangProvider";
 import { useSchedule } from "../../lib/useSchedule";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
-const ICON = { catcher: "🧺", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢", quiz: "🧠", emoji: "😀", birthday: "🎂" };
-const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
+const TITLE = new Proxy({}, { get: (_, g) => gameName(String(g)) });
+const ICON = new Proxy({}, { get: (_, g) => gameIcon(String(g)) });
 const ORDER = ["catcher", "memory", "dice", "gifts", "number", "quiz", "emoji", "birthday"];
 const MULTI = ["dice", "gifts", "number", "quiz", "emoji", "birthday"]; // multiplayer games: ranked by wins / Top 3, never by summed raw scores
 const medal = (r) => (r >= 1 && r <= 3 ? MEDAL[r - 1] : String(r));

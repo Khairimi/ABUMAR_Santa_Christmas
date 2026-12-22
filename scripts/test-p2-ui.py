@@ -45,7 +45,7 @@ with sync_playwright() as p:
     print("== Event TV")
     t=c.new_page(); t.goto(BASE+"/event-tv"); t.wait_for_selector("[data-testid=tv-clock]")
     ok(t.locator("[data-testid=tv-game-birthday]").count()==1 and "🔓" not in t.inner_text("body"),"TV shows schedule and game lock status without login")
-    ok(not t.locator(".tvwrap input, .tvwrap textarea, .tvwrap select, .tvwrap button, .tvwrap a").count(),"TV has no inputs or controls")
+    ok(not t.locator(".tvwrap input, .tvwrap textarea, .tvwrap select").count() and t.locator("[data-testid=tv-exit]").count()==1,"TV has no form fields; only the exit link and optional fullscreen button")
     print("== About + feedback + certificate")
     pg.set_viewport_size({"width":390,"height":844}); pg.goto(BASE+"/tentang"); pg.wait_for_selector("[data-testid=about]")
     ok("Next.js" in pg.inner_text("[data-testid=about]") and "Seronok menggunakan ABUMAR Gift Exchange?" in pg.inner_text("[data-testid=feedback]"),"About lists the real stack; feedback prompt present")
