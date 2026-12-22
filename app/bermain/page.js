@@ -18,7 +18,9 @@ export default function Arcade() {
   const [filter, setFilter] = useState("all");
   const [sel, setSel] = useState(null); // game id shown in the bottom sheet
   const games = arcadeGames();
-  const shown = games.filter((g) => filter === "all" || g.kind === filter);
+  const NEW_IDS = ["quiz", "emoji"];
+  const ordered = [...games.filter((g) => NEW_IDS.includes(g.id)), ...games.filter((g) => !NEW_IDS.includes(g.id))];
+  const shown = ordered.filter((g) => filter === "all" || g.kind === filter);
   const open = games.find((g) => g.id === sel);
   const FILTERS = [["all", t("Semua")], ["single", t("Single Player")], ["multi", t("Multiplayer")]];
   return (
@@ -36,7 +38,7 @@ export default function Arcade() {
               {shown.map((g) => (
                 <li key={g.id}>
                   <button type="button" className="acard" data-testid={"acard-" + g.id} data-kind={g.kind} aria-haspopup="dialog" onClick={() => setSel(g.id)}>
-                    <span className="athumb"><Art id={g.id} /></span>
+                    <span className="athumb"><Art id={g.id} />{NEW_IDS.includes(g.id) && <span className="newbadge" data-testid={"new-" + g.id}>{t("BAHARU")}</span>}</span>
                     <span className="atitle">{g.title}</span>
                     <span className={"gtag " + (g.kind === "multi" ? "multi" : "single")}>{g.kind === "multi" ? t("Multiplayer") : t("Single Player")}</span>
                   </button>

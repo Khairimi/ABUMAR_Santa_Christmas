@@ -51,6 +51,16 @@ export default function Leaderboard() {
           </select>
         </div>
 
+        <details className="card rankrules" data-testid="rank-rules">
+          <summary>{t("Cara Kedudukan Dikira")}</summary>
+          <ul className="small">
+            <li>{t("Kedudukan: kemenangan dahulu, kemudian Top 3 (termasuk kemenangan). Markah mentah tidak dicampur kerana tetapan setiap bilik berbeza.")}</li>
+            <li>{t("Kedudukan keseluruhan semua permainan berbilang pemain, ikut bilangan pingat: emas (menang), kemudian perak, kemudian gangsa. Jika sama: lebih sedikit permainan dimainkan. Markah mentah antara permainan tidak dicampur. Pemain yang sama dalam semua perkara berkongsi kedudukan.")}</li>
+            <li>{t("Pingat: 🥇 menang, 🥈 tempat kedua, 🥉 tempat ketiga. Kedudukan ikut menang dahulu.")}</li>
+            <li>{t("Papan markah ini santai dan tidak kalis tipu: tiada kod rahsia diperlukan, jadi sesiapa boleh memilih mana-mana nama. Ia tidak berkaitan dengan keputusan Secret Santa anda.")}</li>
+          </ul>
+        </details>
+
         <section className="card">
           <ParticipantSelect id="pidq" label="Saya ialah (pilihan)" value={pid} onChange={setPid} />
           <div className="mybest" data-testid="mybest">
@@ -99,10 +109,6 @@ export default function Leaderboard() {
             </section>
           );
         })}
-
-        <p className="small center">
-          {t("Papan markah ini santai dan tidak kalis tipu: tiada kod rahsia diperlukan, jadi sesiapa boleh memilih mana-mana nama. Ia tidak berkaitan dengan keputusan Secret Santa anda.")}
-        </p>
       </main>
     </>
   );
@@ -123,7 +129,7 @@ function MultiSection({ game, d, pid }) {
   return (
     <section className="card" data-testid={"section-" + game}>
       <h2>{ICON[game]} {TITLE[game]}</h2>
-      <p className="small" style={{ marginTop: 0 }}>{t("Kedudukan: kemenangan dahulu, kemudian Top 3 (termasuk kemenangan). Markah mentah tidak dicampur kerana tetapan setiap bilik berbeza.")} {t("Jumlah permainan selesai: {n}", { n: d.total || 0 })}</p>
+      <p className="small" style={{ marginTop: 0 }}>{t("Jumlah permainan selesai: {n}", { n: d.total || 0 })}</p>
       {!d.shared && <p className="center">{t("Papan markah dikongsi tidak tersedia sekarang.")}</p>}
       {d.shared && top.length === 0 && <p className="center">{t("Belum ada permainan selesai.")}</p>}
       <ol className="lb" data-testid={"board-" + game}>
@@ -135,7 +141,6 @@ function MultiSection({ game, d, pid }) {
           </li>
         ))}
       </ol>
-      {top.length > 0 && <p className="small">{t("Pingat: 🥇 menang, 🥈 tempat kedua, 🥉 tempat ketiga. Kedudukan ikut menang dahulu.")}</p>}
       {recent.length > 0 && (
         <>
           <h3>{t("Padanan terkini")}</h3>
@@ -161,7 +166,6 @@ function Champion({ d, pid, loading }) {
   return (
     <section className="card" data-testid="section-champion">
       <h2>🏅 {t("Juara Keluarga ABUMAR")}</h2>
-      <p className="small" style={{ marginTop: 0 }}>{t("Kedudukan keseluruhan semua permainan berbilang pemain, ikut bilangan pingat: emas (menang), kemudian perak, kemudian gangsa. Jika sama: lebih sedikit permainan dimainkan. Markah mentah antara permainan tidak dicampur. Pemain yang sama dalam semua perkara berkongsi kedudukan.")}</p>
       {!d.shared && <p className="center">{t("Papan markah dikongsi tidak tersedia sekarang.")}</p>}
       {d.shared && !loading && top.length === 0 && <p className="center">{t("Belum ada permainan selesai.")}</p>}
       <ol className="lb" data-testid="board-champion">
