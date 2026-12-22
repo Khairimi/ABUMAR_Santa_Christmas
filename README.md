@@ -72,6 +72,14 @@ Cara ia berfungsi:
 - Tiada apa-apa dijalankan secara automatik semasa deploy.
 - JANGAN tekan **Jana Semua Kod Rahsia** selepas undian produksi: ia menjana semula semua kod.
 
+## Santa Dice Race (permainan berbilang pemain)
+
+Di `/bermain/dadu`. Sesiapa boleh cipta bilik (kod 5 aksara) atau sertai dengan kod + nama. Pencipta bilik ialah hos bilik itu sahaja (tiada kaitan dengan admin Secret Santa).
+- Hos tetapkan: mata sasaran (10-200), maks pemain (2-23), masa giliran (5-60 saat), format pemenang (pertama / 3 terbaik / kedudukan penuh).
+- Setiap lontaran 1-6 dibuat dan disahkan oleh pelayan (kunci Redis setiap bilik + nombor giliran, jadi ketukan berganda tidak dikira). Giliran tamat masa dilangkau secara automatik. Muat semula halaman menyambung semula ke bilik yang sama.
+- Data permainan disimpan berasingan (`ssgame:`), tamat tempoh 2 jam tanpa aktiviti (`GAME_ROOM_TTL_SEC` untuk ubah, pilihan). Tiada WebSocket; pelanggan membuat polling ringan hanya semasa bilik aktif.
+- Permainan baharu boleh ditambah melalui modul dalam `lib/rooms/` (lihat `dice.js`) dan papan dalam `components/rooms/`.
+
 ## Pemboleh ubah persekitaran
 
 Nama sahaja (jangan letak nilai sebenar dalam fail atau GitHub):
@@ -111,6 +119,8 @@ Ujian (pelayan dev di port 3100, dengan pemboleh ubah di atas):
 ```bash
 node scripts/test-units.mjs                 # enjin permainan, kiraan detik, integriti, undian
 node scripts/test-env.mjs                   # pemilihan pasangan URL/token pangkalan data
+BASE=http://localhost:3800 node scripts/test-rooms.mjs         # Dice Race: API (pelayan baharu)
+BASE=http://localhost:3800 python3 scripts/test-rooms-ui.py    # Dice Race: dua pelayar (pelayan baharu)
 BASE=http://localhost:3800 node scripts/test-santa-api.mjs      # Santa Misteri: API (pelayan baharu)
 BASE=http://localhost:3900 python3 scripts/test-santa-ui.py     # Santa Misteri: UI (pelayan baharu, ~2 minit)
 BASE=http://localhost:3500 python3 scripts/test-results.py   # keputusan penuh (pelayan baharu)
