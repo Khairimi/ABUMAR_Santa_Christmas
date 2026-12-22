@@ -80,6 +80,14 @@ Di `/bermain/dadu`. Sesiapa boleh cipta bilik (kod 5 aksara) atau sertai dengan 
 - Data permainan disimpan berasingan (`ssgame:`), tamat tempoh 2 jam tanpa aktiviti (`GAME_ROOM_TTL_SEC` untuk ubah, pilihan). Tiada WebSocket; pelanggan membuat polling ringan hanya semasa bilik aktif.
 - Permainan baharu boleh ditambah melalui modul dalam `lib/rooms/` (lihat `dice.js`) dan papan dalam `components/rooms/`.
 
+## Bahasa, nama peserta dan Papan Markah
+
+- **Dua bahasa:** ikon glob di penjuru atas memilih Bahasa Melayu (lalai) atau English; pilihan disimpan pada peranti (`ss26-lang`). Kamus tempatan di `lib/i18n-en.js` (kunci = teks Melayu). Nama peserta tidak pernah diterjemah. Mesej WhatsApp admin dan kata pengesahan taipan (SAHKAN, KOSONGKAN, UBAH, KELUARKAN, UNDI) kekal dalam Bahasa Melayu.
+- **Ikon bunyi:** butang bulat kecil (hidup/senyap) di sebelah glob.
+- **Pilih nama daripada senarai:** semua permainan (Gift Catcher, Memory Match, Dice Race, "markah terbaik saya") guna senarai 23 peserta aktif. Pelayan mengesahkan ID peserta (`p01`-`p23`); tiada nama bebas, tiada tanpa-nama, tiada pendua dalam satu bilik. PIN Secret Santa **tidak** diperlukan untuk bermain.
+- **Markah lama (nama panggilan):** dikekalkan berasingan di bahagian "Markah lama" dan tidak diberi kepada sesiapa secara automatik. Admin boleh menetapkan satu markah lama kepada peserta (tab *markah*, perlu SAHKAN; markah lebih tinggi dikekalkan).
+- **Papan Markah:** penapis Semua / Gift Catcher / Memory Match / Dice Race. Dice Race direkod oleh pelayan sekali sahaja apabila perlawanan tamat (pemenang, Top 3, perlawanan terkini). Kedudukan: menang, kemudian Top 3. Mata dadu mentah tidak dicampur antara bilik. Hanya pemain yang sampai sasaran diberi kedudukan, mengikut format hos. Admin boleh padam satu perlawanan atau kosongkan keputusan Dice.
+
 ## Pemboleh ubah persekitaran
 
 Nama sahaja (jangan letak nilai sebenar dalam fail atau GitHub):
@@ -121,6 +129,10 @@ node scripts/test-units.mjs                 # enjin permainan, kiraan detik, int
 node scripts/test-env.mjs                   # pemilihan pasangan URL/token pangkalan data
 BASE=http://localhost:3800 node scripts/test-rooms.mjs         # Dice Race: API (pelayan baharu)
 BASE=http://localhost:3800 python3 scripts/test-rooms-ui.py    # Dice Race: dua pelayar (pelayan baharu)
+node scripts/test-i18n.mjs                                      # kamus bahasa (tanpa pelayan)
+NODE_OPTIONS="--import $PWD/scripts/seed-legacy.mjs" npx next dev -p 3800   # pelayan ujian dengan 3 markah lama
+BASE=http://localhost:3800 node scripts/test-leaderboard.mjs   # pengesahan nama, rekod Dice, kebenaran admin
+BASE=http://localhost:3800 python3 scripts/test-header-i18n-ui.py  # header, bahasa, papan markah (pelayan baharu)
 BASE=http://localhost:3800 node scripts/test-santa-api.mjs      # Santa Misteri: API (pelayan baharu)
 BASE=http://localhost:3900 python3 scripts/test-santa-ui.py     # Santa Misteri: UI (pelayan baharu, ~2 minit)
 BASE=http://localhost:3500 python3 scripts/test-results.py   # keputusan penuh (pelayan baharu)

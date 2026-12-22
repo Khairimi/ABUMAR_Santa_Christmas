@@ -5,6 +5,7 @@ import { Icon, ICON_LABEL } from "./GameIcons";
 import { sfx, useAudio } from "../lib/sound";
 import { fireConfetti } from "../lib/confetti";
 import ScoreBox from "./ScoreBox";
+import { t } from "../lib/i18n";
 
 export default function MemoryGame({ onExit }) {
   const [mode, setMode] = useState(null); // null = choose difficulty
@@ -48,12 +49,12 @@ export default function MemoryGame({ onExit }) {
 
   if (!mode || !g) {
     return (
-      <section className="game" aria-label="Christmas Memory Match">
-        <h2 className="gtitle">🃏 Christmas Memory Match</h2>
-        <p className="center">Buka dua kad dan cari gambar yang sama. Pilih tahap anda:</p>
-        <button type="button" className="btn block" onClick={() => begin("mudah")}>🙂 Mudah — 4 pasang</button>
-        <button type="button" className="btn green block" onClick={() => begin("biasa")}>😎 Biasa — 8 pasang</button>
-        <button type="button" className="btn ghost block" onClick={onExit}>← Kembali</button>
+      <section className="game" aria-label={t("Christmas Memory Match")}>
+        <h2 className="gtitle">{t("🃏 Christmas Memory Match")}</h2>
+        <p className="center">{t("Buka dua kad dan cari gambar yang sama. Pilih tahap anda:")}</p>
+        <button type="button" className="btn block" onClick={() => begin("mudah")}>{t("🙂 Mudah — 4 pasang")}</button>
+        <button type="button" className="btn green block" onClick={() => begin("biasa")}>{t("😎 Biasa — 8 pasang")}</button>
+        <button type="button" className="btn ghost block" onClick={onExit}>{t("← Kembali")}</button>
       </section>
     );
   }
@@ -63,12 +64,12 @@ export default function MemoryGame({ onExit }) {
   const sc = done ? calcScore(g) : 0;
 
   return (
-    <section className="game" aria-label="Christmas Memory Match">
+    <section className="game" aria-label={t("Christmas Memory Match")}>
       <div className="hudbar">
-        <div className="hud"><span>Langkah</span><b data-testid="moves">{g.moves}</b></div>
-        <div className="hud"><span>Masa</span><b data-testid="mtime">{secs}s</b></div>
+        <div className="hud"><span>{t("Langkah")}</span><b data-testid="moves">{g.moves}</b></div>
+        <div className="hud"><span>{t("Masa")}</span><b data-testid="mtime">{secs}s</b></div>
         <button type="button" className="btn small ghost" aria-pressed={!muted} onClick={audio.toggle}>
-          {muted ? "🔇 Bunyi: Mati" : "🔊 Bunyi: Hidup"}
+          {muted ? t("🔇 Bunyi: Mati") : t("🔊 Bunyi: Hidup")}
         </button>
       </div>
 
@@ -81,7 +82,7 @@ export default function MemoryGame({ onExit }) {
               type="button"
               className={"mcard" + (open ? " up" : "") + (c.done ? " done" : "")}
               onClick={() => tap(i)}
-              aria-label={open ? `Kad ${i + 1}: ${ICON_LABEL[c.type]}${c.done ? " (padan)" : ""}` : `Kad ${i + 1}: tertutup`}
+              aria-label={open ? `${t("Kad {n}", { n: i + 1 })}: ${ICON_LABEL[c.type]}${c.done ? t(" (padan)") : ""}` : `${t("Kad {n}", { n: i + 1 })}: ${t("tertutup")}`}
               data-type={c.type}
               data-state={c.done ? "done" : c.up ? "up" : "down"}
             >
@@ -96,18 +97,18 @@ export default function MemoryGame({ onExit }) {
 
       {done && (
         <div className="card win" data-testid="win" role="status">
-          <h2>🎉 Tahniah!</h2>
-          <p>Anda siap dalam <b>{g.moves}</b> langkah dan <b>{secs}</b> saat.</p>
-          <p className="bigscore">{sc} <small>mata</small></p>
+          <h2>{t("🎉 Tahniah!")}</h2>
+          <p>{t("Anda siap dalam")} <b>{g.moves}</b> {t("langkah dan")} <b>{secs}</b> {t("saat.")}</p>
+          <p className="bigscore">{sc} <small>{t("mata")}</small></p>
           <ScoreBox game="memory" score={sc} ms={Math.max(secs * 1000, MODES[mode].pairs * 1000)} mode={mode} />
         </div>
       )}
 
       <div className="row2">
-        <button type="button" className="btn block" onClick={() => begin(mode)}>↻ Main Semula</button>
-        <button type="button" className="btn ghost block" onClick={() => { setMode(null); setG(null); }}>Tukar Tahap</button>
+        <button type="button" className="btn block" onClick={() => begin(mode)}>{t("↻ Main Semula")}</button>
+        <button type="button" className="btn ghost block" onClick={() => { setMode(null); setG(null); }}>{t("Tukar Tahap")}</button>
       </div>
-      <button type="button" className="btn ghost block" onClick={onExit}>← Keluar</button>
+      <button type="button" className="btn ghost block" onClick={onExit}>{t("← Keluar")}</button>
     </section>
   );
 }

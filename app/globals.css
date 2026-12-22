@@ -371,15 +371,28 @@ table.t { width: 100%; border-collapse: collapse; background: var(--white); bord
 .evrow > div { min-width: 0; }
 .evrow input[type="date"], .evrow input[type="time"] { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
 
-/* floating sound button: top-right, large enough for thumbs, always reachable */
-.audiobtn { position: fixed; z-index: 90; top: calc(10px + env(safe-area-inset-top)); right: 10px; display: flex; align-items: center; gap: 6px; min-height: 48px; min-width: 48px; padding: 6px 14px 6px 10px; border-radius: 999px; border: 3px solid var(--gold); background: var(--green); color: var(--white); font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.3); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.audiobtn.off { background: var(--white); color: var(--red); border-color: var(--red); }
-.audiobtn:active { transform: scale(.96); }
-.audiobtn:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
-.audiobtn-icon { font-size: 1.35rem; line-height: 1; }
-/* a reserved strip at the top so the floating button never covers a heading or control */
-body { padding-top: calc(62px + env(safe-area-inset-top)); }
-.skip:focus { top: 70px; }
+/* top bar: compact round sound + language buttons. Content starts below it, so it never covers anything. */
+.topbar { position: fixed; z-index: 90; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); background: var(--green); border-bottom: 3px solid var(--gold); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+.topbar-brand { color: var(--white); font-weight: 800; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-btns { display: flex; align-items: center; gap: 10px; }
+.rbtn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--gold); background: var(--white); color: var(--green); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.rbtn.off { background: #f3dede; color: var(--red); border-color: var(--red); }
+.rbtn:active { transform: scale(.94); }
+.rbtn:focus-visible, .langmenu button:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+.rcode2 { position: absolute; right: -5px; bottom: -5px; min-width: 20px; padding: 0 3px; border-radius: 10px; background: var(--red); color: var(--white); font-size: .62rem; font-weight: 800; line-height: 18px; text-align: center; border: 1px solid var(--white); }
+.langbox { position: relative; }
+.langmenu { position: absolute; right: 0; top: calc(100% + 10px); min-width: 190px; padding: 6px; background: var(--white); border: 3px solid var(--gold); border-radius: 14px; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+.langmenu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--green); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.langmenu button span { width: 1.2em; }
+.langmenu button.on, .langmenu button:hover { background: #eef4f0; }
+body { padding-top: calc(56px + env(safe-area-inset-top)); }
+.skip:focus { top: 64px; }
+@media (min-width: 880px) { /* nav is the top bar here: the round buttons float in its empty right margin */
+  body { padding-top: 74px; }
+  .topbar { left: auto; right: 12px; top: 13px; height: auto; padding: 0; background: transparent; border: 0; box-shadow: none; }
+  .topbar-brand { display: none; }
+  .nav { padding: 0 116px; }
+}
 
 /* participant withdrawal / repair */
 .pickgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -443,3 +456,10 @@ ol.rank li { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 8px; al
 ol.rank li.me { background: #fbf6e6; border-radius: 10px; }
 ol.rank .medal { font-size: 1.7rem; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .die.rolling { animation: none; } .pbar i { transition: none; } }
+
+/* leaderboard: dice standings and recent matches */
+.dstat { font-weight: 500; font-size: .85em; color: #4a5a52; font-style: normal; }
+.recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.recent li { padding: 8px 10px; border: 2px solid var(--gold); border-radius: 12px; background: var(--white); }
+.rmh { font-size: .85rem; color: #4a5a52; }
+.rmr { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-weight: 700; }

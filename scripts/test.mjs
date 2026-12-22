@@ -69,7 +69,7 @@ ok((await post("/api/reveal", { id: ids[0], pin: "1234" }, { ctype: "text/plain"
 ok((await post("/api/reveal", { id: "zzz", pin: "1234" })).status === 400, "unknown participant -> 400");
 ok((await post("/api/reveal", { id: ids[0], pin: "12a4" })).status === 400, "non-digit PIN -> 400");
 ok((await post("/api/reveal", { id: ids[0], pin: "123" })).status === 400, "3-digit PIN -> 400");
-ok((await post("/api/scores", { game: "catcher", nick: "Adam", score: 100, ms: 30000 }, { origin: "https://evil.example" })).status === 400, "scores: cross-site origin rejected");
+ok((await post("/api/scores", { game: "catcher", pid: "p22", score: 100, ms: 30000 }, { origin: "https://evil.example" })).status === 400, "scores: cross-site origin rejected");
 
 console.log("\n== Christmas countdown date ==");
 let ev = (await call("/api/event")).j;
@@ -216,56 +216,59 @@ const vv = await post("/api/reveal", { id: t, pin: newPin });
 ok((await post("/api/reveal/open", { token: vv.j.token })).j.recipient === rec[4], "new PIN shows the SAME recipient as before");
 
 console.log("\n== Game scores: validation, ranking, persistence ==");
+const roster = (await call("/api/participants")).j.participants, P = Object.fromEntries(roster.map((p) => [p.name, p.id]));
 const sc = (b, ip) => post("/api/scores", b, { ip: ip || newIp() });
-const okSub = await sc({ game: "catcher", nick: "Adam", score: 150, ms: 30000 }, "5.5.5.1");
+const okSub = await sc({ game: "catcher", pid: P.Adam, score: 150, ms: 30000 }, "5.5.5.1");
 ok(okSub.status === 200 && okSub.j.rank === 1 && okSub.j.improved, "valid catcher score accepted (rank 1)");
-ok((await sc({ game: "catcher", nick: "adam", score: 100, ms: 30000 })).j.improved === false, "lower score for same nickname (any letter case) does not replace the best");
-ok((await sc({ game: "catcher", nick: "ADAM", score: 220, ms: 30000 })).j.best === 220, "higher score replaces the personal best");
-await sc({ game: "catcher", nick: "Qila", score: 300, ms: 30000 });
-await sc({ game: "catcher", nick: "Ira", score: 90, ms: 30000 });
-await sc({ game: "catcher", nick: "Zaf", score: 180, ms: 30000 });
-await sc({ game: "memory", nick: "Adam", score: 350, ms: 20000, mode: "mudah" });
-await sc({ game: "memory", nick: "Wanie", score: 700, ms: 60000, mode: "biasa" });
+ok((await sc({ game: "catcher", pid: P.Adam, score: 100, ms: 30000 })).j.improved === false, "lower score for the same participant does not replace the best");
+ok((await sc({ game: "catcher", pid: P.Adam, score: 220, ms: 30000 })).j.best === 220, "higher score replaces the personal best");
+await sc({ game: "catcher", pid: P.Qila, score: 300, ms: 30000 });
+await sc({ game: "catcher", pid: P.Ira, score: 90, ms: 30000 });
+await sc({ game: "catcher", pid: P.Zaf, score: 180, ms: 30000 });
+await sc({ game: "memory", pid: P.Adam, score: 350, ms: 20000, mode: "mudah" });
+await sc({ game: "memory", pid: P.Wanie, score: 700, ms: 60000, mode: "biasa" });
 for (const [label, body, code] of [
-  ["score above the maximum", { game: "catcher", nick: "Cheat", score: 99999, ms: 30000 }, 400],
-  ["score just above the cap", { game: "catcher", nick: "Cheat", score: 1201, ms: 30000 }, 400],
-  ["negative score", { game: "catcher", nick: "Cheat", score: -5, ms: 30000 }, 400],
-  ["fractional score", { game: "catcher", nick: "Cheat", score: 10.5, ms: 30000 }, 400],
-  ["score as text", { game: "catcher", nick: "Cheat", score: "500", ms: 30000 }, 400],
-  ["round shorter than 25 s", { game: "catcher", nick: "Cheat", score: 100, ms: 3000 }, 400],
-  ["unknown game", { game: "poker", nick: "Cheat", score: 10, ms: 30000 }, 400],
-  ["nickname too short", { game: "catcher", nick: "A", score: 10, ms: 30000 }, 400],
-  ["empty nickname", { game: "catcher", nick: "   ", score: 10, ms: 30000 }, 400],
-  ["memory easy above 400", { game: "memory", nick: "Cheat", score: 500, ms: 20000, mode: "mudah" }, 400],
-  ["memory missing mode", { game: "memory", nick: "Cheat", score: 100, ms: 20000 }, 400],
-  ["memory too fast", { game: "memory", nick: "Cheat", score: 100, ms: 500, mode: "mudah" }, 400],
+  ["score above the maximum", { game: "catcher", pid: P.Anas, score: 99999, ms: 30000 }, 400],
+  ["score just above the cap", { game: "catcher", pid: P.Anas, score: 1201, ms: 30000 }, 400],
+  ["negative score", { game: "catcher", pid: P.Anas, score: -5, ms: 30000 }, 400],
+  ["fractional score", { game: "catcher", pid: P.Anas, score: 10.5, ms: 30000 }, 400],
+  ["score as text", { game: "catcher", pid: P.Anas, score: "500", ms: 30000 }, 400],
+  ["round shorter than 25 s", { game: "catcher", pid: P.Anas, score: 100, ms: 3000 }, 400],
+  ["unknown game", { game: "poker", pid: P.Anas, score: 10, ms: 30000 }, 400],
+  ["memory easy above 400", { game: "memory", pid: P.Anas, score: 500, ms: 20000, mode: "mudah" }, 400],
+  ["memory missing mode", { game: "memory", pid: P.Anas, score: 100, ms: 20000 }, 400],
+  ["memory too fast", { game: "memory", pid: P.Anas, score: 100, ms: 500, mode: "mudah" }, 400],
+  ["free-text nickname instead of a participant", { game: "catcher", nick: "Cheat", score: 10, ms: 30000 }, 400],
+  ["no identity at all (anonymous)", { game: "catcher", score: 10, ms: 30000 }, 400],
+  ["empty id", { game: "catcher", pid: "", score: 10, ms: 30000 }, 400],
+  ["unknown participant id", { game: "catcher", pid: "p99", score: 10, ms: 30000 }, 400],
+  ["markup in place of an id", { game: "catcher", pid: "<b>Hi</b>", score: 10, ms: 30000 }, 400],
+  ["a participant NAME instead of the id", { game: "catcher", pid: "Adam", score: 10, ms: 30000 }, 400],
 ]) ok((await sc(body)).status === code, `rejected: ${label}`);
-const clean = await sc({ game: "catcher", nick: "<b>Hi</b>", score: 20, ms: 30000 });
-ok(clean.status === 200, "markup characters in a nickname are stripped, not stored");
 let lb = (await call("/api/scores?game=catcher", { ip: "6.6.6.6" })).j;
 ok(lb.shared && lb.top[0].nick === "Qila" && lb.top[0].score === 300 && lb.top.map((e) => e.rank).join() === lb.top.map((_, i) => i + 1).join(), "leaderboard is ranked by score, highest first");
-ok(lb.top.slice(0, 5).map((e) => e.score).join() === "300,220,180,90,20", "game board order: 300, 220, 180, 90, 20 (seen from a different address/device)");
-ok(!lb.top.some((e) => /[<>]/.test(e.nick)), "no markup in stored nicknames");
+ok(lb.top.map((e) => e.score).join() === "300,220,180,90", "game board order: 300, 220, 180, 90 (seen from a different address/device)");
+ok(lb.top.every((e) => e.pid && roster.some((r) => r.id === e.pid && r.name === e.nick)), "every board row is a real roster participant (id + roster name)");
 const mb = (await call("/api/scores?game=memory")).j;
 ok(mb.top.length === 2 && mb.top[0].nick === "Wanie" && !lb.top.some((e) => e.nick === "Wanie"), "game-specific rankings: memory board is separate from the catcher board");
-const me = (await call("/api/scores?game=catcher&nick=ira")).j.me;
-ok(me && me.score === 90 && me.rank === 4, "personal best/rank lookup by nickname works");
+const me = (await call("/api/scores?game=catcher&pid=" + P.Ira)).j.me;
+ok(me && me.score === 90 && me.rank === 4, "personal best/rank lookup by participant id works");
 ok((await call("/api/scores?game=nope")).status === 400, "unknown game on GET -> 400");
-{ const rs = []; for (let i = 0; i < 32; i++) rs.push((await sc({ game: "catcher", nick: "Spam" + i, score: 10, ms: 30000 }, "4.4.4.4")).status);
+{ const rs = []; for (let i = 0; i < 32; i++) rs.push((await sc({ game: "catcher", pid: P.Anas, score: 10, ms: 30000 }, "4.4.4.4")).status);
   ok(rs.slice(0, 30).every((s) => s === 200) && rs.slice(30).every((s) => s === 429), "submission rate limit: 30 per address then 429"); }
 
 console.log("\n== Game data is separate from Secret Santa data ==");
 const src = readFileSync(new URL("../app/api/scores/route.js", import.meta.url), "utf8");
-ok(!/lib\/data|lib\/participants|(?<![A-Za-z])K[.\[]|admin|assign|ss26/i.test(src.replace(/\/\/.*$/gm, "")), "scores API source imports nothing from Secret Santa data (no K., data, participants, admin, assign)");
+ok(!/lib\/data|lib\/participants|(?<![A-Za-z])K[.\[]|admin|assign|ss26/i.test(src.replace(/\/\/.*$/gm, "")), "scores API source reads no Secret Santa data (no K., participants, admin, assign): only the public roster");
 ok(!JSON.stringify([lb, mb, okSub.j]).match(/pin|recipient|assign|token|password/i), "game API responses contain no PIN/assignment/token/credential fields");
 ok(JSON.stringify((await state()).rows.map((r) => r.recipient)) === JSON.stringify(rec), "playing games and posting scores left the Secret Santa assignments untouched");
 const mgr = await call("/api/admin/leaderboard", { cookie });
-ok(mgr.status === 200 && mgr.j.boards.catcher.length > 5, "admin can list the game leaderboards");
+ok(mgr.status === 200 && mgr.j.boards.catcher.length >= 5, "admin can list the game leaderboards");
 const key = mgr.j.boards.catcher.find((e) => e.nick === "Ira").key;
 ok((await admin({ action: "lb-delete", game: "catcher", key })).status === 200 && !(await call("/api/scores?game=catcher")).j.top.some((e) => e.nick === "Ira"), "admin can delete one leaderboard entry");
 ok((await admin({ action: "lb-clear", game: "memory" })).status === 400, "clearing a board needs the confirmation word");
 ok((await admin({ action: "lb-clear", game: "memory", confirm: "KOSONGKAN" })).status === 200 && (await call("/api/scores?game=memory")).j.total === 0, "admin can clear a board (and the other board is untouched)");
-ok((await call("/api/scores?game=catcher")).j.total > 5, "other game's board survives the clear");
+ok((await call("/api/scores?game=catcher")).j.total >= 4, "other game's board survives the clear");
 
 console.log("\n== CSV export ==");
 const csv = await call("/api/admin/export", { cookie, raw: true });

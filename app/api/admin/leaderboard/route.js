@@ -12,10 +12,11 @@ export async function GET(req) {
     for (const game of Object.keys(GAMES)) {
       const all = (await db().hgetall(GK.board(game))) || {};
       out[game] = Object.entries(all)
-        .map(([key, e]) => ({ key, nick: e.nick, score: e.score, mode: e.mode || null, at: e.at }))
+        .map(([key, e]) => ({ key, pid: e.pid || null, nick: e.nick, score: e.score, mode: e.mode || null, at: e.at }))
         .sort((a, b) => b.score - a.score || a.at - b.at);
     }
-    return json({ boards: out });
+    const matches = Object.values((await db().hgetall(GK.diceMatches)) || {}).sort((a, b) => b.at - a.at).slice(0, 50);
+    return json({ boards: out, matches });
   } catch (e) {
     return fail(e);
   }

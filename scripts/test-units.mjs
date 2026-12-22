@@ -39,7 +39,7 @@ const sig=(g)=>g.cards.map(c=>c.type).join(); const set=new Set(Array.from({leng
  for(const v of pairs){now+=1000;g=M.flip(g,v[0],now);g=M.flip(g,v[1],now+300);}
  ok(g.cards.every(c=>c.done)&&g.matched===4&&!!g.endMs,"perfect play matches all 4 pairs and ends"); const sc=M.score(g); ok(sc>=10&&sc<=400,"score in range: "+sc+" (moves "+g.moves+", "+M.seconds(g)+"s)");}
 console.log("== score validation");
-ok(validateSubmission({game:"catcher",nick:"Adam",score:100,ms:30000}).game==="catcher","valid accepted");
-ok(!!validateSubmission({game:"catcher",nick:"Adam",score:5000,ms:30000}).error,"over-cap rejected");
-ok(!!validateSubmission({game:"memory",nick:"Adam",score:100,ms:20000}).error,"memory without mode rejected");
+ok(validateSubmission({game:"catcher",pid:"p22",score:100,ms:30000}).game==="catcher","valid accepted");
+ok(!!validateSubmission({game:"catcher",pid:"p22",score:5000,ms:30000}).error,"over-cap rejected");
+ok(!!validateSubmission({game:"memory",pid:"p22",score:100,ms:20000}).error,"memory without mode rejected");
 console.log(`\n${p} passed, ${f} failed`); process.exit(f?1:0);

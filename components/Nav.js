@@ -1,21 +1,24 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { t } from "../lib/i18n";
 
-const ITEMS = [
-  { href: "/", label: "Utama", sub: "Secret Santa", icon: "🎁" },
+const items = () => [
+  { href: "/", label: t("Utama"), sub: "Secret Santa", icon: "🎁" },
   { href: "/bermain", label: "Playground", sub: "Mini Games", icon: "🎮" },
   { href: "/papan-markah", label: "Leaderboard", sub: "Family Scores", icon: "🏆" },
-  { href: "/admin", label: "Pentadbir", sub: "Secure Admin Console", icon: "🔐" },
+  { href: "/admin", label: t("Pentadbir"), sub: "Secure Admin Console", icon: "🔐" },
 ];
 
 export default function Nav() {
   const path = usePathname() || "/";
   const active = (h) => (h === "/" ? path === "/" : path.startsWith(h));
   return (
-    <nav className="nav" aria-label="Menu utama">
+    <>
+    <a className="skip" href="#kandungan">{t("Langkau ke kandungan")}</a>
+    <nav className="nav" aria-label={t("Menu utama")}>
       <ul>
-        {ITEMS.map((it) => (
+        {items().map((it) => (
           <li key={it.href}>
             <Link href={it.href} className={active(it.href) ? "on" : ""} aria-current={active(it.href) ? "page" : undefined}>
               <span className="ico" aria-hidden="true">{it.icon}</span>
@@ -26,5 +29,6 @@ export default function Nav() {
         ))}
       </ul>
     </nav>
+    </>
   );
 }

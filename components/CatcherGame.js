@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { W, H, DURATION, SANTA_W, SANTA_Y, GIFT, createState, step } from "../lib/catcher";
 import { sfx, useAudio } from "../lib/sound";
 import ScoreBox from "./ScoreBox";
+import { t } from "../lib/i18n";
 
 function drawScene(ctx, s) {
   // night sky
@@ -143,12 +144,12 @@ export default function CatcherGame({ onExit }) {
   });
 
   return (
-    <section className="game" aria-label="Santa Gift Catcher">
+    <section className="game" aria-label={t("Santa Gift Catcher")}>
       <div className="hudbar">
-        <div className="hud"><span>Skor</span><b data-testid="score">{hud.score}</b></div>
-        <div className="hud"><span>Masa</span><b data-testid="time">{hud.left}s</b></div>
+        <div className="hud"><span>{t("Skor")}</span><b data-testid="score">{hud.score}</b></div>
+        <div className="hud"><span>{t("Masa")}</span><b data-testid="time">{hud.left}s</b></div>
         <button type="button" className="btn small ghost" aria-pressed={!muted} onClick={audio.toggle}>
-          {muted ? "🔇 Bunyi: Mati" : "🔊 Bunyi: Hidup"}
+          {muted ? t("🔇 Bunyi: Mati") : t("🔊 Bunyi: Hidup")}
         </button>
       </div>
 
@@ -157,35 +158,35 @@ export default function CatcherGame({ onExit }) {
           ref={canvasRef}
           className="playfield"
           role="img"
-          aria-label="Padang permainan: gerakkan Santa ke kiri dan kanan untuk menangkap hadiah"
+          aria-label={t("Padang permainan: gerakkan Santa ke kiri dan kanan untuk menangkap hadiah")}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         />
         {phase === "ready" && (
           <div className="overlay-game">
-            <h2>🎅 Santa Gift Catcher</h2>
-            <p>Gerakkan Santa untuk menangkap hadiah yang jatuh. Anda ada 30 saat!</p>
-            <p className="small">Seret jari pada skrin, guna butang besar di bawah, atau tekan anak panah ← →.</p>
-            <button type="button" className="btn block" onClick={start}>▶ Mula Main</button>
+            <h2>{t("🎅 Santa Gift Catcher")}</h2>
+            <p>{t("Gerakkan Santa untuk menangkap hadiah yang jatuh. Anda ada 30 saat!")}</p>
+            <p className="small">{t("Seret jari pada skrin, guna butang besar di bawah, atau tekan anak panah ← →.")}</p>
+            <button type="button" className="btn block" onClick={start}>{t("▶ Mula Main")}</button>
           </div>
         )}
         {phase === "over" && sum && (
           <div className="overlay-game" data-testid="gameover">
-            <h2>⏰ Masa Tamat!</h2>
-            <p className="bigscore">{sum.score} <small>mata</small></p>
-            <p>Hadiah ditangkap: <b>{sum.caught}</b> · Terlepas: <b>{sum.missed}</b></p>
-            <button type="button" className="btn block" onClick={start}>↻ Main Semula</button>
-            <button type="button" className="btn ghost block" onClick={onExit}>← Kembali</button>
+            <h2>{t("⏰ Masa Tamat!")}</h2>
+            <p className="bigscore">{sum.score} <small>{t("mata")}</small></p>
+            <p>{t("Hadiah ditangkap:")} <b>{sum.caught}</b> {t("· Terlepas:")} <b>{sum.missed}</b></p>
+            <button type="button" className="btn block" onClick={start}>{t("↻ Main Semula")}</button>
+            <button type="button" className="btn ghost block" onClick={onExit}>{t("← Kembali")}</button>
           </div>
         )}
       </div>
 
-      <div className="pad" aria-label="Kawalan pergerakan">
-        <button type="button" className="padbtn" aria-label="Gerak ke kiri" {...hold(-1)}>◀</button>
-        <button type="button" className="padbtn" aria-label="Gerak ke kanan" {...hold(1)}>▶</button>
+      <div className="pad" aria-label={t("Kawalan pergerakan")}>
+        <button type="button" className="padbtn" aria-label={t("Gerak ke kiri")} {...hold(-1)}>◀</button>
+        <button type="button" className="padbtn" aria-label={t("Gerak ke kanan")} {...hold(1)}>▶</button>
       </div>
 
       {phase === "over" && sum && <ScoreBox game="catcher" score={sum.score} ms={Math.round(DURATION * 1000)} />}
-      {phase !== "over" && <button type="button" className="btn ghost block" onClick={onExit}>← Kembali</button>}
+      {phase !== "over" && <button type="button" className="btn ghost block" onClick={onExit}>{t("← Kembali")}</button>}
     </section>
   );
 }

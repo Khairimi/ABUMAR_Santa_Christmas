@@ -15,7 +15,7 @@ ok(ids.length===23,"start: 23 participants");
 console.log("\n== Set up like production: draw, PINs, 8 revealed, a score, an event date");
 await adm({action:"draw",confirm:"UNDI"}); const pins=(await adm({action:"pin",all:true})).j.pins;
 await adm({action:"set-event",date:"2031-12-25",time:"10:00"});
-await post("/api/scores",{game:"catcher",nick:"Keep Me",score:111,ms:30000});
+await post("/api/scores",{game:"catcher",pid:"p05",score:111,ms:30000});
 async function reveal(id){const v=await post("/api/reveal",{id,pin:pins[id]}); if(v.status!==200)return {v}; const o=await post("/api/reveal/open",{token:v.j.token}); return {v,o};}
 // reveal 8 people; make sure at least one of them has Papa or Ira as recipient if the draw allows
 let st0=await state(); const recipName=Object.fromEntries(st0.rows.map(r=>[r.id,r.recipient]));
@@ -92,7 +92,7 @@ const fresh=await post("/api/reveal",{id:stay[0],pin:pins[stay[0]]}); const fo=a
 ok((await adm({action:"pin",id:PAPA})).status===400,"admin cannot generate a PIN for a withdrawn participant");
 console.log("\n== Everything else preserved");
 ok((await adm({action:"draw",confirm:"UNDI"})).status===409,"the draw stays locked (no new random draw possible)");
-ok((await call("/api/scores?game=catcher")).j.top.some(e=>e.nick==="Keep Me"&&e.score===111),"leaderboard scores preserved");
+ok((await call("/api/scores?game=catcher")).j.top.some(e=>e.pid==="p05"&&e.score===111),"leaderboard scores preserved");
 ok((await call("/api/event")).j.at==="2031-12-25T10:00:00+08:00","event date preserved");
 ok((await adm({action:"repair-preview",remove:[PAPA]})).status===400,"removing someone who already withdrew is refused");
 const csv=await call("/api/admin/export",{cookie,raw:true}); ok(csv.text.trim().split(/\r\n/).length===22&&!csv.text.includes("Papa")&&!csv.text.includes("Ira,"),"CSV export: 21 participants + header");

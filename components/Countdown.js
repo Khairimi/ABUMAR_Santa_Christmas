@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { parts, formatKL } from "../lib/countdown";
+import { t, getLang } from "../lib/i18n";
 
 // Counts down to the gift exchange date the admin configured (Malaysia time).
 // No date configured -> a plain note, never an invented countdown.
@@ -39,21 +40,21 @@ export default function Countdown() {
   if (ev === undefined || ev === false) return null; // loading or unavailable: show nothing rather than guess
   if (ev === null) {
     return (
-      <section className="card cd" aria-label="Hari pertukaran hadiah">
-        <h2>🎅 Hari Pertukaran Hadiah</h2>
-        <p className="cd-note">Tarikh pertukaran hadiah akan diumumkan oleh pentadbir.</p>
+      <section className="card cd" aria-label={t("Hari pertukaran hadiah")}>
+        <h2>{t("🎅 Hari Pertukaran Hadiah")}</h2>
+        <p className="cd-note">{t("Tarikh pertukaran hadiah akan diumumkan oleh pentadbir.")}</p>
       </section>
     );
   }
   const p = parts(ev.target, now);
-  const tiles = [["Hari", p.days], ["Jam", p.hours], ["Minit", p.minutes], ["Saat", p.seconds]];
+  const tiles = [[t("Hari"), p.days], [t("Jam"), p.hours], [t("Minit"), p.minutes], [t("Saat"), p.seconds]];
   return (
-    <section className="card cd" aria-label="Kiraan detik pertukaran hadiah">
-      <h2>🎅 Hari Pertukaran Hadiah</h2>
+    <section className="card cd" aria-label={t("Kiraan detik pertukaran hadiah")}>
+      <h2>{t("🎅 Hari Pertukaran Hadiah")}</h2>
       {p.done ? (
-        <p className="cd-done" role="status">Hari pertukaran hadiah telah tiba! 🎁🎄</p>
+        <p className="cd-done" role="status">{t("Hari pertukaran hadiah telah tiba! 🎁🎄")}</p>
       ) : (
-        <div className="cd-tiles" role="timer" aria-label={`Baki ${p.days} hari ${p.hours} jam ${p.minutes} minit`} data-testid="countdown">
+        <div className="cd-tiles" role="timer" aria-label={t("Baki {d} hari {h} jam {m} minit", { d: p.days, h: p.hours, m: p.minutes })} data-testid="countdown">
           {tiles.map(([label, v]) => (
             <div className="cd-tile" key={label}>
               <b data-unit={label}>{String(v).padStart(2, "0")}</b>
@@ -62,7 +63,7 @@ export default function Countdown() {
           ))}
         </div>
       )}
-      <p className="cd-note">{formatKL(ev.target)} (Waktu Malaysia)</p>
+      <p className="cd-note">{formatKL(ev.target, getLang())} {t("(Waktu Malaysia)")}</p>
     </section>
   );
 }

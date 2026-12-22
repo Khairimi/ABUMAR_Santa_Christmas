@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     pg.goto(BASE+"/"); pg.wait_for_selector("[data-testid=audio-toggle]")
     btn=pg.locator("[data-testid=audio-toggle]")
     ok(btn.is_visible() and pg.get_attribute("[data-testid=audio-toggle]","aria-pressed")=="true","floating button visible; sound is on by default")
-    bb=btn.bounding_box(); ok(bb["width"]>=48 and bb["height"]>=48,f"button is thumb-sized ({bb['width']:.0f}x{bb['height']:.0f}px)")
+    bb=btn.bounding_box(); ok(bb["width"]>=44 and bb["height"]>=44 and abs(bb["width"]-bb["height"])<1,f"compact circular button is thumb-sized ({bb['width']:.0f}x{bb['height']:.0f}px)")
     ok(play(pg)=="0" and pg.evaluate("window.__osc")==0,"no sound before the first tap (browsers require a tap)")
     pg.mouse.click(120,25); pg.wait_for_function("document.querySelector('[data-testid=audio-toggle]').dataset.playing==='1'",timeout=5000)
     ok(True,"music starts after the first tap anywhere")
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     pg.locator("nav a[href='/']").dispatch_event('click'); pg.wait_for_url(BASE+"/"); pg.wait_for_timeout(300); ok(play(pg)=="1","...and back to Utama")
     # mute
     btn.click(); pg.wait_for_timeout(300)
-    ok(play(pg)=="0" and pg.get_attribute("[data-testid=audio-toggle]","aria-pressed")=="false" and "Senyap" in btn.inner_text(),"one tap mutes everything; button shows 'Senyap'")
+    ok(play(pg)=="0" and pg.get_attribute("[data-testid=audio-toggle]","aria-pressed")=="false" and "Hidupkan" in (btn.get_attribute("aria-label") or ""),"one tap mutes everything; button label offers to turn sound on")
     ok(pg.evaluate("localStorage.getItem('ss26_audio')")=="off","choice remembered on this device")
     n0=pg.evaluate("window.__osc"); pg.wait_for_timeout(1000); ok(pg.evaluate("window.__osc")==n0,"no new sounds are scheduled while muted")
     pg.goto(BASE+"/bermain"); pg.locator("button:has-text('Main Sekarang')").nth(1).click(); pg.click("button:has-text('Mudah')"); pg.wait_for_selector("[data-testid=grid] button")

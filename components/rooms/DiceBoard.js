@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { FORMATS } from "../../lib/rooms/dice";
 import { sfx } from "../../lib/sound";
 import { fireConfetti } from "../../lib/confetti";
+import { t } from "../../lib/i18n";
 
 const FACE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 const MEDAL = ["🥇", "🥈", "🥉"];
@@ -35,34 +36,34 @@ export default function DiceBoard({ room, act, busy, serverNow }) {
   }, [last && last.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Turn timer from the SERVER clock. At zero the next poll (within 1.5 s) makes the server apply the skip.
-  useEffect(() => { if (!playing) return; const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, [playing]);
+  useEffect(() => { if (!playing) return; const iv = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(iv); }, [playing]);
   const left = playing && room.turn ? Math.max(0, Math.ceil((room.turn.deadline - serverNow()) / 1000)) : 0;
   useEffect(() => { if (room.status === "finished") fireConfetti({ count: 120, ms: 2400 }); }, [room.status, room.round]);
 
   const roll = () => { if (myTurn && !busy && !rolling) act({ action: "roll", turnNo: room.turn.turnNo }); };
-  const event = last ? (last.type === "skip" ? `${nameOf(last.pid)} tamat masa. Giliran dilangkau.` : `${nameOf(last.pid)} melambung ${last.value}${last.reached ? " dan sampai sasaran! 🎉" : ""}`) : "Permainan bermula!";
+  const event = last ? (last.type === "skip" ? t("{name} tamat masa. Giliran dilangkau.", { name: nameOf(last.pid) }) : t(last.reached ? t("{name} melambung {n} dan sampai sasaran! 🎉") : t("{name} melambung {n}"), { name: nameOf(last.pid), n: last.value })) : t("Permainan bermula!");
 
   if (room.status === "finished") {
     const shown = room.cfg.format === "first" ? 1 : room.cfg.format === "top3" ? 3 : room.ranking.length;
     return (
       <section className="card center" data-testid="dice-final" aria-live="polite">
-        <h2>🏆 Keputusan Akhir</h2>
-        <p className="small" style={{ marginTop: 0 }}>{FORMATS[room.cfg.format]} · Sasaran {room.cfg.target} mata</p>
+        <h2>{t("🏆 Keputusan Akhir")}</h2>
+        <p className="small" style={{ marginTop: 0 }}>{t(FORMATS[room.cfg.format])} · {t("Sasaran {n} mata", { n: room.cfg.target })}</p>
         <ol className="rank">
           {room.ranking.slice(0, shown).map((r) => (
             <li key={r.id} className={r.id === you ? "me" : ""} data-rank={r.rank}>
               <span className="medal" aria-hidden="true">{MEDAL[r.rank - 1] || r.rank}</span>
-              <b>{r.name}{r.id === you ? " (anda)" : ""}</b>
-              <span>{r.score} mata{r.reached ? "" : " · tidak sampai sasaran"}</span>
+              <b>{r.name}{r.id === you ? " " + t("(anda)") : ""}</b>
+              <span>{r.score} {t("mata")}{r.reached ? "" : " · " + t("tidak sampai sasaran")}</span>
             </li>
           ))}
         </ol>
         {room.ranking.length > shown && (
-          <details><summary>Lihat semua pemain</summary>
-            <ul className="plist">{room.ranking.slice(shown).map((r) => <li key={r.id}><span>{r.rank}. {r.name}</span><span>{r.score} mata</span></li>)}</ul>
+          <details><summary>{t("Lihat semua pemain")}</summary>
+            <ul className="plist">{room.ranking.slice(shown).map((r) => <li key={r.id}><span>{r.rank}. {r.name}</span><span>{r.score} {t("mata")}</span></li>)}</ul>
           </details>
         )}
-        {room.you.isHost ? <button className="btn block" disabled={busy} onClick={() => act({ action: "again" })} data-testid="dice-again">🔁 Main Lagi</button> : <p className="small">Hos boleh menekan "Main Lagi".</p>}
+        {room.you.isHost ? <button className="btn block" disabled={busy} onClick={() => act({ action: "again" })} data-testid="dice-again">{t("🔁 Main Lagi")}</button> : <p className="small">{t("Hos boleh menekan Main Lagi.")}</p>}
       </section>
     );
   }
@@ -72,18 +73,18 @@ export default function DiceBoard({ room, act, busy, serverNow }) {
     <>
       <section className="card center" data-testid="dice-board">
         <p className="turnline" role="status" aria-live="polite" data-testid="turn-line">
-          {myTurn ? "🎲 Giliran ANDA!" : `Giliran: ${nameOf(room.turn.playerId)}`} · <b data-testid="turn-timer">{left}s</b>
+          {myTurn ? t("🎲 Giliran ANDA!") : t("Giliran: {name}", { name: nameOf(room.turn.playerId) })} · <b data-testid="turn-timer">{left}s</b>
         </p>
-        <div className={"die" + (rolling ? " rolling" : "")} data-testid="die" data-value={face} aria-label={face ? `Dadu menunjukkan ${face}` : "Dadu"} role="img">{face ? FACE[face] : "🎲"}</div>
+        <div className={"die" + (rolling ? " rolling" : "")} data-testid="die" data-value={face} aria-label={face ? t("Dadu menunjukkan {n}", { n: face }) : t("Dadu")} role="img">{face ? FACE[face] : "🎲"}</div>
         <p className="small" aria-live="polite" data-testid="event-line">{event}</p>
-        <button className="btn block" disabled={!myTurn || busy || rolling} onClick={roll} data-testid="dice-roll">{myTurn ? "🎲 Baling Dadu" : "Tunggu giliran anda"}</button>
+        <button className="btn block" disabled={!myTurn || busy || rolling} onClick={roll} data-testid="dice-roll">{myTurn ? t("🎲 Baling Dadu") : t("Tunggu giliran anda")}</button>
       </section>
       <section className="card" data-testid="scores">
-        <h2>Markah (sasaran {room.cfg.target})</h2>
+        <h2>{t("Markah (sasaran {n})", { n: room.cfg.target })}</h2>
         <ul className="plist scores">
           {ordered.map((p) => (
             <li key={p.id} className={(room.turn.playerId === p.id ? "turn " : "") + (p.id === you ? "me" : "")} data-pid={p.id}>
-              <div className="srow"><span>{room.turn.playerId === p.id ? "👉 " : ""}{p.name}{p.id === you ? " (anda)" : ""}{p.left ? " · keluar" : ""}{p.rank ? ` · ${MEDAL[p.rank - 1] || "#" + p.rank}` : ""}</span><b data-score>{p.score}</b></div>
+              <div className="srow"><span>{room.turn.playerId === p.id ? "👉 " : ""}{p.name}{p.id === you ? " " + t("(anda)") : ""}{p.left ? " · " + t("keluar") : ""}{p.rank ? ` · ${MEDAL[p.rank - 1] || "#" + p.rank}` : ""}</span><b data-score>{p.score}</b></div>
               <div className="pbar" aria-hidden="true"><i style={{ width: Math.min(100, Math.round((p.score / room.cfg.target) * 100)) + "%" }} /></div>
             </li>
           ))}

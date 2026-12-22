@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadSession, saveSession, clearSession, loadName, saveName, post } from "../../lib/rooms/client";
+import { loadSession, saveSession, clearSession, post } from "../../lib/rooms/client";
+import ParticipantSelect from "../ParticipantSelect";
 import { FORMATS, LIMITS } from "../../lib/rooms/dice";
 import DiceBoard from "./DiceBoard";
+import { t } from "../../lib/i18n";
 
 // One board component per game (add future games here).
 const BOARDS = { dice: DiceBoard };
@@ -39,7 +41,7 @@ export default function RoomApp({ game = "dice" }) {
           const r = await fetch(`/api/rooms/${session.code}?since=${vRef.current || ""}`, { headers: { Authorization: "Bearer " + session.token }, cache: "no-store" });
           const j = await r.json().catch(() => ({}));
           if (dead) return;
-          if (r.status === 403 || r.status === 404) return leaveLocal("Bilik sudah tamat, ditutup atau anda telah keluar.");
+          if (r.status === 403 || r.status === 404) return leaveLocal(t("Bilik sudah tamat, ditutup atau anda telah keluar."));
           if (r.ok) { if (j.now) anchor.current = { server: j.now, perf: performance.now() }; if (j.room) { vRef.current = j.room.v; status.current = j.room.status; setRoom(j.room); } }
         } catch {}
       }
@@ -56,9 +58,9 @@ export default function RoomApp({ game = "dice" }) {
     setBusy(true); setMsg("");
     const r = await post(`/api/rooms/${session.code}`, body, session.token);
     setBusy(false);
-    if (r.closed) { leaveLocal("Bilik ditutup."); return r; }
-    if (r.status === 403 || r.status === 404) { leaveLocal("Bilik sudah tamat, ditutup atau anda telah keluar."); return r; }
-    if (r.ok) apply(r); else if (!r.stale && !r.notYourTurn) setMsg(r.error || "Tindakan gagal.");
+    if (r.closed) { leaveLocal(t("Bilik ditutup.")); return r; }
+    if (r.status === 403 || r.status === 404) { leaveLocal(t("Bilik sudah tamat, ditutup atau anda telah keluar.")); return r; }
+    if (r.ok) apply(r); else if (!r.stale && !r.notYourTurn) setMsg(t(r.error || t("Tindakan gagal.")));
     return r;
   }, [session, apply, leaveLocal]);
 
@@ -66,14 +68,14 @@ export default function RoomApp({ game = "dice" }) {
     setBusy(true); setMsg("");
     const r = await post("/api/rooms", body);
     setBusy(false);
-    if (!r.ok) return setMsg(r.error || "Gagal.");
-    saveName(body.name); saveSession({ code: r.code, token: r.token });
+    if (!r.ok) return setMsg(t(r.error || t("Gagal.")));
+    saveSession({ code: r.code, token: r.token });
     apply(r); setSession({ code: r.code, token: r.token });
   }
 
   if (!ready) return null;
-  if (!session) return <Entry game={game} onCreate={(name) => enter({ action: "create", game, name })} onJoin={(code, name) => enter({ action: "join", code, name })} busy={busy} msg={msg} />;
-  if (!room) return <section className="card center" role="status"><p>Memuatkan bilik…</p><button className="btn ghost" onClick={() => leaveLocal()}>Batal</button></section>;
+  if (!session) return <Entry game={game} onCreate={(pid) => enter({ action: "create", game, pid })} onJoin={(code, pid) => enter({ action: "join", code, pid })} busy={busy} msg={msg} />;
+  if (!room) return <section className="card center" role="status"><p>{t("Memuatkan bilik…")}</p><button className="btn ghost" onClick={() => leaveLocal()}>{t("Batal")}</button></section>;
 
   const Board = BOARDS[room.game];
   return (
@@ -87,26 +89,24 @@ export default function RoomApp({ game = "dice" }) {
 }
 
 function Entry({ onCreate, onJoin, busy, msg }) {
-  const [name, setName] = useState("");
+  const [pid, setPid] = useState(""); // the family member picked from the dropdown (no typed names)
   const [code, setCode] = useState("");
-  useEffect(() => { setName(loadName()); }, []);
   return (
     <>
       {msg && <div className="msg info" role="status">{msg}</div>}
       <section className="card">
-        <h2>Cipta Bilik Baharu</h2>
-        <p className="small" style={{ marginTop: 0 }}>Anda menjadi hos dan memilih tetapan permainan. Kongsi kod bilik dengan keluarga.</p>
-        <label htmlFor="r-name1">Nama anda</label>
-        <input id="r-name1" className="field" maxLength={20} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} placeholder="Contoh: Aunty Teya" />
-        <button className="btn block" disabled={busy || !name.trim()} onClick={() => onCreate(name)} data-testid="room-create">🎲 Cipta Bilik</button>
+        <ParticipantSelect id="r-pid" label={t("Nama anda")} value={pid} onChange={setPid} />
       </section>
       <section className="card">
-        <h2>Sertai Bilik</h2>
-        <label htmlFor="r-code">Kod bilik (5 aksara)</label>
-        <input id="r-code" className="field mono-in" maxLength={5} autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="ABCDE" />
-        <label htmlFor="r-name2">Nama anda</label>
-        <input id="r-name2" className="field" maxLength={20} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn green block" disabled={busy || code.length !== 5 || !name.trim()} onClick={() => onJoin(code, name)} data-testid="room-join">🎁 Sertai</button>
+        <h2>{t("Cipta Bilik Baharu")}</h2>
+        <p className="small" style={{ marginTop: 0 }}>{t("Anda menjadi hos dan memilih tetapan permainan. Kongsi kod bilik dengan keluarga.")}</p>
+        <button className="btn block" disabled={busy || !pid} onClick={() => onCreate(pid)} data-testid="room-create">{t("🎲 Cipta Bilik")}</button>
+      </section>
+      <section className="card">
+        <h2>{t("Sertai Bilik")}</h2>
+        <label htmlFor="r-code">{t("Kod bilik (5 aksara)")}</label>
+        <input id="r-code" className="field mono-in" maxLength={5} autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder={t("ABCDE")} />
+        <button className="btn green block" disabled={busy || code.length !== 5 || !pid} onClick={() => onJoin(code, pid)} data-testid="room-join">{t("🎁 Sertai")}</button>
       </section>
     </>
   );
@@ -117,9 +117,9 @@ function RoomHeader({ room }) {
   async function copy() { try { await navigator.clipboard.writeText(room.code); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} }
   return (
     <section className="card center">
-      <p className="small" style={{ margin: 0 }}>{room.gameName} · Pusingan {room.round}</p>
-      <div className="rcode" data-testid="room-code" aria-label={`Kod bilik ${room.code.split("").join(" ")}`}>{room.code}</div>
-      <button type="button" className="btn small ghost" onClick={copy}>{copied ? "✔ Disalin" : "Salin Kod"}</button>
+      <p className="small" style={{ margin: 0 }}>{room.gameName} · {t("Pusingan {n}", { n: room.round })}</p>
+      <div className="rcode" data-testid="room-code" aria-label={t("Kod bilik {c}", { c: room.code.split("").join(" ") })}>{room.code}</div>
+      <button type="button" className="btn small ghost" onClick={copy}>{copied ? t("✔ Disalin") : t("Salin Kod")}</button>
     </section>
   );
 }
@@ -133,38 +133,38 @@ function Lobby({ room, act, busy }) {
   return (
     <>
       <section className="card" data-testid="lobby">
-        <h2>Lobi ({live.length}/{room.cfg.maxPlayers})</h2>
-        <ul className="plist" aria-label="Senarai pemain">
-          {live.map((p) => <li key={p.id} className={p.id === room.you.id ? "me" : ""}><span>{p.name}{p.id === room.you.id ? " (anda)" : ""}</span>{p.isHost && <span className="badge yes">Hos</span>}</li>)}
+        <h2>{t("Lobi")} ({live.length}/{room.cfg.maxPlayers})</h2>
+        <ul className="plist" aria-label={t("Senarai pemain")}>
+          {live.map((p) => <li key={p.id} className={p.id === room.you.id ? "me" : ""}><span>{p.name}{p.id === room.you.id ? " " + t("(anda)") : ""}</span>{p.isHost && <span className="badge yes">{t("Hos")}</span>}</li>)}
         </ul>
-        {!host && <p className="small">Menunggu hos memulakan permainan…</p>}
+        {!host && <p className="small">{t("Menunggu hos memulakan permainan…")}</p>}
       </section>
       <section className="card" data-testid="room-settings">
-        <h2>Tetapan</h2>
+        <h2>{t("Tetapan")}</h2>
         {host ? (
           <>
-            <label htmlFor="s-target">Mata sasaran ({LIMITS.target[0]}–{LIMITS.target[1]})</label>
+            <label htmlFor="s-target">{t("Mata sasaran")} ({LIMITS.target[0]}–{LIMITS.target[1]})</label>
             <input id="s-target" className="field" type="number" inputMode="numeric" min={LIMITS.target[0]} max={LIMITS.target[1]} value={cfg.target} onChange={(e) => set("target", e.target.value)} />
-            <label htmlFor="s-max">Bilangan pemain maksimum ({LIMITS.maxPlayers[0]}–{LIMITS.maxPlayers[1]})</label>
+            <label htmlFor="s-max">{t("Bilangan pemain maksimum")} ({LIMITS.maxPlayers[0]}–{LIMITS.maxPlayers[1]})</label>
             <input id="s-max" className="field" type="number" inputMode="numeric" min={LIMITS.maxPlayers[0]} max={LIMITS.maxPlayers[1]} value={cfg.maxPlayers} onChange={(e) => set("maxPlayers", e.target.value)} />
-            <label htmlFor="s-turn">Masa setiap giliran (saat, {LIMITS.turnSec[0]}–{LIMITS.turnSec[1]})</label>
+            <label htmlFor="s-turn">{t("Masa setiap giliran (saat)")} ({LIMITS.turnSec[0]}–{LIMITS.turnSec[1]})</label>
             <input id="s-turn" className="field" type="number" inputMode="numeric" min={LIMITS.turnSec[0]} max={LIMITS.turnSec[1]} value={cfg.turnSec} onChange={(e) => set("turnSec", e.target.value)} />
-            <label htmlFor="s-fmt">Format pemenang</label>
+            <label htmlFor="s-fmt">{t("Format pemenang")}</label>
             <select id="s-fmt" className="field" value={cfg.format} onChange={(e) => set("format", e.target.value)}>
-              {Object.entries(FORMATS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(FORMATS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
             </select>
             <div className="toolbar" style={{ marginTop: 12 }}>
-              <button className="btn ghost" disabled={busy} onClick={() => act({ action: "config", cfg })} data-testid="room-save">Simpan Tetapan</button>
-              <button className="btn" disabled={busy || live.length < 2} onClick={() => act({ action: "start" })} data-testid="room-start">▶ Mula Permainan</button>
+              <button className="btn ghost" disabled={busy} onClick={() => act({ action: "config", cfg })} data-testid="room-save">{t("Simpan Tetapan")}</button>
+              <button className="btn" disabled={busy || live.length < 2} onClick={() => act({ action: "start" })} data-testid="room-start">{t("▶ Mula Permainan")}</button>
             </div>
-            {live.length < 2 && <p className="small">Perlu sekurang-kurangnya 2 pemain untuk bermula.</p>}
+            {live.length < 2 && <p className="small">{t("Perlu sekurang-kurangnya 2 pemain untuk bermula.")}</p>}
           </>
         ) : (
           <ul className="plist">
-            <li><span>Mata sasaran</span><b>{room.cfg.target}</b></li>
-            <li><span>Pemain maksimum</span><b>{room.cfg.maxPlayers}</b></li>
-            <li><span>Masa giliran</span><b>{room.cfg.turnSec} saat</b></li>
-            <li><span>Format pemenang</span><b>{FORMATS[room.cfg.format]}</b></li>
+            <li><span>{t("Mata sasaran")}</span><b>{room.cfg.target}</b></li>
+            <li><span>{t("Pemain maksimum")}</span><b>{room.cfg.maxPlayers}</b></li>
+            <li><span>{t("Masa giliran")}</span><b>{room.cfg.turnSec} {t("saat")}</b></li>
+            <li><span>{t("Format pemenang")}</span><b>{t(FORMATS[room.cfg.format])}</b></li>
           </ul>
         )}
       </section>
@@ -176,8 +176,8 @@ function PlayerFooter({ room, act, busy }) {
   const host = room.you.isHost;
   return (
     <div className="toolbar" style={{ justifyContent: "center", marginTop: 8 }}>
-      <button className="btn ghost" disabled={busy} onClick={() => act({ action: "leave" })} data-testid="room-leave">Keluar Bilik</button>
-      {host && <button className="btn ghost" disabled={busy} onClick={() => { if (window.confirm("Tutup bilik untuk semua pemain?")) act({ action: "close" }); }} data-testid="room-close">Tutup Bilik</button>}
+      <button className="btn ghost" disabled={busy} onClick={() => act({ action: "leave" })} data-testid="room-leave">{t("Keluar Bilik")}</button>
+      {host && <button className="btn ghost" disabled={busy} onClick={() => { if (window.confirm(t("Tutup bilik untuk semua pemain?"))) act({ action: "close" }); }} data-testid="room-close">{t("Tutup Bilik")}</button>}
     </div>
   );
 }

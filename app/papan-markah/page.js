@@ -1,83 +1,138 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "../../components/PageHeader";
-import { fetchBoard, getNick, setNick, getDeviceBoard, getDeviceBest } from "../../lib/clientScores";
-import { GAMES, cleanNick } from "../../lib/scores";
+import ParticipantSelect from "../../components/ParticipantSelect";
+import { fetchBoard, getDeviceBoard, getDeviceBest } from "../../lib/clientScores";
+import { GAMES } from "../../lib/scores";
+import { FORMATS } from "../../lib/rooms/dice";
+import { getLang, t } from "../../lib/i18n";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
-const MODE = { mudah: "Mudah", biasa: "Biasa" };
+const ICON = { catcher: "🎅", memory: "🃏", dice: "🎲" };
+const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Santa Dice Race" };
+const ORDER = ["catcher", "memory", "dice"];
+const medal = (r) => (r >= 1 && r <= 3 ? MEDAL[r - 1] : String(r));
+const when = (ms) => new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
 
+// Unified family leaderboard: single-player best scores and multiplayer (Dice Race) rankings in one place.
 export default function Leaderboard() {
-  const [game, setGame] = useState("catcher");
-  const [nick, setN] = useState("");
-  const [data, setData] = useState(null); // { shared, top, me, total }
+  const [filter, setFilter] = useState("all"); // all | catcher | memory | dice
+  const [pid, setPid] = useState("");
+  const [data, setData] = useState({}); // game -> response
   const [loading, setLoading] = useState(true);
-  const [pb, setPb] = useState({ catcher: 0, memory: 0 });
 
-  useEffect(() => { setN(getNick()); setPb({ catcher: getDeviceBest("catcher"), memory: getDeviceBest("memory") }); }, []);
-
-  const load = useCallback(async (g, n) => {
+  const load = useCallback(async (who) => {
     setLoading(true);
-    setData(await fetchBoard(g, cleanNick(n)));
+    const res = await Promise.all(ORDER.map((g) => fetchBoard(g, who)));
+    setData(Object.fromEntries(ORDER.map((g, i) => [g, res[i]])));
     setLoading(false);
   }, []);
-  useEffect(() => { load(game, getNick()); }, [game, load]);
+  useEffect(() => { load(pid); }, [pid, load]);
 
-  const rows = data && data.shared ? data.top : getDeviceBoard(game);
-  const me = data && data.shared ? data.me : null;
+  const shown = filter === "all" ? ORDER : [filter];
+  const offline = ORDER.some((g) => data[g] && !data[g].shared);
 
   return (
     <>
       <PageHeader title="Leaderboard" subtitle="Skor keluarga. Siapa juara?" />
       <main className="wrap">
-        <div className="tabs" role="tablist" aria-label="Pilih permainan">
-          {Object.entries(GAMES).map(([k, v]) => (
-            <button key={k} type="button" role="tab" aria-selected={game === k} className={"tab" + (game === k ? " on" : "")} onClick={() => setGame(k)}>
-              {k === "catcher" ? "🎅" : "🃏"} {v.label}
+        <div className="tabs" role="tablist" aria-label={t("Tapis mengikut permainan")}>
+          {["all", ...ORDER].map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={filter === k} className={"tab" + (filter === k ? " on" : "")} onClick={() => setFilter(k)} data-testid={"filter-" + k}>
+              {k === "all" ? t("Semua") : `${ICON[k]} ${TITLE[k]}`}
             </button>
           ))}
         </div>
 
         <section className="card">
-          <label htmlFor="nickq">Nama panggilan anda (pilihan)</label>
-          <div className="pin-row">
-            <input id="nickq" className="field" style={{ letterSpacing: 0, textAlign: "left", fontSize: "1.2rem" }} maxLength={16} value={nick} onChange={(e) => setN(e.target.value)} placeholder="Contoh: Adam" autoComplete="off" />
-            <button type="button" className="btn ghost toggle-pin" onClick={() => { setNick(cleanNick(nick)); load(game, nick); }}>Semak</button>
-          </div>
+          <ParticipantSelect id="pidq" label="Saya ialah (pilihan)" value={pid} onChange={setPid} />
           <div className="mybest" data-testid="mybest">
-            <div>Skor terbaik pada peranti ini: <strong>{pb[game]}</strong></div>
-            {me && <div>Skor terbaik <strong>{me.nick}</strong> di papan markah: <strong>{me.score}</strong> (#{me.rank})</div>}
+            {ORDER.filter((g) => g !== "dice").map((g) => <div key={g}>{TITLE[g]}: {t("skor terbaik pada peranti ini")} <strong>{getDeviceBest(g)}</strong>{data[g] && data[g].me ? <> · {t("papan markah")}: <strong>{data[g].me.score}</strong> (#{data[g].me.rank})</> : null}</div>)}
+            {pid && data.dice && data.dice.top && data.dice.top.find((e) => e.pid === pid) && (() => { const e = data.dice.top.find((x) => x.pid === pid); return <div>Santa Dice Race: {t("{w} kemenangan · {g} permainan", { w: e.wins, g: e.games })} (#{e.rank})</div>; })()}
           </div>
         </section>
 
-        {data && !data.shared && (
+        {offline && (
           <div className="msg info" role="status" data-testid="device-only">
-            Papan markah dikongsi tidak tersedia sekarang. Senarai di bawah <strong>hanya skor pada peranti ini</strong> dan tidak dikongsi dengan keluarga.
+            {t("Papan markah dikongsi tidak tersedia sekarang. Senarai di bawah hanya skor pada peranti ini dan tidak dikongsi dengan keluarga.")}
           </div>
         )}
+        <div className="lbhead" style={{ justifyContent: "flex-end" }}>
+          <button type="button" className="btn small ghost" onClick={() => load(pid)}>{t("↻ Segarkan")}</button>
+        </div>
+        {loading && <p className="center" aria-busy="true">{t("Memuatkan…")}</p>}
 
-        <section className="card" aria-busy={loading}>
-          <div className="lbhead">
-            <h2>{GAMES[game].label}</h2>
-            <button type="button" className="btn small ghost" onClick={() => load(game, nick)}>↻ Segarkan</button>
-          </div>
-          {loading && <p className="center">Memuatkan…</p>}
-          {!loading && rows.length === 0 && <p className="center">Belum ada skor. Jadilah yang pertama!</p>}
-          <ol className="lb" data-testid="board">
-            {rows.map((r) => (
-              <li key={r.rank + r.nick} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (nick && r.nick.toLowerCase() === cleanNick(nick).toLowerCase() ? " me" : "")}>
-                <span className="rk" aria-label={`Tempat ${r.rank}`}>{r.rank <= 3 ? MEDAL[r.rank - 1] : r.rank}</span>
-                <span className="nm">{r.nick}{r.mode ? <em> · {MODE[r.mode]}</em> : null}</span>
-                <b className="sc">{r.score}</b>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {shown.map((g) => {
+          const d = data[g];
+          if (!d) return null;
+          if (g === "dice") return <DiceSection key={g} d={d} pid={pid} />;
+          const rows = d.shared ? d.top : getDeviceBoard(g);
+          return (
+            <section className="card" key={g} data-testid={"section-" + g}>
+              <h2>{ICON[g]} {TITLE[g]}</h2>
+              {!loading && rows.length === 0 && <p className="center">{t("Belum ada skor. Jadilah yang pertama!")}</p>}
+              <ol className="lb" data-testid={"board-" + g}>
+                {rows.map((r) => (
+                  <li key={r.rank + (r.pid || r.nick)} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")}>
+                    <span className="rk" aria-label={t("Tempat {n}", { n: r.rank })}>{medal(r.rank)}</span>
+                    <span className="nm">{r.nick}{r.mode ? <em> · {t(r.mode === "mudah" ? "Mudah" : "Biasa")}</em> : null}</span>
+                    <b className="sc">{r.score}</b>
+                  </li>
+                ))}
+              </ol>
+              {d.legacy && d.legacy.length > 0 && (
+                <details data-testid={"legacy-" + g}>
+                  <summary>{t("Skor lama tanpa nama peserta ({n})", { n: d.legacy.length })}</summary>
+                  <p className="small">{t("Skor lama ini dihantar sebelum senarai nama digunakan. Ia disimpan berasingan dan tidak dikira dalam kedudukan sehingga pentadbir mengesahkan pemiliknya.")}</p>
+                  <ol className="lb">{d.legacy.map((r, i) => <li key={i} className="lbrow"><span className="rk">·</span><span className="nm">{r.nick}</span><b className="sc">{r.score}</b></li>)}</ol>
+                </details>
+              )}
+            </section>
+          );
+        })}
 
         <p className="small center">
-          Papan markah ini santai dan <strong>tidak kalis tipu</strong>: sesiapa boleh menggunakan nama panggilan mana-mana. Ia tidak berkaitan dengan nama atau keputusan Secret Santa anda.
+          {t("Papan markah ini santai dan tidak kalis tipu: tiada kod rahsia diperlukan, jadi sesiapa boleh memilih mana-mana nama. Ia tidak berkaitan dengan keputusan Secret Santa anda.")}
         </p>
       </main>
     </>
+  );
+}
+
+function DiceSection({ d, pid }) {
+  const top = d.top || [], recent = d.recent || [];
+  return (
+    <section className="card" data-testid="section-dice">
+      <h2>🎲 {TITLE.dice}</h2>
+      <p className="small" style={{ marginTop: 0 }}>{t("Kedudukan: kemenangan dahulu, kemudian Top 3 (termasuk kemenangan). Markah mentah tidak dicampur kerana sasaran setiap bilik berbeza.")} {t("Jumlah permainan selesai: {n}", { n: d.total || 0 })}</p>
+      {!d.shared && <p className="center">{t("Papan markah dikongsi tidak tersedia sekarang.")}</p>}
+      {d.shared && top.length === 0 && <p className="center">{t("Belum ada permainan selesai.")}</p>}
+      <ol className="lb" data-testid="board-dice">
+        {top.map((r) => (
+          <li key={r.pid} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")} data-pid={r.pid}>
+            <span className="rk" aria-label={t("Tempat {n}", { n: r.rank })}>{medal(r.rank)}</span>
+            <span className="nm">{r.name}<em className="dstat"> · {t("Main {n}", { n: r.games })}</em></span>
+            <b className="sc" title={t("Menang · Top 3")}><span data-k="wins">{r.wins}</span> · <span data-k="top3">{r.top3}</span></b>
+          </li>
+        ))}
+      </ol>
+      {top.length > 0 && <p className="small">{t("Lajur kanan: menang · Top 3")}</p>}
+      {recent.length > 0 && (
+        <>
+          <h3>{t("Padanan terkini")}</h3>
+          <ul className="recent" data-testid="recent-dice">
+            {recent.map((m) => (
+              <li key={m.id} data-match={m.id}>
+                <div className="rmh"><b>{m.code}</b> · {when(m.at)} · {t(FORMATS[m.format] || m.format)} · {t("Sasaran {n} mata", { n: m.target })} · {t("{n} pemain", { n: m.n })}</div>
+                <div className="rmr">
+                  {m.results.filter((r) => r.rank).map((r) => <span key={r.pid}>{medal(r.rank)} {r.name} <small>({r.score})</small></span>)}
+                  {!m.results.some((r) => r.rank) && <span>{t("Tiada pemain sampai sasaran.")}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

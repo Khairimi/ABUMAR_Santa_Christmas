@@ -103,8 +103,8 @@ with sync_playwright() as pw:
     ok(pg.locator("button:has-text('Main Semula')").count()>0 and pg.locator("button:has-text('Kembali')").count()>0,"game-over screen: restart and return")
     ok(overflow(pg)<=0,"no horizontal overflow after game over")
     # submit score through UI
-    pg.fill("#nick-catcher","UiBot"); pg.click("button:has-text('Hantar ke Papan Markah')"); pg.wait_for_timeout(1000)
-    lb,_=api("/api/scores?game=catcher"); ok(any(e["nick"]=="UiBot" for e in lb["top"]),"score submitted from the UI appears on the shared leaderboard")
+    pg.wait_for_function("document.querySelectorAll('#pid-catcher option').length>20"); pg.select_option("#pid-catcher",label="Zharif"); pg.click("button:has-text('Hantar ke Papan Markah')"); pg.wait_for_timeout(1000)
+    lb,_=api("/api/scores?game=catcher"); ok(any(e["nick"]=="Zharif" for e in lb["top"]),"score submitted from the UI appears on the shared leaderboard")
     pg.click("button:has-text('Main Semula')"); pg.wait_for_function("window.__SS_TEST__.state().t<2"); ok(True,"restart works")
     ok(not errs,"no JS errors in Catcher "+str(errs[:2])); c.close()
 
@@ -146,7 +146,7 @@ with sync_playwright() as pw:
     ok(overflow(pg)<=0,"win screen: no horizontal overflow"); c.close()
     print("\n== Leaderboard page")
     c=ctx(); pg=c.new_page(); pg.goto(BASE+"/papan-markah"); pg.wait_for_timeout(800)
-    t=pg.inner_text("main"); ok("UiBot" in t,"leaderboard lists the submitted nickname"); ok(re.search(r"tidak kalis tipu|cheat",t,re.I) is not None,"states rankings are not cheat-proof")
+    t=pg.inner_text("main"); ok("Zharif" in t,"leaderboard lists the participant who submitted"); ok(re.search(r"tidak kalis tipu|cheat",t,re.I) is not None,"states rankings are not cheat-proof")
     ok("🥇" in t or pg.locator(".medal, .gold").count()>0,"gold medal for rank 1"); ok(overflow(pg)<=0,"no horizontal overflow"); c.close()
     # offline fallback
     c=ctx(); pg=c.new_page(); pg.goto(BASE+"/papan-markah"); pg.wait_for_timeout(500); pg.route("**/api/scores**",lambda r:r.abort()); pg.reload(); pg.wait_for_timeout(1200)

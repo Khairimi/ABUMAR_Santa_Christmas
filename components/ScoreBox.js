@@ -1,42 +1,42 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getNick, setNick, saveDevice, submitScore, getDeviceBest } from "../lib/clientScores";
-import { cleanNick } from "../lib/scores";
+import { saveDevice, submitScore, getDeviceBest } from "../lib/clientScores";
+import { t } from "../lib/i18n";
+import ParticipantSelect, { useRoster } from "./ParticipantSelect";
 
-// Shown on a game-over / completion screen. A nickname is optional and is NOT linked to Secret Santa names.
+// Shown on a game-over / completion screen. The player picks their name from the family list (no typing, no PIN).
 export default function ScoreBox({ game, score, ms, mode }) {
-  const [nick, setN] = useState("");
+  const [pid, setPid] = useState("");
   const [state, setState] = useState({ busy: false, msg: "", kind: "" });
   const [best, setBest] = useState(0);
+  const { list } = useRoster();
 
-  useEffect(() => { setN(getNick()); saveDevice(game, "", score); setBest(getDeviceBest(game)); }, [game, score]);
+  useEffect(() => { saveDevice(game, "", "", score); setBest(getDeviceBest(game)); }, [game, score]);
 
   async function send() {
-    const n = cleanNick(nick);
-    if (n.length < 2) return setState({ busy: false, kind: "err", msg: "Taip nama panggilan 2 hingga 16 huruf atau nombor." });
+    if (!pid) return setState({ busy: false, kind: "err", msg: "Pilih nama anda daripada senarai." });
+    const name = (list || []).find((p) => p.id === pid)?.name || "";
     setState({ busy: true, msg: "", kind: "" });
-    setNick(n);
-    saveDevice(game, n, score);
-    const r = await submitScore({ game, nick: n, score, ms, mode });
+    saveDevice(game, pid, name, score);
+    const r = await submitScore({ game, pid, score, ms, mode });
     if (r.ok) {
       setBest(getDeviceBest(game));
-      setState({ busy: false, kind: "ok", msg: `${r.improved ? "Skor dihantar!" : "Skor terbaik anda masih " + r.best + "."} Kedudukan anda: #${r.rank} daripada ${r.total}.` });
+      setState({ busy: false, kind: "ok", msg: `${r.improved ? t("Skor dihantar!") : t("Skor terbaik anda masih {best}.", { best: r.best })} ${t("Kedudukan anda: #{rank} daripada {total}.", { rank: r.rank, total: r.total })}` });
     } else if (!r.shared) {
-      setState({ busy: false, kind: "info", msg: `${r.error} Skor anda disimpan pada peranti ini sahaja dan TIDAK dikongsi dengan keluarga.` });
+      setState({ busy: false, kind: "info", msg: `${t(r.error)} ${t("Skor anda disimpan pada peranti ini sahaja dan TIDAK dikongsi dengan keluarga.")}` });
     } else {
-      setState({ busy: false, kind: "err", msg: r.error });
+      setState({ busy: false, kind: "err", msg: t(r.error) });
     }
   }
 
   return (
     <div className="scorebox">
-      <label htmlFor={"nick-" + game}>Nama panggilan (pilihan)</label>
-      <input id={"nick-" + game} className="field" maxLength={16} value={nick} onChange={(e) => setN(e.target.value)} placeholder="Contoh: Adam" autoComplete="off" />
+      <ParticipantSelect id={"pid-" + game} label="Nama anda" value={pid} onChange={setPid} />
       <button type="button" className="btn green block" onClick={send} disabled={state.busy}>
-        {state.busy ? "Sila tunggu…" : "Hantar ke Papan Markah"}
+        {state.busy ? t("Sila tunggu…") : t("Hantar ke Papan Markah")}
       </button>
       {state.msg && <div className={"msg " + state.kind} role="status">{state.msg}</div>}
-      <p className="small">Skor terbaik pada peranti ini: <strong>{best}</strong></p>
+      <p className="small">{t("Skor terbaik pada peranti ini:")} <strong>{best}</strong></p>
     </div>
   );
 }

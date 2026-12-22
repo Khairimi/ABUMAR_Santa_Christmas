@@ -6,6 +6,7 @@ import { randomInt } from "node:crypto";
 import { randomDerangement, validateAssignment } from "../../../../lib/draw";
 import { klToIso } from "../../../../lib/countdown";
 import { GAMES } from "../../../../lib/scores";
+import { whoIs } from "../../../../lib/roster";
 import { json, fail, readBody, sameOriginJson, isAdmin, randomPin, pinFp, makePinRecord, newToken } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -246,6 +247,30 @@ export async function POST(req) {
     if (body.action === "lb-clear") {
       if (!GAMES[body.game] || body.confirm !== "KOSONGKAN") return json({ error: "Pengesahan tidak betul." }, 400);
       await d.del(GK.board(body.game));
+      return json({ ok: true });
+    }
+
+    // Old nickname scores are only ever moved to a participant by an administrator, after an explicit confirmation.
+    if (body.action === "lb-assign") {
+      if (!GAMES[body.game] || typeof body.key !== "string" || !body.key || body.confirm !== "SAHKAN") return json({ error: "Pengesahan tidak betul. Taip SAHKAN untuk mengesahkan." }, 400);
+      const who = await whoIs(body.pid);
+      if (!who) return json({ error: "Peserta tidak sah." }, 400);
+      const board = GK.board(body.game);
+      const old = await d.hget(board, body.key);
+      if (!old || old.pid) return json({ error: "Skor lama tidak ditemui." }, 404);
+      const cur = await d.hget(board, "id:" + who.id);
+      if (!cur || old.score > cur.score) await d.hset(board, { ["id:" + who.id]: { pid: who.id, nick: who.name, score: old.score, mode: old.mode || null, at: old.at } });
+      await d.hdel(board, body.key);
+      return json({ ok: true });
+    }
+    if (body.action === "dice-delete") {
+      if (typeof body.id !== "string" || !body.id) return json({ error: "Data tidak sah." }, 400);
+      await d.hdel(GK.diceMatches, body.id);
+      return json({ ok: true });
+    }
+    if (body.action === "dice-clear") {
+      if (body.confirm !== "KOSONGKAN") return json({ error: "Pengesahan tidak betul." }, 400);
+      await d.del(GK.diceMatches);
       return json({ ok: true });
     }
 
