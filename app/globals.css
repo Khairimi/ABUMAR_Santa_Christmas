@@ -396,3 +396,14 @@ body { padding-top: calc(62px + env(safe-area-inset-top)); }
 .affected li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; background: var(--white); border: 2px solid var(--gold); border-radius: 12px; padding: 10px 12px; }
 .affected .why, .affected .ft { font-size: .9rem; flex-basis: 100%; }
 @media (min-width: 700px) { .pickgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Full draw result: keep a real, compact table on phones (no stacked cards) */
+@media (max-width: 760px) {
+  table.t.flat { display: table; }
+  .t.flat thead { display: table-header-group; }
+  .t.flat tbody { display: table-row-group; }
+  .t.flat tr { display: table-row; border-top: 0; padding: 0; }
+  .t.flat td, .t.flat th { display: table-cell; width: auto; padding: 8px 6px; font-size: .95rem; border-top: 1px solid #e8dfc8; }
+  .t.flat th { font-size: .85rem; padding: 8px 6px; }
+  .t.flat td:first-child, .t.flat th:first-child { width: 2.4em; text-align: right; }
+}

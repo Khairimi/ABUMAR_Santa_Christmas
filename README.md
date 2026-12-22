@@ -42,6 +42,10 @@ Designed & Developed by Emi · Computer Science · Mobile Computing
 - **Papan markah permainan tidak kalis tipu.** Pelayan menyemak had skor dan masa yang munasabah serta menghadkan penghantaran, tetapi pemain yang bertekad masih boleh menipu. Ia untuk keseronokan keluarga.
 - Kod 4 digit mempunyai 10,000 kemungkinan. Had 5 percubaan + kunci 15 minit menjadikan meneka tidak praktikal, tetapi jangan kongsi kod.
 
+## Keputusan Penuh Undian (admin sahaja, baca sahaja)
+
+Admin → tab **Keputusan**. Disorokkan secara lalai; tekan **Tunjuk Keputusan** (dengan pengesahan) untuk memuatkannya. Jadual No. / Pemberi Hadiah / Penerima Hadiah, semakan integriti (pemberi unik, penerima unik, tiada diri sendiri), **Salin Semua Keputusan** (teks WhatsApp) dan **Eksport Keputusan CSV**. Hanya membaca `GET /api/admin/results`; tidak mengubah undian, nama, kod rahsia atau status buka, dan tiada kod rahsia dipaparkan. Keluar dari tab menyorok semula keputusan.
+
 ## Peserta menarik diri (pembetulan penugasan)
 
 Jika ada peserta yang tidak jadi menyertai SELEPAS undian dibuat, gunakan **Admin → Ringkasan → Peserta Menarik Diri**. Undian TIDAK diulang dan kod rahsia peserta lain TIDAK dijana semula.
@@ -96,6 +100,7 @@ Ujian (pelayan dev di port 3100, dengan pemboleh ubah di atas):
 ```bash
 node scripts/test-units.mjs                 # enjin permainan, kiraan detik, integriti, undian
 node scripts/test-env.mjs                   # pemilihan pasangan URL/token pangkalan data
+BASE=http://localhost:3500 python3 scripts/test-results.py   # keputusan penuh (pelayan baharu)
 node scripts/test-repair.mjs               # perancang pembetulan (unit)
 node scripts/test-audio.mjs                 # susunan muzik
 BASE=http://localhost:3100 node scripts/test.mjs      # API (~2.5 minit, termasuk luput token)

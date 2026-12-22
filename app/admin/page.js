@@ -59,6 +59,12 @@ Hanya beberapa peserta yang terkesan dan mereka akan dimaklumkan secara peribadi
 
 Terima kasih! 🎁`;
 
+const fullResultsMsg = (rows) => `🎄 ABUMAR Secret Santa 2026: Keputusan Penuh Undian
+
+${rows.map((r) => `${r.no}. ${r.giver} → ${r.recipient}`).join("\n")}
+
+🔒 RAHSIA. Jangan kongsi senarai ini dengan peserta lain. Bajet RM10 seorang.`;
+
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -112,6 +118,7 @@ export default function Admin() {
   const [fView, setFView] = useState("semua");
   const [fPin, setFPin] = useState("semua");
   const [integrity, setIntegrity] = useState(null);
+  const [full, setFull] = useState(null); // full draw result: only held in memory while the admin has chosen to reveal it
   const [boards, setBoards] = useState(null);
   const [evDate, setEvDate] = useState("");
   const [evTime, setEvTime] = useState("");
@@ -120,7 +127,7 @@ export default function Admin() {
 
   // Ends the admin session on screen: wipes every piece of admin data held in memory.
   const expire = useCallback((msg) => {
-    setData(null); setPins({}); setShownPins({}); setIntegrity(null); setBoards(null);
+    setData(null); setPins({}); setShownPins({}); setIntegrity(null); setBoards(null); setFull(null);
     setShowRecipients(false); setConfirm(null); setRename(null); setManual(null); setNote(null);
     setRm({ sel: [], plan: null, phrase: "", busy: false });
     setLoginErr(msg || "Sesi tamat. Sila log masuk semula.");
@@ -202,6 +209,12 @@ export default function Admin() {
     if (tab === "integriti") loadIntegrity();
     if (tab === "markah") loadBoards();
   }, [tab, phase, loadIntegrity, loadBoards]);
+
+  const revealFull = useCallback(async () => {
+    const r = await call("/api/admin/results");
+    if (r.ok) setFull(r); else if (!r.expired) setNote({ kind: "err", text: r.noDraw ? "Undian belum dibuat." : r.error || "Gagal memuatkan keputusan." });
+  }, [call]);
+  useEffect(() => { if (tab !== "keputusan") setFull(null); }, [tab]); // leaving the tab hides the results again
 
   async function login(e) {
     e.preventDefault();
@@ -305,6 +318,25 @@ export default function Admin() {
     }
   }
 
+  async function exportResultsCsv() {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/admin/results?format=csv", { cache: "no-store" });
+      if (r.status === 401) { expire("Sesi pentadbir telah tamat. Sila log masuk semula."); return; }
+      if (!r.ok) throw new Error();
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = "abumar-secret-santa-keputusan-penuh.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setNote({ kind: "ok", text: "CSV keputusan dimuat turun. Fail ini mengandungi SEMUA penerima, simpan dengan selamat." });
+    } catch {
+      setNote({ kind: "err", text: "Gagal memuat turun fail. Cuba lagi." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const rows = useMemo(() => {
     if (!data) return [];
     const n = q.trim().toLowerCase();
@@ -356,7 +388,7 @@ export default function Admin() {
         {note && <div className={"msg " + (note.kind === "ok" ? "ok" : "err")} role="status" onClick={() => setNote(null)}>{note.text}</div>}
 
         <div className="atabs" role="tablist" aria-label="Bahagian pentadbir">
-          {[["ringkasan", "Ringkasan"], ["peserta", "Peserta"], ["integriti", "Integriti"], ["markah", "Skor Game"]].map(([k, l]) => (
+          {[["ringkasan", "Ringkasan"], ["peserta", "Peserta"], ["integriti", "Integriti"], ["keputusan", "Keputusan"], ["markah", "Skor Game"]].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={"atab" + (tab === k ? " on" : "")} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -563,6 +595,41 @@ export default function Admin() {
             )}
             <div className="toolbar" style={{ marginTop: 12 }}><button className="btn green" onClick={loadIntegrity}>↻ Jalankan Semula</button></div>
             {integrity && <p className="small">Disemak pada {fmt(integrity.checkedAt)}</p>}
+          </section>
+        )}
+
+        {tab === "keputusan" && (
+          <section className="card" data-testid="full-results">
+            <h2>Keputusan Penuh Undian</h2>
+            <div className="msg info">⚠ Halaman ini menunjukkan SEMUA pemberi dan penerima hadiah. Pastikan tiada orang lain melihat skrin anda. Paparan ini hanya membaca data; tiada penugasan, kod rahsia atau status buka diubah.</div>
+            {!full ? (
+              <div className="toolbar" style={{ marginTop: 12 }}>
+                <button className="btn" onClick={() => setConfirm({ title: "Tunjuk semua keputusan?", text: "Semua pemberi dan penerima hadiah akan dipaparkan. Pastikan tiada orang lain melihat skrin anda.", run: revealFull })} data-testid="full-reveal-btn">👁 Tunjuk Keputusan</button>
+              </div>
+            ) : (
+              <>
+                <ul className="chk" data-testid="full-checks">
+                  <li data-check="givers"><div><div>{full.summary.total} pemberi unik</div><div className="det">{full.summary.uniqueGivers}/{full.summary.total} pemberi</div></div><span className={"pill " + (full.summary.uniqueGivers === full.summary.total ? "PASS" : "FAIL")}>{full.summary.uniqueGivers === full.summary.total ? "✔ PASS" : "✖ FAIL"}</span></li>
+                  <li data-check="recipients"><div><div>{full.summary.total} penerima unik</div><div className="det">{full.summary.uniqueRecipients}/{full.summary.total} penerima</div></div><span className={"pill " + (full.summary.uniqueRecipients === full.summary.total ? "PASS" : "FAIL")}>{full.summary.uniqueRecipients === full.summary.total ? "✔ PASS" : "✖ FAIL"}</span></li>
+                  <li data-check="selfzero"><div><div>Tiada peserta mendapat diri sendiri</div><div className="det">{full.summary.selfAssignments} penugasan kepada diri sendiri</div></div><span className={"pill " + (full.summary.selfAssignments === 0 ? "PASS" : "FAIL")}>{full.summary.selfAssignments === 0 ? "✔ PASS" : "✖ FAIL"}</span></li>
+                  {full.checks.filter((c) => c.key === "dupes" || c.key === "locked").map((c) => (
+                    <li key={c.key} data-check={c.key}><div><div>{c.label}</div><div className="det">{c.detail}</div></div><span className={"pill " + (c.status === "PASS" ? "PASS" : "FAIL")}>{c.status === "PASS" ? "✔ PASS" : "✖ FAIL"}</span></li>
+                  ))}
+                </ul>
+                <div style={{ marginTop: 12 }}>
+                  <table className="t flat" data-testid="full-table">
+                    <thead><tr><th>No.</th><th>Pemberi Hadiah</th><th>Penerima Hadiah</th></tr></thead>
+                    <tbody>{full.rows.map((r) => <tr key={r.no}><td>{r.no}</td><td>{r.giver}</td><td><b>{r.recipient}</b></td></tr>)}</tbody>
+                  </table>
+                </div>
+                <div className="toolbar" style={{ marginTop: 12 }}>
+                  <button className="btn green" onClick={() => copy(fullResultsMsg(full.rows), "Semua keputusan disalin. Hantar kepada orang yang dipercayai sahaja.")} data-testid="full-copy-btn">📋 Salin Semua Keputusan</button>
+                  <button className="btn ghost" disabled={busy} onClick={() => setConfirm({ title: "Muat turun CSV keputusan penuh?", text: "Fail mengandungi SEMUA pemberi dan penerima hadiah (tiada kod rahsia). Simpan dengan selamat dan jangan kongsi.", run: exportResultsCsv })} data-testid="full-csv-btn">⬇ Eksport Keputusan CSV</button>
+                  <button className="btn ghost" onClick={() => setFull(null)} data-testid="full-hide-btn">🙈 Sorok Keputusan</button>
+                </div>
+                <p className="small">Disemak pada {fmt(full.checkedAt)}</p>
+              </>
+            )}
           </section>
         )}
 
