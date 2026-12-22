@@ -656,6 +656,7 @@ export default function Admin() {
                 <li><b data-k="santa-notseen">{d.total - sa.seenCount}</b><span>Belum buka</span></li>
               </ul>
               <p data-testid="santa-admin-when"><b>Dibuka pada:</b> {formatKLMalay(sa.atMs)} (Waktu Malaysia){sa.isDefault ? " · tetapan asal" : " · telah diubah oleh admin"}</p>
+              {!sa.isDefault && <p className="small" data-testid="santa-admin-default">Tetapan asal ialah {formatKLMalay(sa.defaultAtMs)}. Tekan "Kembalikan Tetapan Asal" untuk menggunakannya.</p>}
               <p data-testid="santa-admin-status"><b>Status:</b> {open ? <span className="badge yes">Sudah dibuka</span> : <span className="badge lock">Terkunci</span>}{" "}
                 {!open && <span data-testid="santa-admin-left">Baki {left.days} hari {left.hours} jam {left.minutes} minit {left.seconds} saat</span>}</p>
 
@@ -671,7 +672,7 @@ export default function Admin() {
                 <button className="btn green" disabled={busy || !sd.date || !sd.time || sd.phrase !== "UBAH"} data-testid="santa-save-btn"
                   onClick={async () => { const r = await act({ action: "santa-set-time", date: sd.date, time: sd.time, confirm: "UBAH" }, "Masa buka Santa Misteri disimpan."); if (r) setSd((x) => ({ ...x, phrase: "" })); }}>Simpan Masa Buka</button>
                 <button className="btn ghost" disabled={busy || sd.phrase !== "UBAH" || sa.isDefault} data-testid="santa-reset-btn"
-                  onClick={async () => { const r = await act({ action: "santa-reset-time", confirm: "UBAH" }, "Dikembalikan kepada 26 Disember 2026, 3:00 petang."); if (r) setSd({ date: "", time: "", phrase: "" }); }}>Kembalikan Tetapan Asal</button>
+                  onClick={async () => { const r = await act({ action: "santa-reset-time", confirm: "UBAH" }, "Dikembalikan kepada tetapan asal: 26 Disember 2026, 6:00 petang."); if (r) setSd({ date: "", time: "", phrase: "" }); }}>Kembalikan Tetapan Asal</button>
               </div>
 
               <h3 style={{ marginTop: 18 }}>Status buka setiap peserta</h3>

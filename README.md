@@ -44,14 +44,14 @@ Designed & Developed by Emi · Computer Science · Mobile Computing
 
 ## Siapa Secret Santa Saya? (Mystery Santa Reveal)
 
-Peserta boleh mengetahui siapa yang akan memberi hadiah kepada mereka (carian songsang bagi undian sedia ada). Dibuka pada **Sabtu, 26 Disember 2026, 3:00 petang (Waktu Malaysia)**.
+Peserta boleh mengetahui siapa yang akan memberi hadiah kepada mereka (carian songsang bagi undian sedia ada). Dibuka pada **Sabtu, 26 Disember 2026, 6:00 petang (Waktu Malaysia)**.
 
 - Kiraan detik berasingan di halaman utama (hari, jam, minit, saat) dengan kotak hadiah berkunci dan butang yang dilumpuhkan. Butang dibuka sendiri apabila pelayan mengesahkan masa telah tiba, tanpa muat semula.
 - Masa dikuatkuasakan oleh **jam pelayan** (`/api/santa`, `/api/santa/reveal`, `/api/santa/open`). Menukar tarikh/masa telefon tidak membuka ciri ini. Sebelum masa itu pelayan menolak (403) dan tiada nama dihantar ke pelayar.
 - Nama + kod rahsia 4 digit yang sama. Pengesahan, had percubaan dan kunci akaun dikongsi dengan ciri penerima hadiah (`lib/auth.js`). Token sekali guna, jawapan tanpa cache, hanya dua nama milik peserta itu sendiri dipulangkan.
 - Hasil: "Saya Memberi Hadiah Kepada" dan "Saya Menerima Hadiah Daripada", dengan animasi hadiah, confetti dan bunyi Krismas.
 - Status buka direkod berasingan (`ss26:santaseen:<id>`). Sejarah "sudah lihat penerima", undian, kod rahsia dan kiraan detik hari pertukaran hadiah tidak disentuh.
-- Admin: tab **Santa Misteri** (masa buka, status kiraan detik, bilangan dan status setiap peserta, ubah masa dengan menaip **UBAH**). Tarikh asal boleh dipulihkan.
+- Admin: tab **Santa Misteri** (masa buka, status kiraan detik, bilangan dan status setiap peserta, ubah masa dengan menaip **UBAH**). Tarikh asal boleh dipulihkan. Jadual lama 3:00 petang yang tersimpan diabaikan secara automatik (diganti 6:00 petang); masa lain yang anda simpan sendiri dikekalkan.
 
 ## Keputusan Penuh Undian (admin sahaja, baca sahaja)
 

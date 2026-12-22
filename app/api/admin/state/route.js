@@ -51,7 +51,7 @@ export async function GET(req) {
         const e = Array.isArray(repairLog) && repairLog.length ? repairLog[repairLog.length - 1] : null; // ids only, never recipients
         return e ? { at: e.at, activeCount: e.activeCount, removed: e.removed.map((id) => ({ id, name: names[id] })), changed: e.changed.map((c) => ({ id: c.id, name: names[c.id], wasRevealed: c.wasRevealed })) } : null;
       })(),
-      santa: { at: santaAt.at, atMs: santaAt.atMs, isDefault: santaAt.isDefault, unlocked: santaUnlocked(santaAt.atMs), seenCount: rows.filter((r) => r.santaSeenAt).length },
+      santa: { at: santaAt.at, atMs: santaAt.atMs, isDefault: santaAt.isDefault, defaultAtMs: santaAt.defaultAtMs, unlocked: santaUnlocked(santaAt.atMs), seenCount: rows.filter((r) => r.santaSeenAt).length },
       event: event && typeof event.at === "string" ? event.at : null,
       sessionExpiresAt: exp,
       serverNow: Date.now(),
