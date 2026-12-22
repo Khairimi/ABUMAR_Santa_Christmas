@@ -32,8 +32,13 @@ with sync_playwright() as p:
     kb=H.locator("[data-testid^=kick-]"); ok(kb.count()==2,"host sees a remove button for each other player"); 
     kb.nth(1).click(); H.wait_for_function("document.querySelectorAll('[data-testid=lobby] .plist li').length===2",timeout=8000); ok(True,"host removed a player")
     B.wait_for_selector("[data-testid=room-create]",timeout=10000); ok("keluar" in B.inner_text("body").lower() or B.locator("[data-testid=room-create]").count()==1,"removed player is returned to the room entry screen")
+    ok(H.locator("[data-testid=room-start]").is_disabled() and H.locator("[data-testid=need-contrib]").count()==1,"Ready is not enough: every player must add a family question first")
+    for pg,n in ((H,"a"),(A,"b")):
+        pg.fill("#cq-q",f"Soalan lobi {n} berapa?"); [pg.fill(f"#cq-o{j}",v) for j,v in enumerate(["1","2","3","4"])]; pg.locator("[data-testid=cq-r0]").check(); pg.locator("[data-testid=cq-add]").click(); pg.wait_for_selector("[data-testid=cq-list] li")
+    H.wait_for_function("!document.querySelector('[data-testid=room-start]').disabled",timeout=8000)
     H.wait_for_function("document.querySelector('[data-testid=ready-count]').innerText.includes('1 daripada 1')",timeout=8000); ok(H.locator("[data-testid=room-start]").is_enabled(),"all remaining players Ready -> Start enabled")
     ok(ov(H)<=0 and ov(A)<=0,"lobby: no horizontal overflow at 375px"); H.screenshot(path="/tmp/lobby.png",full_page=True)
+    H.fill("#s-q","3"); H.locator("[data-testid=room-save]").dispatch_event("click"); H.wait_for_timeout(600)
     H.locator("[data-testid=room-start]").click(); H.wait_for_selector("[data-testid=start-countdown]",timeout=5000); A.wait_for_selector("[data-testid=start-countdown]",timeout=5000)
     ok("bermula dalam" in H.inner_text("[data-testid=start-countdown]").lower() or "Bermula" in H.inner_text("[data-testid=start-countdown]"),"every phone shows the same start countdown")
     ok(H.locator("[data-testid=room-cancelstart]").count()==1 and A.locator("[data-testid=ready-toggle]").count()==0,"host can cancel; players cannot change Ready during the countdown")

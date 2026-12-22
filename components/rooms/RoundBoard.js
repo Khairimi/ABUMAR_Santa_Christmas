@@ -48,7 +48,6 @@ export default function RoundBoard({ room, act, busy, serverNow }) {
   const pct = room.turn ? Math.max(0, Math.min(100, ((room.turn.deadline - serverNow()) / 1000 / total) * 100)) : 0;
   const live = room.players.filter((p) => !p.left);
   const answered = room.answered || [];
-  const counts = reveal ? [0, 1, 2, 3].map((i) => Object.values(rv.picks).filter((v) => v === i).length) : null;
   const standings = [...live].sort((a, b) => b.score - a.score);
 
   return (
@@ -69,7 +68,7 @@ export default function RoundBoard({ room, act, busy, serverNow }) {
               <button key={i} type="button" className={cls} data-testid={"opt-" + i} data-chosen={chosen ? "1" : "0"} disabled={busy || room.phase !== "answer" || mine !== null && mine !== undefined}
                 onClick={() => { setSel(i); sfx("tap"); act({ action: "answer", q: room.qNo - 1, choice: i }).then((r) => { if (r && !r.ok && !r.answered) setSel(null); }); }}>
                 <span className="ol" aria-hidden="true">{LETTERS[i]}</span><span className="ot">{loc(o)}</span>
-                {reveal && <span className="oc" aria-hidden="true">{i === rv.correct ? "✔ " : ""}{counts[i] ? "👥" + counts[i] : ""}</span>}
+                {reveal && <span className="oc" aria-hidden="true">{i === rv.correct ? "✔" : ""}</span>}
               </button>
             );
           })}
@@ -81,7 +80,7 @@ export default function RoundBoard({ room, act, busy, serverNow }) {
         )}
         {reveal && (
           <p className="reveal" data-testid="reveal-line" role="status">
-            {rv.gains[you] ? t("✅ Betul! +1 mata") : rv.picks[you] === null || rv.picks[you] === undefined ? t("⏰ Anda tidak menjawab.") : t("❌ Tidak tepat.")}
+            {rv.gains[you] ? t("✅ Betul! +1 mata") : rv.pick === null || rv.pick === undefined ? t("⏰ Anda tidak menjawab.") : t("❌ Tidak tepat.")}
           </p>
         )}
       </section>

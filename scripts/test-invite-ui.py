@@ -60,6 +60,10 @@ with sync_playwright() as p:
     # countdown overlay: guest full screen, host banner
     G.wait_for_function("document.querySelectorAll('[data-testid=lobby] .plist li').length===2")
     G.locator("[data-testid=ready-toggle]").click(); H.wait_for_function("document.querySelector('[data-testid=ready-count]').innerText.includes('1 daripada 1')",timeout=8000)
+    for pg,n in ((H,"a"),(G,"b")):
+        pg.fill("#cq-q",f"Soalan jemputan {n} berapa?"); [pg.fill(f"#cq-o{j}",v) for j,v in enumerate(["1","2","3","4"])]; pg.locator("[data-testid=cq-r0]").check(); pg.locator("[data-testid=cq-add]").click(); pg.wait_for_selector("[data-testid=cq-list] li")
+    H.fill("#s-q","3"); H.locator("[data-testid=room-save]").dispatch_event("click"); H.wait_for_timeout(600)
+    H.wait_for_function("!document.querySelector('[data-testid=room-start]').disabled",timeout=8000)
     H.locator("[data-testid=room-start]").click()
     G.wait_for_selector(".cdover",timeout=6000); H.wait_for_selector("[data-testid=start-countdown]")
     ok(H.locator(".cdover").count()==0 and H.locator("[data-testid=room-cancelstart]").count()==1,"host sees a banner (not the full-screen overlay) and a cancel button")

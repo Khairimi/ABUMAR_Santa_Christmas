@@ -16,28 +16,28 @@ const get = (code, token) => call("/api/rooms/" + code, { token });
 const open = async (g) => (await call("/api/rooms" + (g ? "?game=" + g : ""))).j.rooms || [];
 
 if (process.env.EXPIRY) {
-  const h = await mk("quiz", ID(1)); await act(h.j.code, h.j.token, { action: "roomopts", visibility: "public" });
-  ok((await open("quiz")).some((r) => r.code === h.j.code), "public room listed"); await sleep(5200);
-  ok(!(await open("quiz")).some((r) => r.code === h.j.code), "expired public room disappears from Open Rooms"); ok((await get(h.j.code, h.j.token)).status === 404, "expired room is gone");
+  const h = await mk("gifts", ID(1)); await act(h.j.code, h.j.token, { action: "roomopts", visibility: "public" });
+  ok((await open("gifts")).some((r) => r.code === h.j.code), "public room listed"); await sleep(5200);
+  ok(!(await open("gifts")).some((r) => r.code === h.j.code), "expired public room disappears from Open Rooms"); ok((await get(h.j.code, h.j.token)).status === 404, "expired room is gone");
   console.log(`\n${P} passed, ${F} failed`); process.exit(F ? 1 : 0);
 }
 
 console.log("== Public / private rooms and Open Rooms");
 const priv = await mk("dice", ID(1)); ok(priv.j.room.visibility === "private" && priv.j.room.requireReady === false, "rooms are private by default (API)");
-const pub = await mk("quiz", ID(2), { visibility: "public" }); ok(pub.j.room.visibility === "public", "public room created");
+const pub = await mk("gifts", ID(2), { visibility: "public" }); ok(pub.j.room.visibility === "public", "public room created");
 let l = await open(); ok(l.some((r) => r.code === pub.j.code) && !l.some((r) => r.code === priv.j.code), "Open Rooms lists the public room, never the private one");
 const entry = l.find((r) => r.code === pub.j.code); ok(JSON.stringify(Object.keys(entry).sort()) === JSON.stringify(["code", "game", "gameName", "host", "max", "players"]), "listing carries minimal info only (game, host, slots, code)");
 ok(!JSON.stringify(l).match(/token|th"|answer|"ans"|players":\[/), "no tokens, hashes, answers or player lists in the listing");
-ok((await open("dice")).length === 0 && (await open("quiz")).length === 1, "filter by game");
+ok((await open("dice")).length === 0 && (await open("gifts")).length === 1, "filter by game");
 ok((await call("/api/rooms?game=constructor")).status === 400, "unknown game filter refused");
 ok(typeof entry.host === "string" && entry.host.length > 0 && entry.players === 1 && entry.max >= 2, "host name and slots shown");
-const hostTok = pub.j.token; const x = await act(pub.j.code, hostTok, { action: "roomopts", visibility: "private" }); ok(x.status === 200 && !(await open("quiz")).some((r) => r.code === pub.j.code), "host switches to private -> removed from the listing");
+const hostTok = pub.j.token; const x = await act(pub.j.code, hostTok, { action: "roomopts", visibility: "private" }); ok(x.status === 200 && !(await open("gifts")).some((r) => r.code === pub.j.code), "host switches to private -> removed from the listing");
 const j2 = await jn(pub.j.code, ID(3)); ok(j2.status === 200, "a private room can still be joined with its code");
 ok((await act(pub.j.code, j2.j.token, { action: "roomopts", visibility: "public" })).status === 403, "only the host can change room type");
 ok((await act(pub.j.code, hostTok, { action: "roomopts", visibility: "everyone" })).status === 400 && (await act(pub.j.code, hostTok, { action: "roomopts", requireReady: "yes" })).status === 400, "invalid room options refused");
 await act(pub.j.code, hostTok, { action: "roomopts", visibility: "public", requireReady: false });
-await act(pub.j.code, hostTok, { action: "config", cfg: { maxPlayers: 2 } }); ok(!(await open("quiz")).some((r) => r.code === pub.j.code), "a full public room is not listed (not joinable)");
-await act(pub.j.code, hostTok, { action: "config", cfg: { maxPlayers: 5 } }); await act(pub.j.code, hostTok, { action: "start" }); ok(!(await open("quiz")).some((r) => r.code === pub.j.code), "a started room is not listed");
+await act(pub.j.code, hostTok, { action: "config", cfg: { maxPlayers: 2 } }); ok(!(await open("gifts")).some((r) => r.code === pub.j.code), "a full public room is not listed (not joinable)");
+await act(pub.j.code, hostTok, { action: "config", cfg: { maxPlayers: 5 } }); await act(pub.j.code, hostTok, { action: "start" }); ok(!(await open("gifts")).some((r) => r.code === pub.j.code), "a started room is not listed");
 
 console.log("== Ready / Not Ready");
 const R = await mk("emoji", ID(1), { visibility: "public", requireReady: true }); const A = await jn(R.j.code, ID(2)), B = await jn(R.j.code, ID(3));

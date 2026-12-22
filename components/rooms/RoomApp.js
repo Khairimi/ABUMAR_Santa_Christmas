@@ -240,6 +240,7 @@ function Lobby({ room, act, busy, serverNow }) {
   useEffect(() => { if (!counting) return; const iv = setInterval(() => tick((n) => n + 1), 200); return () => clearInterval(iv); }, [counting]);
   const others = live.filter((p) => !p.isHost), readyN = others.filter((p) => p.ready).length;
   const meP = live.find((p) => p.id === room.you.id);
+  const contribOk = room.game !== "quiz" || live.every((p) => ((room.contrib || {})[p.id] || 0) >= 1);
   return (
     <>
       {counting && !host && <CountdownOverlay startAt={room.startAt} serverNow={serverNow} isHost={false} sfx={sfx} />}
@@ -301,8 +302,9 @@ function Lobby({ room, act, busy, serverNow }) {
               <button className="btn ghost" disabled={busy || counting} onClick={() => act({ action: "config", cfg })} data-testid="room-save">{t("Simpan Tetapan")}</button>
               {counting
                 ? <button className="btn ghost" disabled={busy} onClick={() => act({ action: "cancelstart" })} data-testid="room-cancelstart">{t("Batal Kiraan")}</button>
-                : <button className="btn" disabled={busy || live.length < 2 || (room.requireReady && readyN < others.length)} onClick={() => act({ action: "start", countdown: true })} data-testid="room-start">{t("▶ Mula Permainan")}</button>}
+                : <button className="btn" disabled={busy || live.length < 2 || (room.requireReady && readyN < others.length) || !contribOk} onClick={() => act({ action: "start", countdown: true })} data-testid="room-start">{t("▶ Mula Permainan")}</button>}
             </div>
+            {!contribOk && <p className="small" data-testid="need-contrib">{t("Menunggu semua pemain menghantar soalan keluarga…")}</p>}
             {live.length < 2 && <p className="small">{t("Perlu sekurang-kurangnya 2 pemain untuk bermula.")}</p>}
             {room.requireReady && readyN < others.length && live.length >= 2 && <p className="small">{t("Menunggu pemain menekan Bersedia…")}</p>}
           </>

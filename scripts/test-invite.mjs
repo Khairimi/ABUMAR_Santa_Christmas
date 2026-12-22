@@ -40,7 +40,7 @@ await sleep(Math.max(0, startAt - Date.now()) + 400);
 const pv = await Promise.all([get(code, h.j.token), get(code, g1.j.token)]); ok(pv.every((x) => x.j.room.status === "playing"), "match is live for host and guest after the shared deadline");
 ok(pv[0].j.room.turn && pv[0].j.room.turn.startedAt === startAt && pv[0].j.room.turn.deadline - startAt === 15000, "round clock is anchored to the authoritative start time");
 ok((await inv(code, I)).j.valid === false && (await jn(code, ID(5))).status === 409, "invite and manual join stay refused after the match started");
-const rm = await mk("quiz", ID(6)); const I2 = rm.j.room.invite; const gg = await jn(rm.j.code, ID(7)); await act(rm.j.code, gg.j.token, { action: "ready", ready: true });
+const rm = await mk("gifts", ID(6)); const I2 = rm.j.room.invite; const gg = await jn(rm.j.code, ID(7)); await act(rm.j.code, gg.j.token, { action: "ready", ready: true });
 await act(rm.j.code, rm.j.token, { action: "start", countdown: true }); await act(rm.j.code, rm.j.token, { action: "cancelstart" });
 const nv = (await get(rm.j.code, rm.j.token)).j.room.invite; ok(nv && nv !== I2 && (await inv(rm.j.code, I2)).j.valid === false && (await inv(rm.j.code, nv)).j.valid === true, "cancelled countdown: old invite stays dead, host gets a fresh one");
 await act(rm.j.code, rm.j.token, { action: "close" }); ok((await inv(rm.j.code, nv)).j.reason === "gone", "closed room invite -> gone");

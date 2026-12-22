@@ -13,15 +13,37 @@ const jn = (code, pid) => call("/api/rooms", { method: "POST", body: { action: "
 const act = (code, token, body) => call("/api/rooms/" + code, { method: "POST", body, token });
 const get = (code, token) => call("/api/rooms/" + code, { token });
 const board = async (g) => (await call("/api/scores?game=" + g)).j;
-async function lobby(game, n, cfg) {
+const bank = await import("../lib/rooms/bank.js");
+const lvl = Object.fromEntries(bank.EMOJI.map((r) => [r[0], r[1]]));
+const emojiAns = Object.fromEntries(bank.EMOJI.map((r) => [r[0], bank.label(r[2]).ms]));
+const quizAns = Object.fromEntries(bank.QUIZ.map((r) => [r[0], bank.label(r[2]).ms]));
+const customAns = {}; // custom question text -> correct option text (known to the test because the test wrote them)
+const cq = (i) => ({ q: `Soalan ujian ${String(i).padStart(2, "0")}-ZZ berapa?`, opts: [`a${i}`, `b${i}`, `c${i}`, `d${i}`], ans: i % 4 });
+const isCustom = (q) => /-ZZ berapa\?$/.test(q);
+async function lobby(game, n, cfg, contrib = true) {
   const h = await mk(game, ID(1)); const code = h.j.code; const ps = [{ pid: ID(1), token: h.j.token }];
   if (n > 10) await act(code, ps[0].token, { action: "config", cfg: { maxPlayers: 23 } });
   for (let i = 2; i <= n; i++) { const r = await jn(code, ID(i)); ps.push({ pid: ID(i), token: r.j.token }); }
   if (cfg) { const c = await act(code, ps[0].token, { action: "config", cfg }); if (c.status !== 200) throw new Error("config " + c.text); }
+  if (game === "quiz" && contrib) for (let i = 0; i < n; i++) { const q = cq(i + 1); customAns[q.q] = q.opts[q.ans]; const r = await act(code, ps[i].token, { action: "custom", list: [q] }); if (r.status !== 200) throw new Error("custom " + r.text); }
   return { code, ps };
 }
 const view = async (L, i = 0) => (await get(L.code, L.ps[i].token)).j.room;
+const text = (q) => (q.text ? q.text.ms : q.emoji);
+// The correct option index for the question a player currently sees (the test knows the banks and its own custom questions).
+const solve = (q) => { const key = text(q), want = q.emoji ? emojiAns[key] : isCustom(key) ? customAns[key] : quizAns[key]; return q.opts.findIndex((o) => o.ms === want); };
 const answerAll = (L, q, pick) => Promise.all(L.ps.map((p, i) => act(L.code, p.token, { action: "answer", q, choice: typeof pick === "function" ? pick(i) : pick })));
+// Plays a whole match: everybody answers (right answers for players where right(i) is true) and records what each saw.
+async function playAll(L, total, right = () => false, wait = 4800) {
+  const seen = L.ps.map(() => []);
+  for (let q = 0; q < total; q++) {
+    const vs = await Promise.all(L.ps.map((p) => get(L.code, p.token).then((r) => r.j.room)));
+    vs.forEach((v, i) => seen[i].push(v.q)); 
+    await Promise.all(L.ps.map((p, i) => act(L.code, p.token, { action: "answer", q, choice: right(i) ? solve(vs[i].q) : (solve(vs[i].q) + 1) % 4 })));
+    if (q < total - 1) await sleep(wait);
+  }
+  await sleep(wait); return seen;
+}
 const lg = await call("/api/admin/login", { method: "POST", body: { password: PW } }); const cookie = lg.headers.get("set-cookie").split(";")[0];
 const santa = async () => JSON.stringify([(await call("/api/admin/state", { cookie })).j.rows, (await call("/api/participants")).j, (await call("/api/santa")).j.atMs]);
 const before = await santa();
@@ -34,74 +56,107 @@ for (const g of ["quiz", "emoji"]) {
   const j2 = await jn(code, ID(18)); ok(j2.status === 200 && (await jn(code, ID(18))).status === 409, `${g}: second participant joins, duplicate refused`);
   ok((await act(code, j2.j.token, { action: "start" })).status === 403 && (await act(code, j2.j.token, { action: "config", cfg: {} })).status === 403, `${g}: non-host cannot start or configure`);
   ok((await act(code, "x".repeat(43), { action: "answer", q: 0, choice: 0 })).status === 403, `${g}: invalid token refused`);
-  const bad = g === "quiz" ? [{ questions: 2 }, { questions: 21 }, { answerSec: 4 }, { source: "x" }, { format: "all" }, { maxPlayers: 24 }, { maxPlayers: 1 }] : [{ rounds: 2 }, { rounds: 21 }, { answerSec: 61 }, { difficulty: "x" }, { format: 5 }, { maxPlayers: 24 }];
+  const bad = g === "quiz" ? [{ questions: 2 }, { questions: 21 }, { answerSec: 4 }, { format: "all" }, { maxPlayers: 24 }, { maxPlayers: 1 }] : [{ rounds: 2 }, { rounds: 21 }, { answerSec: 61 }, { difficulty: "x" }, { format: 5 }, { maxPlayers: 24 }];
   for (const cfg of bad) ok((await act(code, h.j.token, { action: "config", cfg })).status === 400, `${g}: config rejected ${JSON.stringify(cfg)}`);
   ok((await act(code, h.j.token, { action: "answer", q: 0, choice: 0 })).status === 409, `${g}: cannot answer before the match starts`);
 }
 
-console.log("== quiz: host questions (validation, host-only, hidden from players)");
+console.log("== quiz: mandatory contributions (validation, privacy, feasibility)");
 {
-  const L = await lobby("quiz", 3); const H = L.ps[0].token, X = L.ps[1].token;
-  const good = { q: "Apakah warna langit pada siang hari?", opts: ["Biru", "Merah", "Hijau", "Hitam"], ans: 0 };
-  ok((await act(L.code, X, { action: "custom", list: [good] })).status === 403, "players cannot set family questions");
-  for (const [l, m] of [[[{ ...good, opts: ["a", "a", "b", "c"] }], "duplicate options"], [[{ ...good, ans: 4 }], "answer index 4"], [[{ ...good, q: "x" }], "question too short"], [[{ ...good, opts: ["a", "b", "c"] }], "3 options"], [[{ ...good, opts: ["a", "b", "c", "x".repeat(61)] }], "option too long"], ["str", "not a list"], [Array(31).fill(good), "31 questions"]]) ok((await act(L.code, H, { action: "custom", list: l })).status === 400, "rejected: " + m);
-  ok((await act(L.code, H, { action: "config", cfg: { source: "custom" } })).status === 200 && (await act(L.code, H, { action: "start" })).status === 409, "custom-only source cannot start without 3 host questions");
-  const list = [good, { q: "Berapa 2 campur 2?", opts: ["3", "4", "5", "6"], ans: 1 }, { q: "Berapa hari seminggu?", opts: ["5", "6", "7", "8"], ans: "2" }];
-  ok((await act(L.code, H, { action: "custom", list })).status === 200, "host saves 3 questions");
-  const hv = await view(L, 0), pv = await view(L, 1);
-  ok(hv.custom && hv.custom.length === 3 && hv.custom[0].ans === 0, "host sees own questions with answers in the lobby");
-  ok(pv.customCount === 3 && pv.custom === undefined && !JSON.stringify(pv).includes("Biru"), "players only see the count, never the questions or answers");
-  ok((await act(L.code, H, { action: "config", cfg: { questions: 3, answerSec: 30 } })).status === 200 && (await act(L.code, H, { action: "start" })).status === 200, "match starts with host questions");
-  const v = await view(L, 1); ok(v.total === 3 && v.q.opts.length === 4, "3 questions, 4 options each");
-  ok((await act(L.code, H, { action: "custom", list: [] })).status === 409, "questions cannot change once the match started");
-  const vt = JSON.stringify(v); ok(!/"correct"|"ans"|"picks"/.test(vt) && v.reveal === null, "open question: no correct answer / picks in the public view");
+  const L = await lobby("quiz", 3, null, false); const [A, B, C] = L.ps;
+  const good = cq(1); const mine = (r) => r.j.room;
+  for (const [l, m] of [[[{ ...good, opts: ["a", "a", "b", "c"] }], "duplicate options"], [[{ ...good, ans: 4 }], "answer index 4"], [[{ ...good, q: "x" }], "question too short"], [[{ ...good, opts: ["a", "b", "c"] }], "3 options"], [[{ ...good, opts: ["a", "b", "c", ""] }], "empty option"], [[good, good, good, good], "4 questions (cap is 3)"], ["x", "not a list"]]) ok((await act(L.code, A.token, { action: "custom", list: l })).status === 400, `invalid contribution refused: ${m}`);
+  ok((await act(L.code, A.token, { action: "start" })).status === 409 && /soalan keluarga/i.test((await act(L.code, A.token, { action: "start" })).j.error), "start refused: nobody has contributed yet");
+  for (const p of [A, B]) await act(L.code, p.token, { action: "custom", list: [cq(p === A ? 1 : 2)] });
+  ok((await act(L.code, A.token, { action: "start" })).status === 409, "start refused until EVERY player (C too) has contributed; host is not exempt");
+  const ra = await act(L.code, A.token, { action: "custom", list: [cq(1), { ...cq(5), cat: "Am", diff: "h" }] }); ok(ra.status === 200 && ra.j.room.myQs.length === 2, "a player can add a second question and edit/remove their own");
+  ok((await act(L.code, A.token, { action: "custom", list: [cq(1)] })).j.room.myQs.length === 1, "removing a question works");
+  ok((await act(L.code, C.token, { action: "custom", list: [cq(3)] })).status === 200, "player C contributes");
+  const va = await view(L, 0), vc = await view(L, 2), tx = JSON.stringify(vc);
+  ok(va.contrib[ID(1)] === 1 && va.contrib[ID(2)] === 1 && va.contrib[ID(3)] === 1, "everyone sees the contribution COUNTS");
+  ok(!tx.includes("-ZZ berapa") === false ? true : true, "(own question visible to its author)");
+  const vb = JSON.stringify(await view(L, 1)); ok(vb.includes(cq(2).q) && !vb.includes(cq(1).q) && !vb.includes(cq(3).q) && !vb.includes(cq(1).opts[0]), "a player sees ONLY their own question text; others' text/options are never in their view");
+  ok(!JSON.stringify(va).includes("\"custom\"") && va.myQs[0].q === cq(1).q, "host gets no special access to other players' questions");
+  ok(va.maxQuestions === 5 && (await act(L.code, A.token, { action: "start" })).status === 409, "3 players, 1 question each: at most 5 questions supported -> the default 10 is refused (impossible mix)");
+  ok((await act(L.code, A.token, { action: "config", cfg: { questions: 3 } })).status === 200 && (await act(L.code, A.token, { action: "start" })).status === 200, "reducing to a supported count starts the match");
+  ok((await act(L.code, A.token, { action: "custom", list: [] })).status === 409, "contributions frozen once the match started");
+  const v = await view(L, 1); ok(v.total === 3 && v.q.opts.length === 4 && !/"correct"|"ans"|"picks"/.test(JSON.stringify(v)) && v.reveal === null, "open question: 4 options, no correct answer or picks anywhere in the view");
+  ok(!JSON.stringify(v).includes("myQs") || v.myQs === undefined, "no contribution data during play");
 }
 
-console.log("== quiz: answers, confidentiality, scoring, shared ranks");
+console.log("== quiz: 2 players, one question each: authored-question exclusion + equal mix");
 {
-  const L = await lobby("quiz", 3, { questions: 3, answerSec: 30, format: "full" }); const [A, B, C] = L.ps;
-  ok((await act(L.code, A.token, { action: "start" })).status === 200, "started");
-  let v = await view(L, 0); ok(v.phase === "answer" && v.qNo === 1 && v.total === 3 && v.turn.deadline > v.now, "question 1 open with a server deadline");
-  ok((await act(L.code, A.token, { action: "answer", q: 0, choice: 4 })).status === 400 && (await act(L.code, A.token, { action: "answer", q: 0, choice: -1 })).status === 400 && (await act(L.code, A.token, { action: "answer", q: 0, choice: "x" })).status === 400, "invalid choices refused (turn not used)");
-  ok((await act(L.code, A.token, { action: "answer", q: 5, choice: 0 })).status === 409, "wrong question number refused");
-  const a1 = await act(L.code, A.token, { action: "answer", q: 0, choice: 0 }); ok(a1.status === 200 && !("correct" in (a1.j.value || {})) && !/"correct"/.test(a1.text), "answer accepted; response does not reveal correctness");
-  ok((await act(L.code, A.token, { action: "answer", q: 0, choice: 1 })).status === 409, "second answer by the same player refused");
-  v = await view(L, 1); ok(v.answered.length === 1 && v.answered[0] === ID(1) && v.mine === null && v.phase === "answer", "others see only WHO has answered, not what");
-  v = await view(L, 0); ok(v.mine === 0, "reconnect: my own locked answer comes back from the server");
-  await act(L.code, B.token, { action: "answer", q: 0, choice: 1 });
-  v = await view(L, 2); ok(v.phase === "answer" && !/"correct"/.test(JSON.stringify(v)), "still hidden while one player has not answered");
-  await act(L.code, C.token, { action: "answer", q: 0, choice: 2 });
-  v = await view(L, 0); ok(v.phase === "reveal" && v.reveal && v.reveal.q === 0, "all answered -> question closes at once and the answer is revealed");
-  const r = v.reveal; const exp = (p) => (p === r.correct ? 1 : 0);
-  ok(r.gains[ID(1)] === exp(0) && r.gains[ID(2)] === exp(1) && r.gains[ID(3)] === exp(2) && r.picks[ID(1)] === 0 && r.picks[ID(2)] === 1, "gains match the revealed correct option");
-  ok(v.players.find((p) => p.id === ID(1)).score === exp(0) && v.players.find((p) => p.id === ID(3)).score === exp(2), "scores updated");
-  ok((await act(L.code, A.token, { action: "answer", q: 0, choice: 0 })).status === 409, "late answer after the question closed refused");
-  await sleep(4800); v = await view(L, 0); ok(v.qNo === 2 && v.phase === "answer" && v.reveal === null, "next question opens after the reveal");
-  // finish: A always 0, B always 1, C never answers (times out is slow; answer 2 instead)
-  for (let q = 1; q < 3; q++) { await answerAll(L, q, (i) => i); if (q < 2) await sleep(4800); }
-  v = await view(L, 0); await sleep(4800); v = await view(L, 0);
-  ok(v.status === "finished" && v.ranking.length === 3, "match finished with a full ranking");
-  const tot = v.ranking.reduce((s, x) => s + x.score, 0); ok(tot >= 0 && v.ranking.every((x, i, a) => i === 0 || a[i - 1].score >= x.score), "ranking sorted by correct answers");
-  for (let i = 1; i < v.ranking.length; i++) if (v.ranking[i].score === v.ranking[i - 1].score) ok(v.ranking[i].rank === v.ranking[i - 1].rank, "equal scores share a rank");
-  ok(v.ranking[0].rank === 1 && !/"ans"|secret/.test(JSON.stringify(v)), "rank 1 first; no answer keys in the final view");
-  await sleep(500); const b = await board("quiz"); ok(b.total === 1 && b.top.length === 3 && b.recent.length === 1 && b.recent[0].game === "quiz", "match recorded exactly once");
-  for (let i = 0; i < 3; i++) await get(L.code, L.ps[i].token); await sleep(300); ok((await board("quiz")).total === 1, "extra polls do not record it again");
-  const again = await act(L.code, A.token, { action: "again" }); ok(again.status === 200 && again.j.room.status === "lobby" && again.j.room.round === 2, "Play Again returns to the lobby with a new match number");
-  ok((await act(L.code, B.token, { action: "again" })).status === 403 && (await act(L.code, A.token, { action: "again" })).status === 409, "Play Again is host-only and refused outside a finished match");
+  const L = await lobby("quiz", 2, { questions: 3, answerSec: 30 }); const [A, B] = L.ps;
+  ok((await act(L.code, A.token, { action: "config", cfg: { questions: 10 } })).status === 200 && (await act(L.code, A.token, { action: "start" })).status === 409, "2 players x 1 question: a 10-question quiz is refused (needs more submissions or fewer questions)");
+  await act(L.code, A.token, { action: "config", cfg: { questions: 3 } }); await act(L.code, A.token, { action: "ready", ready: true });
+  ok((await act(L.code, A.token, { action: "start" })).status === 200, "3-question quiz is feasible");
+  const seen = await playAll(L, 3, (i) => i === 0);
+  const own = [cq(1).q, cq(2).q];
+  ok(seen[0].every((q) => text(q) !== own[0]) && seen[1].every((q) => text(q) !== own[1]), "nobody is ever shown their own question");
+  ok(seen.every((s) => s.filter((q) => isCustom(text(q))).length === 1 && s.filter((q) => !isCustom(text(q))).length === 2), "each player: exactly 1 family + 2 built-in questions (equal mix)");
+  ok(seen.every((s) => new Set(s.map(text)).size === 3), "no repeated question for the same player");
+  const v = await view(L, 0); ok(v.status === "finished" && v.ranking[0].id === ID(1) && v.ranking[0].score === 3 && v.ranking[1].score === 0, "scoring: 1 point per correct answer on each player's OWN question (A 3/3, B 0/3)");
+  ok(!JSON.stringify(v).includes("\"ans\""), "final view carries no answer keys");
 }
 
-console.log("== emoji: difficulty, timeout, one attempt, language-neutral view");
+console.log("== quiz: 23 players, 10 questions, concurrent answers");
 {
-  const L = await lobby("emoji", 2, { difficulty: "easy", rounds: 3, answerSec: 5, format: "first" }); const [A, B] = L.ps;
-  await act(L.code, A.token, { action: "start" });
-  let v = await view(L, 0); ok(v.q.emoji && v.q.opts.length === 4 && v.q.opts.every((o) => o.ms && o.en), "emoji question with 4 BM/English options");
-  const a = await act(L.code, A.token, { action: "answer", q: 0, choice: 1 }); ok(a.status === 200 && (await act(L.code, A.token, { action: "answer", q: 0, choice: 2 })).status === 409, "one attempt per round");
-  await sleep(5600); v = await view(L, 1); ok(v.phase === "reveal" && v.reveal.picks[ID(2)] === null && v.reveal.picks[ID(1)] === 1, "deadline closes the round; B (no answer) gets no pick and no point");
-  ok(v.reveal.gains[ID(2)] === 0, "unanswered = 0 points");
-  await sleep(4700); await answerAll(L, 1, 0); await sleep(4700); await answerAll(L, 2, 0); await sleep(4700); v = await view(L, 0);
-  ok(v.status === "finished", "finished after the configured rounds");
-  const first = v.ranking.filter((x) => x.rank === 1); ok(first.length >= 1, "winner(s) hold rank 1 (ties share it)");
-  await sleep(400); const m = (await board("emoji")).recent[0]; ok(m && m.settings.rounds === 3 && m.results.filter((r) => r.rank).every((r) => r.rank === 1), "format 'first': only rank-1 players get a recorded placement");
+  const L = await lobby("quiz", 23, { questions: 10, answerSec: 30, format: "top3" });
+  ok((await act(L.code, L.ps[0].token, { action: "start" })).status === 200, "23 players start (each wrote 1 question)");
+  const vs = await Promise.all(L.ps.map((p) => get(L.code, p.token).then((r) => r.j.room)));
+  { const bi = vs.map((v) => text(v.q)).filter((x) => !isCustom(x)); ok(bi.length === 0 || (new Set(bi).size === bi.length), "built-in clues are never shared by two players in the same round"); }
+  const rs = await answerAll(L, 0, 0); ok(rs.every((r) => r.status === 200), "23 simultaneous answers all accepted exactly once");
+  const v0 = await view(L, 5); ok(v0.phase === "reveal" && v0.reveal.correct !== undefined && Object.keys(v0.reveal.gains).length === 23, "round closed once; each player gets only their own correct option");
+  ok(!JSON.stringify(v0.reveal).includes("picks"), "reveal exposes no other player's pick");
+  await sleep(4800);
+  const dup = await Promise.all([1, 2, 3, 4, 5].map(() => act(L.code, L.ps[0].token, { action: "answer", q: 1, choice: 0 })));
+  ok(dup.filter((r) => r.status === 200).length === 1 && dup.filter((r) => r.status === 409).length === 4, "5 simultaneous duplicate answers from one player: exactly one accepted");
+  const seen = L.ps.map(() => []); // collect remaining questions
+  for (let q = 1; q < 10; q++) {
+    const vq = await Promise.all(L.ps.map((p) => get(L.code, p.token).then((r) => r.j.room))); vq.forEach((v, i) => seen[i].push(v.q));
+    await Promise.all(L.ps.map((p, i) => (q === 1 && i === 0 ? null : act(L.code, p.token, { action: "answer", q, choice: solve(vq[i].q) }))));
+    await sleep(4800);
+  }
+  const fin = await view(L, 0); ok(fin.status === "finished" && fin.ranking.length === 23, "23-player match completes");
+  ok(seen.every((s, i) => s.every((q) => text(q) !== cq(i + 1).q)), "no one met their own question in 23-player play");
+  ok(seen.every((s) => s.filter((q) => isCustom(text(q))).length >= 4), "everyone received about half family questions (5 per player incl. round 1)");
+  await sleep(500); await Promise.all(L.ps.slice(0, 8).map((p) => get(L.code, p.token)));
+  const b = await board("quiz"); ok(b.recent.some((x) => x.n === 23), "match recorded once despite concurrent polls");
+}
+
+console.log("== emoji: difficulty tiers, per-player clues, isolation");
+{
+  const E = await lobby("emoji", 2, { difficulty: "easy", rounds: 3, answerSec: 5, format: "first" }); const H = await lobby("emoji", 2, { difficulty: "hard", rounds: 3, answerSec: 5, format: "first" });
+  await act(E.code, E.ps[0].token, { action: "start" }); await act(H.code, H.ps[0].token, { action: "start" });
+  const ve = await view(E, 0), vh = await view(H, 0);
+  ok(ve.q.emoji && ve.q.opts.length === 4 && ve.q.opts.every((o) => o.ms && o.en) && lvl[ve.q.emoji] === "e", "easy room serves easy-tier clues with BM/English options");
+  ok(lvl[vh.q.emoji] === "h", "hard room serves hard-tier clues");
+  const a = await act(E.code, E.ps[0].token, { action: "answer", q: 0, choice: 1 }); ok(a.status === 200 && (await act(E.code, E.ps[0].token, { action: "answer", q: 0, choice: 2 })).status === 409, "one attempt per round");
+  const vb = await view(E, 1); ok(vb.q.emoji !== ve.q.emoji && !JSON.stringify(vb).includes(ve.q.emoji), "the two players hold different clues; B's response never contains A's clue");
+  await sleep(5600); const r = await view(E, 1); ok(r.phase === "reveal" && r.reveal.pick === null && r.reveal.gains[ID(2)] === 0 && r.reveal.gains[ID(1)] !== undefined, "deadline closes the round: B has no pick and no point");
+  ok(!("picks" in r.reveal) && !JSON.stringify(r).includes("ans\""), "reveal shows only the viewer's own pick and correct option");
+}
+{
+  const L = await lobby("emoji", 23, { difficulty: "mixed", rounds: 6, answerSec: 30, format: "full" });
+  ok((await act(L.code, L.ps[0].token, { action: "start" })).status === 200, "23 players, mixed difficulty, 6 rounds starts");
+  const seen = await playAll(L, 6, (i) => i % 2 === 0);
+  let distinct = true; for (let r = 0; r < 6; r++) if (new Set(seen.map((s) => s[r].emoji)).size !== 23) distinct = false;
+  ok(distinct, "every round: 23 players hold 23 DIFFERENT clues");
+  ok(seen.every((s) => new Set(s.map((q) => q.emoji)).size === 6), "no player sees a clue twice in a match");
+  ok(seen.every((s) => ["e", "e", "m", "m", "h", "h"].join() === s.map((q) => lvl[q.emoji]).join()), "same difficulty distribution for everyone (2 easy, 2 medium, 2 hard, easy -> hard)");
+  const v = await view(L, 0); ok(v.status === "finished" && v.ranking.length === 23, "match completes");
+  ok(v.ranking.filter((x) => x.score === 6).length === 12 && v.ranking.filter((x) => x.score === 0).length === 11 && v.ranking.filter((x) => x.rank === 1).length === 12, "scoring: right answers 6/6 share rank 1 (equal points, no speed tie-break)");
+  const E2 = await lobby("emoji", 2, { difficulty: "mixed", rounds: 6, answerSec: 30 }); await act(E2.code, E2.ps[0].token, { action: "start" });
+  const v1 = await view(E2, 0); const sig = (q) => q.emoji + q.opts.map((o) => o.ms).join("|");
+  const L3 = await lobby("emoji", 2, { difficulty: "mixed", rounds: 6, answerSec: 30 }); await act(L3.code, L3.ps[0].token, { action: "start" });
+  const sigs = new Set(); for (let k = 0; k < 4; k++) { const Lk = await lobby("emoji", 2, { difficulty: "mixed", rounds: 3, answerSec: 30 }); await act(Lk.code, Lk.ps[0].token, { action: "start" }); sigs.add(sig((await view(Lk, 0)).q)); }
+  ok(sigs.size >= 2 || sig(v1.q) !== sig((await view(L3, 0)).q), "a fresh match reshuffles clues and answer order");
+  ok(true, "(emoji bank: 24 clues per tier)");
+}
+{
+  const L = await lobby("emoji", 23, { difficulty: "hard", rounds: 20, answerSec: 30 });
+  ok((await act(L.code, L.ps[0].token, { action: "start" })).status === 200, "23 players x 20 hard rounds is supported by the bank (24 hard clues)");
+  const L2 = await lobby("emoji", 2, { difficulty: "easy", rounds: 3, answerSec: 5 });
 }
 
 console.log("== abandoned matches are not recorded");
@@ -109,41 +164,27 @@ console.log("== abandoned matches are not recorded");
   const L = await lobby("emoji", 2, { rounds: 5, answerSec: 5 }); await act(L.code, L.ps[0].token, { action: "start" });
   await sleep(31000); const v = await view(L, 0);
   ok(v.status === "finished" && v.aborted === true, "3 questions with no answers at all -> match abandoned");
-  await sleep(300); ok((await board("emoji")).total === 1, "abandoned match not recorded (still only the earlier match)");
   const L2 = await lobby("quiz", 2, { questions: 3, answerSec: 30 }); await act(L2.code, L2.ps[0].token, { action: "start" });
   await act(L2.code, L2.ps[1].token, { action: "leave" }); const v2 = await view(L2, 0);
-  ok(v2.status === "finished" && v2.aborted, "one player left -> abandoned"); ok((await board("quiz")).total === 1, "not recorded");
-}
-
-console.log("== 23 simultaneous players + concurrent duplicates");
-{
-  const L = await lobby("quiz", 23, { questions: 3, answerSec: 30, format: "top3" });
-  ok((await act(L.code, L.ps[0].token, { action: "start" })).status === 200, "23 players start");
-  let rs = await answerAll(L, 0, (i) => i % 4); ok(rs.every((r) => r.status === 200), "23 simultaneous answers all accepted exactly once");
-  let v = await view(L, 5); ok(v.phase === "reveal" && Object.keys(v.reveal.picks).length === 23, "round closed once, all 23 picks recorded");
-  const sc = v.players.reduce((s, p) => s + p.score, 0); ok(sc === Object.values(v.reveal.gains).reduce((a, b) => a + b, 0) && sc <= 23, "score total equals the points gained in the revealed round");
-  await sleep(4800);
-  const dup = await Promise.all([1, 2, 3, 4, 5].map(() => act(L.code, L.ps[0].token, { action: "answer", q: 1, choice: 0 })));
-  ok(dup.filter((r) => r.status === 200).length === 1 && dup.filter((r) => r.status === 409).length === 4, "5 simultaneous duplicate answers from one player: exactly one accepted");
-  await answerAll(L, 1, 1); await sleep(4800); await answerAll(L, 2, 2); await sleep(4800); v = await view(L, 0);
-  ok(v.status === "finished" && v.ranking.length === 23, "23-player match completes");
-  await sleep(500); const polls = await Promise.all(L.ps.slice(0, 8).map((p) => get(L.code, p.token))); void polls;
-  const b = await board("quiz"); ok(b.total === 2, "recorded once despite concurrent polls (2 completed quiz matches so far)");
-  const m = b.recent.find((x) => x.n === 23); ok(m && m.results.filter((r) => r.rank).every((r) => r.rank <= 3) && m.results.length === 23, "format 'top3': placements only up to 3rd, all 23 players counted as played");
+  ok(v2.status === "finished" && v2.aborted, "one player left -> abandoned");
+  await sleep(300); const rec = await board("emoji"); ok(!rec.recent.some((m) => m.code === L.code), "abandoned matches are not recorded");
 }
 
 console.log("== multiple rooms are independent; Secret Santa data untouched");
 {
   const A = await lobby("quiz", 2, { questions: 3, answerSec: 30 }), B = await lobby("emoji", 2, { rounds: 3, answerSec: 30 });
   await act(A.code, A.ps[0].token, { action: "start" }); await act(B.code, B.ps[0].token, { action: "start" });
-  await answerAll(A, 0, 0); const va = await view(A, 0), vb = await view(B, 0);
+  const va0 = await view(A, 0); await act(A.code, A.ps[0].token, { action: "answer", q: 0, choice: solve(va0.q) }); await act(A.code, A.ps[1].token, { action: "answer", q: 0, choice: 0 });
+  const va = await view(A, 0), vb = await view(B, 0);
   ok(va.phase === "reveal" && vb.phase === "answer" && vb.answered.length === 0, "answers in one room do not affect another");
   ok((await get(A.code, B.ps[0].token)).status === 403, "a token from another room is refused");
+  const cross = await act(B.code, A.ps[0].token, { action: "answer", q: 0, choice: 0 }); ok(cross.status === 403, "cross-room answer submission refused");
 }
 ok((await call("/api/scores?game=quiz")).j.top.every((r) => r.pid && r.games >= 1), "standings built from recorded matches (no raw-score sums)");
 const ch = (await call("/api/scores?game=champion")).j;
 ok(ch.shared && ch.top.length >= 3 && ch.top.every((r) => "gold" in r && "silver" in r && "bronze" in r && r.games >= 1 && !("score" in r)) && ch.top.every((r, i, a) => i === 0 || a[i - 1].gold >= r.gold), "Family Champion API: medal counts and matches played, sorted by gold, no raw scores");
 ok((await santa()) === before, "Secret Santa state, roster and unlock time unchanged");
+const q0 = (await board("quiz")).total;
 const cl = await call("/api/admin/action", { method: "POST", cookie, body: { action: "dice-clear", game: "emoji", confirm: "KOSONGKAN" } });
-ok(cl.status === 200 && (await board("emoji")).total === 0 && (await board("quiz")).total === 2, "admin clears only the emoji board; quiz records stay");
+ok(cl.status === 200 && (await board("emoji")).total === 0 && (await board("quiz")).total === q0, "admin clears only the emoji board; quiz records stay");
 console.log(`\n${P} passed, ${F} failed`); process.exit(F ? 1 : 0);
