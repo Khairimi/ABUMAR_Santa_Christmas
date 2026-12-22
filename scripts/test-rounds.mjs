@@ -167,7 +167,7 @@ console.log("== abandoned matches are not recorded");
   const L2 = await lobby("quiz", 2, { questions: 3, answerSec: 30 }); await act(L2.code, L2.ps[0].token, { action: "start" });
   await act(L2.code, L2.ps[1].token, { action: "leave" }); const v2 = await view(L2, 0);
   ok(v2.status === "finished" && v2.aborted, "one player left -> abandoned");
-  await sleep(300); const rec = await board("emoji"); ok(!rec.recent.some((m) => m.code === L.code), "abandoned matches are not recorded");
+  await sleep(300); const rec = await board("emoji"); ok(rec.recent.every((m) => !("code" in m)) && !JSON.stringify(rec).includes(L.code), "abandoned matches are not recorded and no room code is public");
 }
 
 console.log("== multiple rooms are independent; Secret Santa data untouched");

@@ -42,11 +42,25 @@ if (MODE === "pre") {
   ok(sc.j.locked.quiz === false && sc.j.locked.emoji === false, "server says both games are open at 4 PM");
   for (const g of ["quiz", "emoji"]) { const r = await mk(g, "p01"); ok(r.status === 200 && r.j.code, g + ": create works"); }
 }
+console.log("== single-player runs");
+{
+  const sp = (b) => call("/api/scores", { method: "POST", body: b });
+  const r1 = (await sp({ action: "start", game: "catcher" })).j.run;
+  ok(/^[a-f0-9]{32}$/.test(r1), "run id issued by the server");
+  ok((await sp({ game: "catcher", pid: "p05", score: 40, ms: 30000 })).status === 400, "score without a run is refused");
+  ok((await sp({ game: "catcher", pid: "p05", score: 40, ms: 30000, run: "f".repeat(32) })).status === 400, "forged run id refused");
+  ok((await sp({ game: "memory", pid: "p05", score: 40, ms: 30000, mode: "mudah", run: r1 })).status === 400, "run of another game refused");
+  const a = await sp({ game: "catcher", pid: "p05", score: 40, ms: 30000, run: r1 });
+  ok(a.status === 200 && a.j.ok, "first completion accepted");
+  const b = await sp({ game: "catcher", pid: "p05", score: 40, ms: 30000, run: r1 });
+  ok(b.status === 200 && b.j.improved === false, "identical resubmission is idempotent (no change)");
+  ok((await sp({ game: "catcher", pid: "p06", score: 40, ms: 30000, run: r1 })).status === 409 && (await sp({ game: "catcher", pid: "p05", score: 90, ms: 30000, run: r1 })).status === 409, "same run cannot be reused for another player or score");
+}
 console.log("== single-player season boards");
-const post = (pid, score) => call("/api/scores", { method: "POST", body: { game: "catcher", pid, score, ms: 30000 } });
+const post = async (pid, score) => { const r = await call("/api/scores", { method: "POST", body: { action: "start", game: "catcher" } }); return call("/api/scores", { method: "POST", body: { game: "catcher", pid, score, ms: 30000, run: r.j.run } }); };
 const sub = await post("p03", 12); ok(sub.status === 200, "score submitted");
 const ev = (await call("/api/scores?game=catcher&season=event")).j, hi = (await call("/api/scores?game=catcher&season=history")).j, all = (await call("/api/scores?game=catcher")).j;
-if (MODE === "pre") ok(hi.top.length === 1 && ev.top.length === 0 && all.top.length === 1, "before 4 PM: score goes to History, Event board stays empty");
-else ok(ev.top.length === 1 && hi.top.length === 0 && all.top.length === 1, "from 4 PM: score goes to the Event board, History untouched");
+if (MODE === "pre") ok(hi.top.length === 2 && ev.top.length === 0 && all.top.length === 2, "before 4 PM: score goes to History, Event board stays empty");
+else ok(ev.top.length === 2 && hi.top.length === 0 && all.top.length === 2, "from 4 PM: score goes to the Event board, History untouched");
 for (const g of ["dice", "quiz", "champion"]) { const e = (await call(`/api/scores?game=${g}&season=event`)).j; ok(Array.isArray(e.top) && e.top.length === 0 && e.season === "event", g + ": event board starts empty"); }
 console.log(`${P} passed, ${F} failed`); process.exit(F ? 1 : 0);

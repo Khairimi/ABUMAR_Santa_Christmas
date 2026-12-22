@@ -10,6 +10,8 @@ def ok(c,m):
 def api(path,body=None):
     r=urllib.request.Request(BASE+path,data=json.dumps(body).encode() if body is not None else None,headers={"x-forwarded-for":"8.8.4.4","content-type":"application/json"})
     return json.loads(urllib.request.urlopen(r).read())
+def sub(b):
+    b["run"]=api("/api/scores",{"action":"start","game":b["game"]})["run"]; return api("/api/scores",b)
 def overflow(pg): return pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
 NAMES=["Papa","Ira","Adam"]
 with sync_playwright() as p:
@@ -67,8 +69,8 @@ with sync_playwright() as p:
     ok(overflow(pg)<=0,"leaderboard: no horizontal overflow")
     # seed scores and a dice match through the real API
     ps={x["name"]:x["id"] for x in api("/api/participants")["participants"]}
-    api("/api/scores",{"game":"catcher","pid":ps["Papa"],"score":250,"ms":30000}); api("/api/scores",{"game":"catcher","pid":ps["Ira"],"score":180,"ms":30000}); api("/api/scores",{"game":"catcher","pid":ps["Adam"],"score":120,"ms":30000})
-    api("/api/scores",{"game":"memory","pid":ps["Ira"],"score":300,"ms":20000,"mode":"mudah"})
+    sub({"game":"catcher","pid":ps["Papa"],"score":250,"ms":30000}); sub({"game":"catcher","pid":ps["Ira"],"score":180,"ms":30000}); sub({"game":"catcher","pid":ps["Adam"],"score":120,"ms":30000})
+    sub({"game":"memory","pid":ps["Ira"],"score":300,"ms":20000,"mode":"mudah"})
     h=api("/api/rooms",{"action":"create","game":"dice","pid":ps["Papa"]}); code=h["code"]; tk=[h["token"]]; ids=[h["room"]["you"]["id"]]
     j=api("/api/rooms",{"action":"join","code":code,"pid":ps["Ira"]}); tk.append(j["token"]); ids.append(j["room"]["you"]["id"])
     def act(t,b):

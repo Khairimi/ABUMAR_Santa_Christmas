@@ -8,7 +8,7 @@ export default function PageHeader({ title, subtitle }) {
       <Snowflake className="deco a" />
       <Star className="deco b" />
       <div className="wrap">
-        <p className="eyebrow">{t("ABUMAR Secret Santa 2026")}</p>
+        <p className="eyebrow">ABUMAR Gift Exchange</p>
         <h1>{t(title)}</h1>
         {subtitle && <p className="psub">{t(subtitle)}</p>}
       </div>

@@ -264,6 +264,7 @@ function Lobby({ room, act, busy, serverNow }) {
         </div>
       </section>
       <p className="small center" data-testid="lobby-guide">{t("Permainan akan bermula apabila semua pemain bersedia dan hos menekan Mula Permainan.")}</p>
+      <div className="lobcols">
       {host && <InviteBar room={room} />}
       <section className="card" data-testid="lobby">
         <h2>{t("Lobi")} ({live.length}/{room.cfg.maxPlayers})</h2>
@@ -325,6 +326,7 @@ function Lobby({ room, act, busy, serverNow }) {
           </ul>
         )}
       </section>
+      </div>
     </>
   );
 }

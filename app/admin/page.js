@@ -239,6 +239,7 @@ export default function Admin() {
     setLoginErr("");
     setBusy(true);
     const r = await call("/api/admin/login", { password: pw });
+    try { window.dispatchEvent(new Event("abumar-admin")); } catch {}
     setBusy(false);
     if (r.ok) { setPw(""); await refresh(); return; }
     setLoginErr(r.status === 429 ? t("Terlalu banyak percubaan. Cuba lagi dalam {d}.", { d: fmtDur(r.retryAfterSec || 900) }) : t(r.error) || t("Gagal log masuk."));
@@ -246,6 +247,7 @@ export default function Admin() {
 
   async function logout() {
     await call("/api/admin/logout", {});
+    try { window.dispatchEvent(new Event("abumar-admin")); } catch {}
     expire(t("Anda telah log keluar."));
   }
 

@@ -50,7 +50,7 @@ with sync_playwright() as p:
         ok("untuk acara ini" in pg.inner_text("[data-testid=empty-dice]") and "untuk acara ini" in pg.inner_text("[data-testid=empty-champion]") and pg.locator("[data-testid^=podium-]").count()==0,"Event view: empty-state text and no podium")
     else:
         print("== leaderboard at/after 4 PM")
-        for pid,sc in (("p01",50),("p02",50),("p03",30)): api("/api/scores",{"game":"catcher","pid":pid,"score":sc,"ms":30000})
+        for pid,sc in (("p01",50),("p02",50),("p03",30)): rn=api("/api/scores",{"action":"start","game":"catcher"})["run"]; api("/api/scores",{"game":"catcher","pid":pid,"score":sc,"ms":30000,"run":rn})
         pg.goto(BASE+"/papan-markah"); pg.wait_for_selector("[data-testid=season-tabs]"); pg.wait_for_selector("[data-testid=podium-catcher]")
         ok(pg.locator("[data-testid=season-event]").get_attribute("aria-pressed")=="true","defaults to Event from 4 PM")
         ok(pg.locator("[data-testid=pod-catcher-1]").get_attribute("data-count")=="2" and pg.locator("[data-testid=pod-catcher-2]").get_attribute("data-count")=="0" and pg.locator("[data-testid=pod-catcher-3]").get_attribute("data-count")=="1","podium handles a tie for first (two golds, no silver, one bronze)")

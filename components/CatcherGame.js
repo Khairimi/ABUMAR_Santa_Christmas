@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { W, H, DURATION, SANTA_W, SANTA_Y, GIFT, createState, step } from "../lib/catcher";
 import { sfx, useAudio } from "../lib/sound";
 import ScoreBox from "./ScoreBox";
+import { beginRun } from "../lib/clientScores";
 import { t } from "../lib/i18n";
 import { useLang } from "./LangProvider";
 
@@ -81,6 +82,7 @@ export default function CatcherGame({ onExit }) {
   }, [render]);
 
   const start = useCallback(() => {
+    beginRun("catcher");
     sRef.current = createState(Math.random);
     inputRef.current = { dir: 0, targetX: null };
     setHud({ score: 0, left: DURATION });

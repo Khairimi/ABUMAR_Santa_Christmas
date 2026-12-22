@@ -6,8 +6,9 @@ import HeaderControls from "../components/HeaderControls";
 import LangProvider from "../components/LangProvider";
 
 export const metadata = {
-  title: "ABUMAR Secret Santa 2026",
-  description: "Hadiah kecil, kenangan besar bersama keluarga.",
+  title: { default: "Home — Christmas Gift Exchange 2026", template: "%s" },
+  description: "ABUMAR Gift Exchange · Christmas Edition 2026",
+  applicationName: "ABUMAR Gift Exchange",
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 

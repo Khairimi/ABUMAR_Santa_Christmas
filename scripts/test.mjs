@@ -217,7 +217,7 @@ ok((await post("/api/reveal/open", { token: vv.j.token })).j.recipient === rec[4
 
 console.log("\n== Game scores: validation, ranking, persistence ==");
 const roster = (await call("/api/participants")).j.participants, P = Object.fromEntries(roster.map((p) => [p.name, p.id]));
-const sc = (b, ip) => post("/api/scores", b, { ip: ip || newIp() });
+const sc = async (b, ip) => { const o = { ip: ip || newIp() }; if (b && typeof b.game === "string" && !b.run) { const r = await post("/api/scores", { action: "start", game: b.game }, o); if (r.j && r.j.run) b = { ...b, run: r.j.run }; } return post("/api/scores", b, o); };
 const okSub = await sc({ game: "catcher", pid: P.Adam, score: 150, ms: 30000 }, "5.5.5.1");
 ok(okSub.status === 200 && okSub.j.rank === 1 && okSub.j.improved, "valid catcher score accepted (rank 1)");
 ok((await sc({ game: "catcher", pid: P.Adam, score: 100, ms: 30000 })).j.improved === false, "lower score for the same participant does not replace the best");

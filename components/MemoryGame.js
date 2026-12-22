@@ -5,6 +5,7 @@ import { Icon, ICON_LABEL } from "./GameIcons";
 import { sfx, useAudio } from "../lib/sound";
 import { fireConfetti } from "../lib/confetti";
 import ScoreBox from "./ScoreBox";
+import { beginRun } from "../lib/clientScores";
 import { t } from "../lib/i18n";
 import { useLang } from "./LangProvider";
 
@@ -18,6 +19,7 @@ export default function MemoryGame({ onExit }) {
   const timer = useRef(null);
 
   const begin = useCallback((m) => {
+    beginRun("memory");
     clearTimeout(timer.current);
     setMode(m);
     setG(newGame(m)); // a brand-new shuffle every time

@@ -48,7 +48,7 @@ export default function Leaderboard() {
   return (
     <>
       <PageHeader title="Leaderboard" subtitle="Skor keluarga. Siapa juara?" />
-      <main className="wrap">
+      <main className="wrap lbwrap">
         <div className="lbfilter">
           <label htmlFor="lbfilter">{t("Permainan")}</label>
           <select id="lbfilter" className="field" value={filter} onChange={(e) => setFilter(e.target.value)} data-testid="filter-select">
@@ -161,8 +161,8 @@ function MultiSection({ game, d, pid, ev, loading }) {
           <h3>{t("Padanan terkini")}</h3>
           <ul className="recent" data-testid={"recent-" + game}>
             {recent.map((m) => (
-              <li key={m.id} data-match={m.id}>
-                <div className="rmh"><b>{m.code}</b> · {when(m.at)} · {settingsText(game, m)} · {t("{n} pemain", { n: m.n })}</div>
+              <li key={m.ref} data-match={m.ref}>
+                <div className="rmh"><b>{m.ref}</b> · {when(m.at)} · {settingsText(game, m)} · {t("{n} pemain", { n: m.n })}</div>
                 <div className="rmr">
                   {m.results.filter((r) => r.rank && (game === "dice" || r.rank <= 3)).map((r) => <span key={r.pid}>{medal(r.rank)} {r.name} <small>({r.score}{game === "number" ? " " + t("menang") : game === "quiz" || game === "emoji" ? " " + t("betul") : ""})</small></span>)}
                   {!m.results.some((r) => r.rank) && <span>{t("Tiada pemain sampai sasaran.")}</span>}
@@ -210,7 +210,7 @@ function Podium({ id, rows, keyOf, sub, nameOf }) {
         <div className="podwho">
           {shown.map((r) => <div key={r.pid || nameOf(r)}><b>{nameOf(r)}</b><small>{sub(r)}</small></div>)}
           {who.length > shown.length && <small>+{who.length - shown.length}</small>}
-          {who.length === 0 && <small aria-hidden="true">—</small>}
+          {who.length === 0 && <small>{t("Tidak diberikan")}</small>}
         </div>
         <div className="podblock"><span aria-hidden="true">{MEDAL[n - 1]}</span><span className="sr">{t("Tempat {n}", { n })}</span></div>
       </div>

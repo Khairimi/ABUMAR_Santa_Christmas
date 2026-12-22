@@ -150,7 +150,8 @@ console.log("\n== Number game: timeouts, inactivity, 23 players");
 
 console.log("\n== Match ids, admin control, separation");
 const allB = [await board("dice"), await board("gifts"), await board("number")];
-ok(allB.every((b) => b.recent.every((m) => b.recent.filter((x) => x.id === m.id).length === 1)), "no duplicate match ids in any board");
+ok(allB.every((b) => b.recent.every((m) => b.recent.filter((x) => x.ref === m.ref).length === 1)), "no duplicate match references in any board");
+ok(allB.every((b) => b.recent.every((m) => !("code" in m) && !("id" in m) && /^M-[0-9A-F]{8}$/.test(m.ref))), "public match summaries carry a safe reference, never the private room code or id");
 const adm = await call("/api/admin/leaderboard", { cookie }); ok(adm.j.matches.some((m) => m.game === "gifts") && adm.j.matches.some((m) => m.game === "number"), "admin sees matches of the new games");
 const gm = adm.j.matches.find((m) => m.game === "gifts");
 ok((await call("/api/admin/action", { method: "POST", body: { action: "dice-clear", game: "gifts", confirm: "KOSONGKAN" } })).status === 401, "clearing a game's results needs admin login");

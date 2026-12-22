@@ -30,7 +30,8 @@ let cb = (await call("/api/scores?game=catcher")).j;
 ok(Array.isArray(cb.legacy) && cb.legacy.some((e) => e.nick === "UiBot" && e.score === 777), "legacy 'UiBot' is returned in the separate legacy list");
 ok(!cb.top.some((e) => e.nick === "UiBot" || e.nick === "Adam"), "legacy scores are NOT ranked and NOT matched to a participant automatically (even 'Adam' = a roster name)");
 ok(cb.total === cb.top.length, "total counts identified players only");
-const sub = await call("/api/scores", { method: "POST", body: { game: "catcher", pid: "p22", score: 200, ms: 30000 } });
+const st0 = await call("/api/scores", { method: "POST", body: { action: "start", game: "catcher" } });
+const sub = await call("/api/scores", { method: "POST", body: { game: "catcher", pid: "p22", score: 200, ms: 30000, run: st0.j.run } });
 cb = (await call("/api/scores?game=catcher")).j;
 ok(sub.status === 200 && cb.top.length === 1 && cb.top[0].nick === "Adam" && cb.top[0].score === 200 && cb.legacy.some((e) => e.nick === "Adam" && e.score === 500), "Adam (p22) plays: new identified entry; the old 'Adam' 500 stays untouched in legacy");
 
@@ -84,7 +85,7 @@ console.log("\n== Play again records round 2 as a separate match");
 await act(A.code, A.ps[0].token, { action: "again" }); await act(A.code, A.ps[0].token, { action: "start" }); await playOut(A.code, A.ps);
 for (let i = 0; i < 4; i++) await get(A.code, A.ps[i].token);
 let d2 = await dice(); ok(d2.total === 2, "round 2 = second match");
-ok(new Set(d2.recent.map((x) => x.id)).size === 2, "two different match ids");
+ok(new Set(d2.recent.map((x) => x.ref)).size === 2, "two different match references");
 ok(d2.top.reduce((a, s) => a + s.games, 0) === 8, "8 player-games across the two 4-player matches");
 
 console.log("\n== Winner format 'first' and 'full' are respected; different targets never summed");
@@ -109,7 +110,8 @@ ok(d4.total === 5, "5 matches");
 
 console.log("\n== Admin: dice delete / clear (confirmation) and scores GET has no secrets");
 ok((await admin({ action: "dice-clear" })).status === 400, "dice-clear needs KOSONGKAN");
-const delId = d4.recent[d4.recent.length - 1].id;
+const adm2 = (await call("/api/admin/leaderboard", { cookie })).j; const refOf = d4.recent[d4.recent.length - 1].ref; // admin sees the real id; the public view only a safe reference
+const delId = adm2.matches.find((m) => m.at === d4.recent[d4.recent.length - 1].at && m.game === "dice").id; ok(!!refOf && !!delId, "admin can map a public reference to the match");
 ok((await admin({ action: "dice-delete", id: delId })).status === 200 && (await dice()).total === 4, "admin deletes one match");
 const tot = d4.top.reduce((a, s) => a + s.games, 0);
 ok((await admin({ action: "dice-clear", confirm: "KOSONGKAN" })).status === 200 && (await dice()).total === 0, "admin clears the dice results");

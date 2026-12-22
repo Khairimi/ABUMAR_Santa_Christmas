@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { saveDevice, submitScore, getDeviceBest } from "../lib/clientScores";
+import { saveDevice, submitScore, getDeviceBest, currentRun } from "../lib/clientScores";
 import { t } from "../lib/i18n";
 import ParticipantSelect, { useRoster } from "./ParticipantSelect";
 import { useLang } from "./LangProvider";
@@ -20,7 +20,7 @@ export default function ScoreBox({ game, score, ms, mode }) {
     const name = (list || []).find((p) => p.id === pid)?.name || "";
     setState({ busy: true, msg: "", kind: "" });
     saveDevice(game, pid, name, score);
-    const r = await submitScore({ game, pid, score, ms, mode });
+    const r = await submitScore({ game, pid, score, ms, mode, run: await currentRun(game) });
     if (r.ok) {
       setBest(getDeviceBest(game));
       setState({ busy: false, kind: "ok", msg: `${r.improved ? t("Skor dihantar!") : t("Skor terbaik anda masih {best}.", { best: r.best })} ${t("Kedudukan anda: #{rank} daripada {total}.", { rank: r.rank, total: r.total })}` });

@@ -1,10 +1,11 @@
 // Game leaderboard API. Uses the ssgame: namespace plus the PUBLIC roster (ids and names of active participants).
 // It never reads PINs, assignments, reveal history or admin data, so a game can never weaken Secret Santa security.
+import { randomBytes } from "node:crypto";
 import { db, GK } from "../../../lib/store";
 import { GAMES, validateSubmission } from "../../../lib/scores";
 import { roster, whoIs, PID_RE } from "../../../lib/roster";
 import { allMatches } from "../../../lib/rooms/matches";
-import { standings, recent, forGame, champion, inSeason, MULTI_GAMES } from "../../../lib/rooms/results";
+import { standings, recent, forGame, champion, inSeason, publicMatch, MULTI_GAMES } from "../../../lib/rooms/results";
 import { seasonOf, scheduleNow } from "../../../lib/schedule";
 import { json, fail, readBody, sameOriginJson, hit, clientIp } from "../../../lib/security";
 
@@ -38,7 +39,7 @@ export async function GET(req) {
     }
     if (MULTI_GAMES.includes(game)) { // multiplayer: ranked per game, never mixed
       const ms = inSeason(forGame(await allMatches(), game), season);
-      return json({ game, season, shared: true, total: ms.length, top: standings(ms, names).slice(0, 50), recent: recent(ms, 10).map((m) => ({ ...m, results: m.results.map((r) => ({ ...r, name: names[r.pid] || r.name })) })) });
+      return json({ game, season, shared: true, total: ms.length, top: standings(ms, names).slice(0, 50), recent: recent(ms, 10).map((m) => ({ ...publicMatch(m), results: m.results.map((r) => ({ ...r, name: names[r.pid] || r.name })) })) });
     }
     if (!GAMES[game]) return json({ error: "Permainan tidak sah." }, 400);
     const hist = (await db().hgetall(GK.board(game))) || {}, ev = (await db().hgetall(GK.boardEv(game))) || {};
@@ -57,21 +58,43 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     if (!sameOriginJson(req)) return json({ error: "Permintaan tidak sah." }, 400);
-    const sub = validateSubmission(await readBody(req));
+    const body = await readBody(req);
+    if (body && body.action === "start") { // the server stamps the run (game + season) when play STARTS
+      if (!GAMES[body.game]) return json({ error: "Permainan tidak sah." }, 400);
+      if ((await hit(GK.rate("rs:" + clientIp(req)), 600)) > 120) return json({ error: "Terlalu banyak penghantaran. Cuba lagi sebentar." }, 429);
+      const run = randomBytes(16).toString("hex");
+      await db().set(GK.run(run), { game: body.game, season: seasonOf(scheduleNow()), at: Date.now() }, { ex: 2 * 60 * 60 });
+      return json({ ok: true, run });
+    }
+    const sub = validateSubmission(body);
     if (sub.error) return json({ error: sub.error }, 400);
     const who = await whoIs(sub.pid); // server-side check: only an active family participant can have a score
     if (!who) return json({ error: "Nama tidak sah. Pilih nama anda daripada senarai." }, 400);
 
     const d = db();
+    // Run binding: the score must belong to a run that THIS server started for THIS game; its season is the one stamped at start.
+    // (Not cheat-proof: a determined player can still fake a score for a real run. This only fixes season attribution and blocks forged/duplicate run IDs.)
+    const runId = body && typeof body.run === "string" && /^[a-f0-9]{32}$/.test(body.run) ? body.run : "";
+    const run = runId ? await d.get(GK.run(runId)) : null;
+    if (!run || run.game !== sub.game) return json({ error: "Sesi permainan tidak sah atau tamat tempoh. Mainkan semula untuk menghantar skor." }, 400);
+    const needMs = process.env.NODE_ENV !== "production" && process.env.GAME_RUN_NO_MINTIME === "1" ? 0 : sub.ms - 3000;
+    if (Date.now() - run.at < needMs) return json({ error: "Masa permainan tidak sepadan." }, 400);
+    const claimed = await d.set(GK.runDone(runId), { pid: sub.pid, score: sub.score, at: Date.now() }, { nx: true, ex: 2 * 60 * 60 });
+    let again = false;
+    if (!claimed) { // same run already completed: identical resubmission is harmless, anything else is refused
+      const prev = await d.get(GK.runDone(runId));
+      if (!prev || prev.pid !== sub.pid || prev.score !== sub.score) return json({ error: "Skor untuk sesi ini sudah dihantar." }, 409);
+      again = true;
+    }
     if ((await hit(GK.rate(clientIp(req)), 600)) > SUBMITS_PER_10_MIN) {
       return json({ error: "Terlalu banyak penghantaran. Cuba lagi sebentar." }, 429);
     }
 
-    // Attribution: the server only sees the SUBMISSION time of a single-player score, so a run started just before 4 PM but submitted after counts as event.
-    const key = boardKey(sub.pid), board = seasonOf(scheduleNow()) === "event" ? GK.boardEv(sub.game) : GK.board(sub.game);
+    // Season = the season stamped when the run STARTED (so a run that crosses 4 PM keeps its start season).
+    const key = boardKey(sub.pid), board = run.season === "event" ? GK.boardEv(sub.game) : GK.board(sub.game);
     const prev = await d.hget(board, key);
     let improved = false;
-    if (!prev) {
+    if (again) { /* already counted */ } else if (!prev) {
       if ((await d.hlen(board)) >= MAX_ENTRIES) return json({ error: "Papan markah penuh buat masa ini." }, 507);
       improved = true;
     } else if (sub.score > prev.score) improved = true;
