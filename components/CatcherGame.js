@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { W, H, DURATION, SANTA_W, SANTA_Y, GIFT, createState, step } from "../lib/catcher";
+import { W, H, DURATION, BASKET_W, BASKET_Y, GIFT, createState, step } from "../lib/catcher";
 import { sfx, useAudio } from "../lib/sound";
 import ScoreBox from "./ScoreBox";
 import { beginRun } from "../lib/clientScores";
@@ -8,17 +8,27 @@ import { t } from "../lib/i18n";
 import { useLang } from "./LangProvider";
 
 function drawScene(ctx, s) {
-  // night sky
+  // family-gathering party hall: warm ivory wall, burgundy bunting, balloons, confetti
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#12362A"); g.addColorStop(1, "#20543C");
+  g.addColorStop(0, "#FFF3DC"); g.addColorStop(1, "#F3DDB0");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "rgba(249,245,235,.55)";
-  for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.arc((i * 83) % W, (i * 47) % (H - 120) + 6, 1.4 + (i % 3) * 0.5, 0, 7); ctx.fill(); }
-  ctx.fillStyle = "#E8C97A"; ctx.beginPath(); ctx.arc(W - 52, 54, 22, 0, 7); ctx.fill();
-  ctx.fillStyle = "#12362A"; ctx.beginPath(); ctx.arc(W - 44, 48, 20, 0, 7); ctx.fill();
-  // ivory ground
-  ctx.fillStyle = "#F9F5EB";
-  ctx.beginPath(); ctx.moveTo(0, H - 24); ctx.quadraticCurveTo(W * 0.3, H - 40, W * 0.6, H - 26); ctx.quadraticCurveTo(W * 0.85, H - 16, W, H - 30); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  const cols = ["#691A2C", "#D9BA76", "#173F30"];
+  for (let i = 0; i < 9; i++) { // bunting flags along a gentle string
+    const fx = 14 + i * (W - 28) / 8, fy = 10 + Math.sin((i / 8) * Math.PI) * 14;
+    ctx.fillStyle = cols[i % 3]; ctx.beginPath(); ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy); ctx.lineTo(fx, fy + 28); ctx.fill();
+  }
+  for (let i = 0; i < 22; i++) { // confetti dots
+    ctx.fillStyle = cols[i % 3]; ctx.globalAlpha = 0.28;
+    ctx.beginPath(); ctx.arc((i * 83) % W, ((i * 47) % (H - 160)) + 60, 2 + (i % 3), 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const [bx, by, c] of [[34, 92, "#691A2C"], [W - 36, 120, "#173F30"], [W - 70, 70, "#D9BA76"]]) { // balloons
+    ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(bx, by, 14, 18, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(60,40,30,.4)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, by + 18); ctx.lineTo(bx + 4, by + 52); ctx.stroke();
+  }
+  // forest-green floor
+  ctx.fillStyle = "#173F30";
+  ctx.beginPath(); ctx.moveTo(0, H - 24); ctx.quadraticCurveTo(W * 0.3, H - 34, W * 0.6, H - 26); ctx.quadraticCurveTo(W * 0.85, H - 18, W, H - 28); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
 
   // gifts
   for (const gf of s.gifts) {
@@ -31,7 +41,7 @@ function drawScene(ctx, s) {
   }
 
   // Gift basket (original, neutral)
-  const x = s.santaX, y = SANTA_Y;
+  const x = s.basketX, y = BASKET_Y;
   ctx.fillStyle = "#8a5a32"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - 36, y + 4, 72, 36, [4, 4, 16, 16]); else ctx.rect(x - 36, y + 4, 72, 36); ctx.fill();
   ctx.strokeStyle = "#5e3b1f"; ctx.lineWidth = 2; for (let i = -24; i <= 24; i += 12) { ctx.beginPath(); ctx.moveTo(x + i, y + 6); ctx.lineTo(x + i, y + 38); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(x - 36, y + 20); ctx.lineTo(x + 36, y + 20); ctx.stroke();

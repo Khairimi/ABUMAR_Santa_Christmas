@@ -209,6 +209,23 @@ export default function Admin() {
     const r = await call("/api/admin/integrity");
     if (r.ok) setIntegrity(r); else if (!r.expired) setNote({ kind: "err", text: t(r.error) || t("Semakan gagal.") });
   }, [call]);
+  const [centre, setCentre] = useState(null), [bd, setBd] = useState(null), [bdText, setBdText] = useState(""), [bdConsent, setBdConsent] = useState(false);
+  const loadCentre = useCallback(async () => {
+    const [a, b] = await Promise.all([call("/api/admin/event-centre"), call("/api/admin/birthdays")]);
+    if (a.ok) setCentre(a); if (b.ok) setBd(b);
+    const f = await call("/api/admin/feedback"); if (f.ok) setFb(f);
+  }, [call]);
+  const importBd = async () => { // lines: Nama, bulan, hari[, tahun[, id peserta]]
+    const rows = bdText.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const [name, month, day, year, pid] = l.split(",").map((x) => x.trim()); return { name, month: Number(month), day: Number(day), year: year ? Number(year) : undefined, pid: pid || undefined, consent: bdConsent }; });
+    const r = await act({ action: "import", consent: bdConsent, rows }, null, "/api/admin/birthdays");
+    if (r) { setNote({ kind: "ok", text: t("{n} orang diimport.", { n: r.count }) }); setBdText(""); loadCentre(); }
+  };
+  const [fb, setFb] = useState(null);
+  const [avatars, setAvatars] = useState(null);
+  const loadAvatars = useCallback(async () => {
+    const r = await call("/api/admin/avatars");
+    if (r.ok) setAvatars(r.rows || []); else if (!r.expired) setNote({ kind: "err", text: t(r.error) || t("Gagal memuatkan data.") });
+  }, [call]);
   const loadBoards = useCallback(async () => {
     const r = await call("/api/admin/leaderboard");
     const pr = await call("/api/participants");
@@ -219,7 +236,9 @@ export default function Admin() {
     if (phase !== "dash") return;
     if (tab === "integriti") loadIntegrity();
     if (tab === "markah") loadBoards();
-  }, [tab, phase, loadIntegrity, loadBoards]);
+    if (tab === "avatar") loadAvatars();
+    if (tab === "acara") loadCentre();
+  }, [tab, phase, loadIntegrity, loadBoards, loadAvatars, loadCentre]);
 
   const revealFull = useCallback(async () => {
     const r = await call("/api/admin/results");
@@ -251,9 +270,9 @@ export default function Admin() {
     expire(t("Anda telah log keluar."));
   }
 
-  async function act(body, okText) {
+  async function act(body, okText, path = "/api/admin/action") {
     setBusy(true);
-    const r = await call("/api/admin/action", body);
+    const r = await call(path, body);
     setBusy(false);
     if (r.expired) return null;
     if (!r.ok) { setNote({ kind: "err", text: t(r.error) || t("Tindakan gagal.") }); await refresh(true); return null; }
@@ -408,7 +427,7 @@ export default function Admin() {
         {note && <div className={"msg " + (note.kind === "ok" ? "ok" : "err")} role="status" onClick={() => setNote(null)}>{note.text}</div>}
 
         <div className="atabs" role="tablist" aria-label={t("Bahagian pentadbir")}>
-          {[["ringkasan", t("Ringkasan")], ["peserta", t("Peserta")], ["integriti", t("Integriti")], ["keputusan", t("Keputusan")], ["santa", t("Pemberi Misteri")], ["markah", t("Skor Game")]].map(([k, l]) => (
+          {[["ringkasan", t("Ringkasan")], ["peserta", t("Peserta")], ["integriti", t("Integriti")], ["keputusan", t("Keputusan")], ["santa", t("Pemberi Misteri")], ["markah", t("Skor Game")], ["avatar", t("Gambar Profil")], ["acara", t("Acara")]].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={"atab" + (tab === k ? " on" : "")} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -699,6 +718,68 @@ export default function Admin() {
           );
         })()}
 
+        {tab === "acara" && (
+          <>
+            <section className="card" data-testid="event-centre">
+              <h2>{t("Pusat Kawalan Acara")}</h2>
+              {!centre ? <p>{t("Memuatkan…")}</p> : (
+                <>
+                  <p className="small">{t("Paparan baca sahaja. Tiada kod bilik, soalan, tarikh lahir atau maklumat hadiah dipaparkan di sini.")}</p>
+                  <ul className="small">
+                    <li>{t("Permainan baharu dibuka: {x}", { x: new Date(centre.eventStart).toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" }) })}</li>
+                    <li>{t("Pemberi Misteri dibuka: {x}", { x: new Date(centre.santaAt).toLocaleString("en-GB", { timeZone: "Asia/Kuala_Lumpur" }) })}</li>
+                    {centre.games.map((g) => <li key={g.id}>{g.locked ? "🔒" : "✅"} {g.name}</li>)}
+                    <li data-testid="ec-totals">{t("{m} perlawanan acara · {p} pemain", { m: centre.totals.matches, p: centre.totals.players })}</li>
+                    <li>{t("Gambar menunggu kelulusan: {n}", { n: centre.admin.pendingAvatars })} · {t("Penilaian diterima: {n}", { n: centre.admin.feedbackCount })}</li>
+                  </ul>
+                  <p><a className="btnlink" href="/event-tv" target="_blank" rel="noreferrer" data-testid="open-tv">{t("Buka Siaran TV")}</a> <button className="btn small ghost" onClick={loadCentre}>{t("Segarkan")}</button></p>
+                </>
+              )}
+            </section>
+            <section className="card" data-testid="fb-admin">
+              <h2>{t("Penilaian Pengguna")}</h2>
+              {!fb ? <p>{t("Memuatkan…")}</p> : !fb.count ? <p className="small" data-testid="fb-empty">{t("Belum ada penilaian.")}</p> : (
+                <>
+                  <p data-testid="fb-summary">{t("{n} penilaian · purata {a} / 5", { n: fb.count, a: fb.avg })} · {fb.dist.map((c, i) => `${i + 1}★ ${c}`).join("  ")}</p>
+                  <ul className="small">{fb.items.filter((i) => i.message).map((i, k) => <li key={k}><b>{i.name}</b> ({i.rating}★): {i.message}</li>)}</ul>
+                  <a className="btnlink" href="/api/admin/feedback?format=csv" data-testid="fb-csv">{t("Eksport CSV")}</a>
+                </>
+              )}
+            </section>
+            <section className="card" data-testid="bday-admin">
+              <h2>{t("Data Guess Family Birthday")}</h2>
+              <p className="small">{t("Hanya pentadbir. Import hanya dengan persetujuan setiap orang. Tarikh disimpan di pelayan sahaja dan tidak pernah dipaparkan semula di sini atau kepada pemain, kecuali sebagai satu soalan.")}</p>
+              <p data-testid="bday-count">{bd ? t("Disimpan: {n} orang ({y} dengan tahun)", { n: bd.count, y: bd.withYear }) : t("Memuatkan…")}</p>
+              {bd && bd.items.length > 0 && <p className="small">{bd.items.map((i) => i.name).join(", ")}</p>}
+              <label htmlFor="bd-text">{t("Satu baris setiap orang: Nama, bulan, hari, tahun (pilihan), id peserta (pilihan, cth p05)")}</label>
+              <textarea id="bd-text" className="field" rows={6} value={bdText} onChange={(e) => setBdText(e.target.value)} data-testid="bd-text" />
+              <label className="chk"><input type="checkbox" checked={bdConsent} onChange={(e) => setBdConsent(e.target.checked)} data-testid="bd-consent" /> {t("Saya sahkan setiap orang dalam senarai ini telah memberi persetujuan.")}</label>
+              <div className="row"><button className="btn" disabled={busy || !bdConsent || !bdText.trim()} onClick={importBd} data-testid="bd-import">{t("Import (gantikan semua)")}</button>
+                <button className="btn ghost" disabled={busy || !bd || !bd.count} onClick={() => setConfirm({ title: t("Padam data tarikh lahir?"), text: t("Semua tarikh lahir yang diimport dipadam. Tidak boleh dibatalkan."), run: async () => { await act({ action: "clear", confirm: "PADAM" }, t("Data dipadam."), "/api/admin/birthdays"); loadCentre(); } })} data-testid="bd-clear">{t("Padam semua")}</button></div>
+            </section>
+          </>
+        )}
+
+        {tab === "avatar" && (
+          <section className="card" data-testid="admin-avatars">
+            <h2>{t("Gambar Profil")}</h2>
+            <p className="small">{t("Gambar hanya dipaparkan kepada orang lain jika pemilik bersetuju DAN anda meluluskan. Untuk kanak-kanak, luluskan hanya selepas penjaga bersetuju. Gambar yang diproses sahaja ditunjukkan di sini.")}</p>
+            {!avatars ? <p>{t("Memuatkan…")}</p> : !avatars.length ? <p className="center" data-testid="avatars-empty">{t("Tiada gambar profil dimuat naik.")}</p> : (
+              <ul className="avlist">{avatars.map((a) => (
+                <li key={a.pid} data-testid={"avrow-" + a.pid}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/admin/avatars?img=${a.pid}&v=${a.v}`} alt="" width={64} height={64} className="avimg" />
+                  <div><b>{a.name}</b><br /><span className="small">{a.share ? t("Pemilik bersetuju dipaparkan") : t("Pemilik belum bersetuju (peribadi)")} · {a.approved ? t("Diluluskan") : t("Belum diluluskan")}</span></div>
+                  <div className="row">
+                    <button className="btn small" disabled={busy || a.approved} onClick={async () => { await act({ action: "avatar-approve", pid: a.pid, on: true }, t("Gambar diluluskan.")); loadAvatars(); }} data-testid={"av-approve-" + a.pid}>{t("Luluskan")}</button>
+                    <button className="btn small ghost" disabled={busy || !a.approved} onClick={async () => { await act({ action: "avatar-approve", pid: a.pid, on: false }, t("Kelulusan ditarik balik.")); loadAvatars(); }} data-testid={"av-unapprove-" + a.pid}>{t("Tarik balik")}</button>
+                    <button className="btn small ghost" disabled={busy} onClick={() => setConfirm({ title: t("Buang gambar {name}?", { name: a.name }), text: t("Gambar dipadam dan pemilik perlu memuat naik semula. Tidak boleh dibatalkan."), run: async () => { await act({ action: "avatar-remove", pid: a.pid }, t("Gambar dibuang.")); loadAvatars(); } })} data-testid={"av-remove-" + a.pid}>{t("Buang")}</button>
+                  </div>
+                </li>))}</ul>
+            )}
+          </section>
+        )}
+
         {tab === "markah" && (
           <>
             <div className="msg info">{t("Skor permainan disimpan berasingan daripada pertukaran hadiah. Anda boleh memadam nama yang tidak sesuai atau mengosongkan papan.")}</div>
@@ -726,7 +807,7 @@ export default function Admin() {
                 </tbody></table>
               </section>
             ))}
-            {boards && [["dice", "Family Dice Race"], ["gifts", "Mystery Gift Battle"], ["number", "Guess the Secret Number"], ["quiz", "ABUMAR Family Quiz"], ["emoji", "Emoji Challenge"]].map(([mg, mname]) => {
+            {boards && [["dice", "Family Dice Race"], ["gifts", "Mystery Gift Battle"], ["number", "Guess the Secret Number"], ["quiz", "ABUMAR Family Quiz"], ["emoji", "Emoji Challenge"], ["birthday", "Guess Family Birthday"]].map(([mg, mname]) => {
               const list = matches.filter((m) => (m.game || "dice") === mg);
               return (
                 <section className="card" key={mg} data-testid={"admin-board-" + mg}>

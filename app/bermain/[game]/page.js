@@ -11,6 +11,7 @@ const PAGES = {
   hadiah: { game: "gifts", title: "Mystery Gift Battle", sub: "Pilih kotak hadiah misteri. Siapa paling bertuah?" },
   kuiz: { game: "quiz", title: "ABUMAR Family Quiz", sub: "Semua menjawab serentak di telefon masing-masing." },
   emoji: { game: "emoji", title: "Emoji Challenge", sub: "Teka maksud gabungan emoji. Cepat dan seronok!" },
+  lahir: { game: "birthday", title: "Guess Family Birthday", sub: "Teka hari lahir ahli keluarga. Rasmi, peribadi dan perlu log masuk." },
   nombor: { game: "number", title: "Guess the Secret Number", sub: "Teka nombor rahsia dengan bantuan petunjuk lebih tinggi atau lebih rendah." },
 };
 export default function RoomPage() {

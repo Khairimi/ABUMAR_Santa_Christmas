@@ -1,5 +1,7 @@
 # Phase B browser tests (375px, FRESH server): invite bar, WhatsApp/QR, invite links, scanner (fake camera), countdown overlay.
 import os, json, base64, subprocess, urllib.parse
+import sys; sys.path.insert(0, os.path.dirname(__file__))
+from _ui import choose
 from playwright.sync_api import sync_playwright
 BASE=os.environ.get("BASE","http://localhost:4801"); P=F=0
 def ok(c,m):
@@ -15,7 +17,7 @@ def cam(data):  # fake camera: a canvas stream that shows the QR; counts stopped
     const draw=()=>{x.fillStyle='#fff';x.fillRect(0,0,480,480);if(im.complete)x.drawImage(im,40,40,400,400)};setInterval(draw,100);draw();
     const s=c.captureStream(10);s.getTracks().forEach(t=>{const o=t.stop.bind(t);t.stop=()=>{window.__stops++;o()}});return s}})()""" % json.dumps(data)
 def pick(pg,name):
-    pg.wait_for_function("document.querySelectorAll('#r-pid option').length>=24"); pg.select_option("#r-pid",label=name)
+    choose(pg,name)
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
     def new(init=None):

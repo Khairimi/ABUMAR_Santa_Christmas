@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     print("\n== Loudness (rendered offline, no speakers needed)")
     c=br.new_context(); pg=c.new_page(); pg.goto("about:blank")
     r=pg.evaluate("""async (src)=>{
-      const M=new Function(src+";return {playStep,EIGHTH,LOOP_STEPS,musicBox,sleighBell,softTone,midiToHz}")();
+      const M=new Function(src+";return {playStep,EIGHTH,LOOP_STEPS,musicBox,shakerChime,softTone,midiToHz}")();
       const measure=async(fn,secs)=>{const sr=44100;const o=new OfflineAudioContext(1,sr*secs,sr);const bus=o.createGain();bus.gain.value=fn.vol;bus.connect(o.destination);fn.run(o,bus,M);const b=await o.startRendering();const d=b.getChannelData(0);let pk=0,s=0;for(const x of d){const a=Math.abs(x);if(a>pk)pk=a;s+=x*x}return {peak:pk,rms:Math.sqrt(s/d.length)}};
       const music=await measure({vol:0.10,run:(o,bus,M)=>{for(let i=0;i<M.LOOP_STEPS;i++)M.playStep(o,bus,i,0.05+i*M.EIGHTH)}},Math.ceil(M.LOOP_STEPS*M.EIGHTH)+3);
       const fx=await measure({vol:0.32,run:(o,bus,M)=>{[79,83,86,91].forEach((m,i)=>M.musicBox(o,bus,M.midiToHz(m),0.05+i*0.06,0.35,0.5))}},2);

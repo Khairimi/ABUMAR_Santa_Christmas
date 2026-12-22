@@ -41,7 +41,7 @@ export async function POST(req) {
       const ranked = b.mode !== "practice"; // ranked unless the host explicitly chose practice
       if (ranked && !authOptional() && profPid(req) !== who.id) return json({ error: "Log masuk dahulu dengan kod rahsia anda untuk bermain bermarkah.", needLogin: true }, 401);
       const r = await createRoom({ gameId: typeof b.game === "string" ? b.game : "dice", who, visibility: b.visibility, requireReady: b.requireReady, ranked });
-      if (r.error) return json({ error: r.error, locked: r.locked }, r.code);
+      if (r.error) return json({ error: r.error, locked: r.locked, needLogin: r.needLogin }, r.code);
       return json({ ok: true, code: r.room.code, token: r.token, room: viewFor(r.room, r.me) });
     }
     if (b.action === "join") {

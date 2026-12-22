@@ -1,0 +1,35 @@
+// V4 P2: feedback, certificate, Event TV / admin centre privacy, PWA assets. Run WITHOUT GAME_AUTH_OPTIONAL on a fresh server. Synthetic data only.
+const BASE=process.env.BASE||"http://localhost:4800", PW=process.env.ADMIN_PASSWORD||"testadmin-pass-123";
+let P=0,F=0; const ok=(c,m)=>{c?P++:F++;console.log(c?"  PASS":"  FAIL",m)};
+let ipn=10; const ip=()=>"10.8."+Math.floor(ipn/250)+"."+(ipn++%250+1);
+async function call(path,{method="GET",body,cookie}={}){const h={origin:BASE,"x-forwarded-for":ip()};if(body!==undefined)h["content-type"]="application/json";if(cookie)h.cookie=cookie;
+  const r=await fetch(BASE+path,{method,headers:h,body:body!==undefined?JSON.stringify(body):undefined});const text=await r.text();let j={};try{j=JSON.parse(text)}catch{}return{status:r.status,j,text,type:r.headers.get("content-type")||"",set:r.headers.get("set-cookie")||""}}
+const adm=await call("/api/admin/login",{method:"POST",body:{password:PW}}); const ac=adm.set.split(";")[0];
+const pins=(await call("/api/admin/action",{method:"POST",cookie:ac,body:{action:"pin",all:true}})).j.pins;
+const login=async(pid)=>(await call("/api/profile/session",{method:"POST",body:{action:"login",pid,pin:pins[pid]}})).set.split(";")[0];
+const A=await login("p01"), B=await login("p02");
+console.log("== Feedback");
+ok((await call("/api/feedback")).status===401,"guest cannot read feedback");
+ok((await call("/api/feedback",{method:"POST",body:{rating:5}})).status===401,"guest cannot rate");
+ok((await call("/api/feedback",{method:"POST",cookie:A,body:{rating:0}})).status===400&&(await call("/api/feedback",{method:"POST",cookie:A,body:{rating:6}})).status===400&&(await call("/api/feedback",{method:"POST",cookie:A,body:{rating:2.5}})).status===400,"rating must be an integer 1-5");
+ok((await call("/api/feedback",{method:"POST",cookie:A,body:{rating:4,message:"x".repeat(501)}})).status===400,"message over 500 chars refused");
+ok((await call("/api/feedback",{method:"POST",cookie:A,body:{rating:4,message:"Seronok <b>sangat</b>"}})).j.mine.message==="Seronok bsangat/b","markup characters stripped");
+await call("/api/feedback",{method:"POST",cookie:A,body:{rating:5,message:"Terbaik"}});
+ok((await call("/api/feedback",{method:"POST",cookie:B,body:{rating:3,message:"",pid:"p01"}})).status===200,"second player rates (a body pid is ignored)");
+const ag=await call("/api/admin/feedback",{cookie:ac}); ok(ag.j.count===2&&ag.j.avg===4&&ag.j.dist[4]===1&&ag.j.dist[2]===1,"upsert: one record per player (p01 replaced 4 with 5): count 2, avg 4, distribution right");
+ok((await call("/api/admin/feedback")).status===401&&(await call("/api/admin/feedback",{cookie:A})).status===401,"aggregate is admin-only (a participant session is not admin)");
+ok((await call("/api/admin/feedback?format=csv",{cookie:ac})).type.includes("text/csv"),"admin CSV export");
+await call("/api/feedback",{method:"POST",cookie:B,body:{action:"remove"}}); ok((await call("/api/admin/feedback",{cookie:ac})).j.count===1,"removal deletes the player's own rating");
+console.log("\n== Certificate");
+ok((await call("/api/certificate")).status===401,"guest gets no certificates");
+const c=await call("/api/certificate",{cookie:A}); ok(c.status===200&&c.j.items.length===0,"no recorded wins -> no certificate (nothing is invented)");
+console.log("\n== Event TV and admin centre");
+const tv=await call("/api/event-tv"); ok(tv.status===200&&tv.j.ok&&Array.isArray(tv.j.top)&&tv.j.games.some(g=>g.id==="birthday"),"public TV aggregate answers");
+ok(!/"code"|"pin"|"opts"|assign|birth|"q"/i.test(tv.text.replace(/birthday/gi,"")),"TV payload has no room codes, PINs, questions, assignments or birthdays");
+const ec=await call("/api/admin/event-centre"); ok(ec.status===401,"admin centre needs admin"); const ec2=await call("/api/admin/event-centre",{cookie:ac}); ok(ec2.status===200&&ec2.j.admin&&typeof ec2.j.admin.pendingAvatars==="number","admin centre aggregates");
+ok((await call("/event-tv")).status===200,"/event-tv page loads without login");
+console.log("\n== PWA");
+const mf=await call("/manifest.webmanifest"); ok(mf.status===200&&/Family Gathering/.test(mf.text)&&!/santa|christmas|noel/i.test(mf.text),"manifest present and neutral");
+for(const i of ["icon-192","icon-512","maskable-512","apple-touch-icon"]) ok((await fetch(BASE+"/icons/"+i+".png")).status===200,"icon "+i);
+const sw=await (await fetch(BASE+"/sw.js")).text(); ok(/_next\/static/.test(sw)&&!/skipWaiting|clients\.claim/.test(sw.replace(/\/\*[\s\S]*?\*\//g,""))&&!/\/api\//.test(sw.replace(/\/\*[\s\S]*?\*\//g,"")),"service worker caches static assets only: no API, no skipWaiting/claim");
+console.log(`\n${P} passed, ${F} failed`); process.exit(F?1:0);

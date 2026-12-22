@@ -1,4 +1,5 @@
 import AuthHost from "../components/AuthHost";
+import PwaRegister from "../components/PwaRegister";
 import "./globals.css";
 import Snow from "../components/Snow";
 import Nav from "../components/Nav";
@@ -10,13 +11,14 @@ export const metadata = {
   title: { default: "Home — Family Gathering 2026", template: "%s" },
   description: "ABUMAR Gift Exchange · Family Gathering 2026",
   applicationName: "ABUMAR Gift Exchange",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#20543C",
+  themeColor: "#691A2C",
 };
 
 export default function RootLayout({ children }) {
@@ -26,7 +28,7 @@ export default function RootLayout({ children }) {
         <LangProvider controls={<HeaderControls />}>
           <Snow />
           <Nav />
-          <AuthHost />
+          <AuthHost /><PwaRegister />
           <div id="kandungan" className="shell">
             {children}
             <Credit />

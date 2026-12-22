@@ -35,10 +35,11 @@ export default function RoundBoard({ room, act, busy, serverNow }) {
 
   if (room.status === "finished") {
     const quiz = room.game === "quiz";
-    const rows = (room.ranking || []).map((r) => ({ id: r.id, name: r.name, rank: r.left ? null : (room.cfg.format === "first" ? (r.rank === 1 ? 1 : null) : room.cfg.format === "top3" ? (r.rank <= 3 ? r.rank : null) : r.rank), label: t("{n} betul daripada {m}", { n: r.score, m: room.total }) }));
+    const pts = room.game === "birthday";
+    const rows = (room.ranking || []).map((r) => ({ id: r.id, name: r.name, rank: r.left ? null : (room.cfg.format === "first" ? (r.rank === 1 ? 1 : null) : room.cfg.format === "top3" ? (r.rank <= 3 ? r.rank : null) : r.rank), label: room.game === "birthday" ? t("{n} mata", { n: r.score }) : t("{n} betul daripada {m}", { n: r.score, m: room.total }) }));
     return <ResultScreen room={room} rows={rows} act={act} busy={busy} testid="round-final"
       settingsLine={`${t(room.gameName)} · ${quiz ? t("{n} soalan", { n: room.total }) : t("{n} pusingan", { n: room.total })} · ${t(FORMATS[room.cfg.format])}`}
-      ruleNote={t("Kedudukan ikut jawapan betul. Markah sama berkongsi kedudukan yang sama. Kelajuan tidak mempengaruhi markah.")} />;
+      ruleNote={pts ? t("Kedudukan ikut mata (100, 200 atau 300 bagi setiap jawapan betul). Markah sama berkongsi kedudukan yang sama. Kelajuan tidak mempengaruhi markah.") : t("Kedudukan ikut jawapan betul. Markah sama berkongsi kedudukan yang sama. Kelajuan tidak mempengaruhi markah.")} />;
   }
   if (!room.q) return <section className="card center"><p>{t("Memuatkan…")}</p></section>;
 

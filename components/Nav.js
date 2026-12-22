@@ -7,12 +7,12 @@ import { useLang } from "./LangProvider";
 import { useGameLock } from "../lib/lock";
 
 const items = () => [
-  { href: "/", label: t("Utama"), sub: "Gift Exchange", icon: "🎁" },
-  { href: "/bermain", label: t("Arcade"), sub: "Mini Games", icon: "🎮" },
-  { href: "/papan-markah", label: "Leaderboard", sub: "Family Scores", icon: "🏆" },
-  { href: "/profil", label: t("Profil"), sub: "Player", icon: "👤" },
+  { href: "/", label: t("Utama"), icon: "🎁" },
+  { href: "/bermain", label: t("Arcade"), icon: "🎮" },
+  { href: "/papan-markah", label: "Leaderboard", icon: "🏆" },
+  { href: "/profil", label: t("Profil"), icon: "👤" },
 ];
-const adminItem = () => ({ href: "/admin", label: t("Pentadbir"), sub: "Admin", icon: "🔐" });
+const adminItem = () => ({ href: "/admin", label: t("Pentadbir"), icon: "🔐" });
 
 // True only while the SERVER confirms an admin session for this browser (checked on every navigation, on focus and after login/logout).
 // Unknown/failed = not admin, so Admin never flashes before it is verified. This only changes what is shown; routes and actions stay server-protected.
@@ -44,13 +44,13 @@ export default function Nav() {
           <li key={it.href}>
             {lock ? (
               <span className={"navdis" + (active(it.href) ? " on" : "")} aria-disabled="true" role="link" data-testid={"navdis-" + it.href.replace(/\W/g, "") }>
-                <span className="ico" aria-hidden="true">{it.icon}</span><span className="lbl">{it.label}</span><span className="sub">{it.sub}</span>
+                <span className="ico" aria-hidden="true">{it.icon}</span><span className="lbl">{it.label}</span>
               </span>
             ) : (
             <Link href={it.href} className={active(it.href) ? "on" : ""} aria-current={active(it.href) ? "page" : undefined}>
               <span className="ico" aria-hidden="true">{it.icon}</span>
               <span className="lbl">{it.label}</span>
-              <span className="sub">{it.sub}</span>
+              
             </Link>
             )}
           </li>

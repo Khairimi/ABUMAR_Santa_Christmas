@@ -8,7 +8,7 @@ import { getPid } from "../../lib/who";
 import { t, getLang } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
 
-const TITLE = { dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
+const TITLE = { dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge", birthday: "Guess Family Birthday" };
 const initials = (n) => (n || "?").split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 const MEDAL = ["🥇", "🥈", "🥉"];
 const TITLES = { Newcomer: "Pemain Baharu", "Rising Star": "Bintang Meningkat", "Game Master": "Pakar Permainan", "Elite Player": "Pemain Elit", "ABUMAR Legend": "Legenda ABUMAR" };
@@ -166,7 +166,7 @@ export default function Profil() {
                   <div className="stat"><b>{st.games}</b><span>{t("Padanan")}</span></div>
                   <div className="stat"><b>{st.wins}</b><span>{t("Menang")}</span></div>
                   <div className="stat"><b>{st.winRate == null ? "—" : st.winRate + "%"}</b><span>{t("Kadar menang")}</span></div>
-                  <div className="stat"><b>{st.currentStreak}/{st.bestStreak}</b><span>{t("Rentetan (kini/terbaik)")}</span></div>
+                  <div className="stat"><b>{st.currentStreak}<small> / {st.bestStreak}</small></b><span>{t("Rentetan (kini / terbaik)")}</span></div>
                 </div>
                 <p data-testid="prof-medals">{MEDAL[0]} {st.gold} · {MEDAL[1]} {st.silver} · {MEDAL[2]} {st.bronze}</p>
                 {st.games === 0 && <p className="small">{t("Belum ada padanan berbilang pemain untuk paparan ini.")}</p>}

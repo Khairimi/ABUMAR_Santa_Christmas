@@ -22,7 +22,7 @@ import { t } from "../../lib/i18n";
 import { useLang } from "../LangProvider";
 
 // One board component per game (add future games here).
-const BOARDS = { dice: DiceBoard, gifts: GiftBoard, number: NumberBoard, quiz: RoundBoard, emoji: RoundBoard };
+const BOARDS = { dice: DiceBoard, gifts: GiftBoard, number: NumberBoard, quiz: RoundBoard, emoji: RoundBoard, birthday: RoundBoard };
 const POLL_MS = { lobby: 2500, playing: 1500, finished: 5000 };
 
 // Generic room shell: create/join, shared lobby, polling, reconnection. The game itself is drawn by BOARDS[room.game].
@@ -154,7 +154,7 @@ function OpenRooms({ game, pid, onJoin, busy }) {
   );
 }
 
-const GAME_NAMES = { dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
+const GAME_NAMES = { dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge", birthday: "Guess Family Birthday" };
 async function checkInvite(code, inv) {
   try { const r = await fetch(`/api/rooms?invite=1&code=${encodeURIComponent(code)}&inv=${encodeURIComponent(inv)}`, { cache: "no-store" }); return r.ok ? await r.json() : { valid: false, reason: "gone" }; } catch { return { valid: false, reason: "gone" }; }
 }
@@ -163,6 +163,7 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
   useLang();
   const auth = useAuth();
   const [pick, setPid] = useState(""); // practice only: the family member picked from the dropdown (display name; not authentication)
+  const official = game === "birthday";
   const pid = auth.ranked ? auth.pid : pick; // ranked: the VERIFIED participant, never the dropdown
   const [code, setCode] = useState("");
   const [inv, setInv] = useState("");
@@ -193,7 +194,11 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
       {msg && <div className="msg info" role="status">{msg}</div>}
       {note && <div className={"msg " + (note.kind === "ok" ? "info" : "err")} role="status" data-testid="invite-note">{note.text}{note.href && <> <a href={note.href} className="btnlink" data-testid="invite-goto">{t("Buka permainan itu")}</a></>}</div>}
       <ModeBar compact />
-      {!auth.ranked && (
+      {official && !auth.ranked && (
+        <section className="card" data-testid="official-only"><p className="msg info" style={{ marginTop: 0 }}>{t("Permainan ini rasmi dan peribadi: hanya pemain yang telah log masuk boleh mencipta atau menyertai bilik.")}</p>
+          <button type="button" className="btn block" onClick={() => openLogin("Log masuk untuk bermain Guess Family Birthday.")} data-testid="official-login">{t("Log masuk")}</button></section>
+      )}
+      {!official && !auth.ranked && (
         <section className="card">
           <ParticipantSelect id="r-pid" label={t("Nama anda")} value={pick} onChange={setPid} />
           <p className="small" style={{ marginBottom: 0 }}>{t("Mod latihan: nama ini hanya untuk paparan dan tidak mengesahkan identiti.")}</p>
@@ -202,14 +207,14 @@ function Entry({ game, icon, onCreate, onJoin, busy, msg }) {
       <section className="card">
         <h2>{t("Cipta Bilik Baharu")}</h2>
         <p className="small" style={{ marginTop: 0 }}>{t("Anda menjadi hos dan memilih tetapan permainan. Kongsi kod bilik dengan keluarga.")}</p>
-        <button className="btn block" disabled={busy || !pid} onClick={() => onCreate(pid, auth.ranked ? "ranked" : "practice")} data-testid="room-create">{icon} {t("Cipta Bilik")}</button>
+        <button className="btn block" disabled={busy || !pid || (official && !auth.ranked)} onClick={() => onCreate(pid, auth.ranked ? "ranked" : "practice")} data-testid="room-create">{icon} {t("Cipta Bilik")}</button>
       </section>
-      <OpenRooms game={game} pid={pid} onJoin={onJoin} busy={busy} />
+      {!official && <OpenRooms game={game} pid={pid} onJoin={onJoin} busy={busy} />}
       <section className="card">
         <h2>{t("Sertai Bilik")}</h2>
         <label htmlFor="r-code">{t("Kod bilik (5 aksara)")}</label>
         <input id="r-code" className="field mono-in" maxLength={5} autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); setInv(""); }} placeholder={t("ABCDE")} />
-        <button className="btn green block" disabled={busy || code.length !== 5 || !pid} onClick={() => onJoin(code, pid, inv)} data-testid="room-join">{t("🎁 Sertai")}</button>
+        <button className="btn green block" disabled={busy || code.length !== 5 || !pid || (official && !auth.ranked)} onClick={() => onJoin(code, pid, inv)} data-testid="room-join">{t("🎁 Sertai")}</button>
         <div style={{ marginTop: 8 }}><QrScanner game={game} onFound={onScan} /></div>
       </section>
     </>

@@ -32,7 +32,10 @@ function Quiz() { return (<>{bg("gf", "#2a2a5c", "#1b1b3d")}<rect width="160" he
 function Emoji() { return (<>{bg("gg", "#f4b942", "#e08a1e")}<rect width="160" height="110" fill="url(#gg)" /><Star x={22} y={90} s={1} f={C} /><Star x={140} y={22} s={1.1} f={C} />
   <circle cx="58" cy="52" r="28" fill="#ffe27a" stroke={RD} strokeWidth="3" /><circle cx="48" cy="45" r="4" fill={RD} /><circle cx="68" cy="45" r="4" fill={RD} /><path d="M42 58q16 18 32 0" fill="none" stroke={RD} strokeWidth="4" strokeLinecap="round" />
   <circle cx="112" cy="62" r="22" fill={C} stroke={G} strokeWidth="3" /><text x="112" y="72" textAnchor="middle" fontSize="28" fontWeight="800" fill={G}>?</text></>); }
-const ART = { catcher: Catcher, memory: Memory, dice: Dice, gifts: Boxes, number: Secret, quiz: Quiz, emoji: Emoji };
+function Cake() { return (<>{bg("gh", "#691A2C", "#4f1221")}<rect width="160" height="110" fill="url(#gh)" /><Star x={24} y={20} s={1} /><Star x={136} y={26} s={0.9} />
+  <rect x="44" y="56" width="72" height="34" rx="6" fill={C} /><rect x="44" y="56" width="72" height="12" rx="6" fill={Y} />
+  {[62, 80, 98].map((x) => <g key={x}><rect x={x - 2} y="40" width="4" height="16" fill={Y} /><ellipse cx={x} cy="36" rx="3.5" ry="5" fill="#ffcf5a" /></g>)}</>); }
+const ART = { catcher: Catcher, memory: Memory, dice: Dice, gifts: Boxes, number: Secret, quiz: Quiz, emoji: Emoji, birthday: Cake };
 export default function Art({ id }) {
   const A = ART[id] || Catcher;
   return <svg viewBox="0 0 160 110" className="artsvg" aria-hidden="true" focusable="false"><A /></svg>;

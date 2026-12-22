@@ -7,7 +7,7 @@ def ok(c,m):
     if c: P+=1; print("  PASS",m)
     else: F+=1; print("  FAIL",m)
 def ov(pg): return pg.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth")
-GAMES=os.environ.get("ARCADE_GAMES","catcher,memory,dice,gifts,number,quiz,emoji").split(",")
+GAMES=os.environ.get("ARCADE_GAMES","catcher,memory,dice,gifts,number,quiz,emoji,birthday").split(",")
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
     c=br.new_context(viewport={"width":375,"height":812},has_touch=True,is_mobile=True); pg=c.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))

@@ -22,7 +22,7 @@ export default function Arcade() {
   const sch = useSchedule();
   const games = arcadeGames();
   const byId = (ids) => ids.map((i) => games.find((g) => g.id === i)).filter(Boolean);
-  const FIRST = ["quiz", "emoji"]; // newest games: grouped as "upcoming" while locked, first in the catalog after release
+  const FIRST = ["quiz", "emoji", "birthday"]; // newest games: grouped as "upcoming" while locked, first in the catalog after release
   const ok = (g) => filter === "all" || g.kind === filter;
   const upcoming = byId(FIRST).filter((g) => sch.locked(g.id) && ok(g));
   const shown = [...byId(FIRST).filter((g) => !sch.locked(g.id)), ...games.filter((g) => !FIRST.includes(g.id))].filter(ok);

@@ -12,10 +12,10 @@ import { useLang } from "../../components/LangProvider";
 import { useSchedule } from "../../lib/useSchedule";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
-const ICON = { catcher: "🧺", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢", quiz: "🧠", emoji: "😀" };
+const ICON = { catcher: "🧺", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢", quiz: "🧠", emoji: "😀", birthday: "🎂" };
 const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Family Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number", quiz: "ABUMAR Family Quiz", emoji: "Emoji Challenge" };
-const ORDER = ["catcher", "memory", "dice", "gifts", "number", "quiz", "emoji"];
-const MULTI = ["dice", "gifts", "number", "quiz", "emoji"]; // multiplayer games: ranked by wins / Top 3, never by summed raw scores
+const ORDER = ["catcher", "memory", "dice", "gifts", "number", "quiz", "emoji", "birthday"];
+const MULTI = ["dice", "gifts", "number", "quiz", "emoji", "birthday"]; // multiplayer games: ranked by wins / Top 3, never by summed raw scores
 const medal = (r) => (r >= 1 && r <= 3 ? MEDAL[r - 1] : String(r));
 const when = (ms) => new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
 
@@ -80,7 +80,7 @@ export default function Leaderboard() {
         </details>
 
         <section className="card">
-          <ParticipantSelect id="pidq" label="Saya ialah (pilihan)" value={pid} onChange={setPid} />
+          <ParticipantSelect id="pidq" label="Lihat rekod pemain" value={pid} onChange={setPid} />
           <div className="mybest" data-testid="mybest">
             {ORDER.filter((g) => !MULTI.includes(g)).map((g) => <div key={g}>{TITLE[g]}: {t("skor terbaik pada peranti ini")} <strong>{getDeviceBest(g)}</strong>{data[g] && data[g].me ? <> · {t("papan markah")}: <strong>{data[g].me.score}</strong> (#{data[g].me.rank})</> : null}</div>)}
             {pid && MULTI.map((g) => { const e = data[g] && data[g].top && data[g].top.find((x) => x.pid === pid); return e ? <div key={g}>{TITLE[g]}: {t("{w} kemenangan · {g} permainan", { w: e.wins, g: e.games })} (#{e.rank})</div> : null; })}
@@ -139,7 +139,7 @@ function settingsText(game, m) {
   const st = m.settings || {};
   if (game === "gifts") return t("{n} pusingan", { n: st.rounds });
   if (game === "quiz") return `${t("{n} soalan", { n: st.rounds })} · ${t(SOURCES[st.source] || st.source)}`;
-  if (game === "emoji") return `${t("{n} pusingan", { n: st.rounds })} · ${t(LEVELS[st.difficulty] || st.difficulty)}`;
+  if (game === "emoji" || game === "birthday") return `${t("{n} pusingan", { n: st.rounds })} · ${t(LEVELS[st.difficulty] || st.difficulty)}`;
   return t("Julat {a}–{b} · Menang {w} pusingan", { a: st.min, b: st.max, w: st.wins });
 }
 

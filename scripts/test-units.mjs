@@ -23,7 +23,7 @@ console.log("== draw");
 let bad=0; for(let i=0;i<5000;i++){const d=randomDerangement(ids); if(validateAssignment(ids,d)!==null)bad++;} ok(bad===0,"5000 derangements valid");
 console.log("== catcher");
 function run(seed,policy,dtMs=16){const s=CT.createState(CT.mulberry32(seed));let t=0;while(!s.over&&t<40){const target=policy(s);CT.step(s,dtMs/1000,{dir:0,targetX:target});t+=dtMs/1000}return {s,t}}
-const chase=(s)=>{const g=s.gifts.filter(x=>x.y<CT.SANTA_Y).sort((a,b)=>b.y-a.y)[0];return g?g.x:CT.W/2};
+const chase=(s)=>{const g=s.gifts.filter(x=>x.y<CT.BASKET_Y).sort((a,b)=>b.y-a.y)[0];return g?g.x:CT.W/2};
 const best=run(1,chase); ok(best.s.over&&best.t>=29.9&&best.t<=31,"game ends at 30 s (t="+best.t.toFixed(2)+")"); ok(best.s.score>0&&best.s.score<=CATCHER_MAX,"perfect-chase bot score "+best.s.score+" <= cap "+CATCHER_MAX);
 const idle=run(2,()=>5); ok(idle.s.over&&idle.t>=29.9,"idle player: misses do not end game early"); ok(idle.s.score<best.s.score,"idle scores lower than chasing");
 ok(CT.difficulty(29).speed>CT.difficulty(0).speed&&CT.difficulty(29).interval<CT.difficulty(0).interval,"difficulty ramps up");

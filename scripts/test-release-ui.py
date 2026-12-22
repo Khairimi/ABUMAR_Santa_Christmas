@@ -20,13 +20,13 @@ with sync_playwright() as p:
         c=br.new_context(viewport={"width":w,"height":812},has_touch=True,is_mobile=True); pg=c.new_page(); pg.on("pageerror",lambda e:errs.append(str(e)))
         pg.goto(BASE+"/bermain"); pg.wait_for_selector("[data-testid=agrid]"); pg.wait_for_timeout(900)
         if MODE=="pre":
-            ok(pg.locator("[data-testid=upcoming]").count()==1 and pg.locator("[data-testid=upcoming] .acard").count()==2,f"{w}px: upcoming group holds the 2 locked games")
+            ok(pg.locator("[data-testid=upcoming]").count()==1 and pg.locator("[data-testid=upcoming] .acard").count()==3,f"{w}px: upcoming group holds the 3 locked games")
             ok(pg.evaluate("document.querySelector('[data-testid=upcoming]').compareDocumentPosition(document.querySelector('[data-testid=agrid]')) & 4")>0,f"{w}px: upcoming group sits before the playable games")
             ok(pg.locator("[data-testid=agrid] [data-testid=acard-quiz]").count()==0,f"{w}px: locked games are not among the playable cards")
             ok(all(pg.locator(f"[data-testid=new-{g}]").count()==1 for g in ("dice","gifts","number")) and pg.locator("[data-testid=new-quiz]").count()==0 and pg.locator("[data-testid=new-emoji]").count()==0,f"{w}px: NEW on dice, gifts, number only")
             ok(pg.locator("[data-testid=soon-quiz]").count()==1 and pg.locator("[data-testid=upcoming-count]").inner_text().strip()[:2]=="00",f"{w}px: locked cards show a countdown and Coming soon")
         else:
-            ok(pg.locator("[data-testid=upcoming]").count()==0 and pg.locator("[data-testid=agrid] .acard").count()==7,f"{w}px: nothing locked at 4 PM, 7 games in the grid")
+            ok(pg.locator("[data-testid=upcoming]").count()==0 and pg.locator("[data-testid=agrid] .acard").count()==8,f"{w}px: nothing locked at 4 PM, 8 games in the grid")
             ok(all(pg.locator(f"[data-testid=new-{g}]").count()==1 for g in ("quiz","emoji","dice","gifts","number")),f"{w}px: NEW badges on all five (quiz/emoji switched on at 4 PM)")
             ok(pg.evaluate("[...document.querySelectorAll('[data-testid=agrid] .acard')].slice(0,2).map(x=>x.dataset.testid).join()")=="acard-quiz,acard-emoji",f"{w}px: quiz and emoji first")
         ok(ov(pg)<=0,f"{w}px: catalog no horizontal overflow"); c.close()
