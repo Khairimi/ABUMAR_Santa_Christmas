@@ -1,0 +1,25 @@
+// Participant profile sign-in: verifies the participant's Secret Santa PIN through the existing audited check, then sets a narrow
+// HttpOnly profile cookie. No gift/recipient data is ever read or returned; PINs, draw and reveal state are untouched.
+import { authenticateParticipant } from "../../../../lib/auth";
+import { profCookie, clearProfCookie, profPid } from "../../../../lib/psession";
+import { whoIs } from "../../../../lib/roster";
+import { json, fail, readBody, sameOriginJson } from "../../../../lib/security";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req) {
+  try { const pid = profPid(req); const who = pid ? await whoIs(pid) : null; return json({ pid: who ? who.id : null, name: who ? who.name : null }); } catch (e) { return fail(e); }
+}
+export async function POST(req) {
+  try {
+    if (!sameOriginJson(req)) return json({ error: "Permintaan tidak sah." }, 400);
+    const b = await readBody(req);
+    if (b.action === "logout") return json({ ok: true }, 200, { "Set-Cookie": clearProfCookie() });
+    if (b.action !== "login") return json({ error: "Tindakan tidak sah." }, 400);
+    const a = await authenticateParticipant(req, b.pid, b.pin); // lockout, per-IP limits and attempt counting live there
+    if (a.res) return a.res;
+    const who = await whoIs(b.pid);
+    if (!who) return json({ error: "Sila pilih nama anda." }, 400);
+    return json({ ok: true, pid: who.id, name: who.name }, 200, { "Set-Cookie": profCookie(who.id) });
+  } catch (e) { return fail(e); }
+}

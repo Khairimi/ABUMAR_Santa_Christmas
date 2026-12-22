@@ -85,7 +85,7 @@ export async function POST(req) {
       const prev = await d.get(GK.runDone(runId));
       if (!prev || prev.pid !== sub.pid || prev.score !== sub.score) return json({ error: "Skor untuk sesi ini sudah dihantar." }, 409);
       again = true;
-    }
+    } else { try { await d.hsetnx(GK.spRuns, runId, { pid: sub.pid, game: sub.game, season: run.season, at: Date.now(), score: sub.score }); } catch {} }
     if ((await hit(GK.rate(clientIp(req)), 600)) > SUBMITS_PER_10_MIN) {
       return json({ error: "Terlalu banyak penghantaran. Cuba lagi sebentar." }, 429);
     }

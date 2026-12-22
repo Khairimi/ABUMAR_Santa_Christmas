@@ -186,3 +186,9 @@ BASE=http://localhost:3100 python3 scripts/test-audio-ui.py # ujian muzik/bunyi 
 - **Musim acara / Event season:** from 4 PM all leaderboards and the Family Champion start a new **Acara/Event** season; earlier records stay under **Sejarah/History** (nothing is deleted, no cron). A multiplayer match belongs to the season of its server START time; single-player scores are attributed by submission time (a run started just before 4 PM and submitted after counts as event).
 - **Podium:** gold/silver/bronze stage above the full ranking (ties share a place).
 - Tests: set `GAME_SCHEDULE_NOW_MS` (ignored in production builds) to simulate the clock, e.g. `scripts/test-schedule.mjs` (MODE=pre/post) and `scripts/test-release-ui.py`.
+
+## V3 progress (see RESUME NOTE)
+
+Done and tested: server-stamped single-player runs (season fixed at start; forged/duplicate run ids refused; not cheat-proof), tie-aware standings and podium, safe match references (no room codes in public views), role-aware nav (Admin only with a server-verified admin session; `/api/admin/session`), "ABUMAR Gift Exchange · Christmas Edition 2026" branding and page titles, desktop layouts, shared stats adapter (`lib/rooms/stats.js`), Profile page with XP/levels/achievements and PIN-verified nickname/banner (`/api/profile`, `/api/profile/session`).
+
+RESUME NOTE — not started yet: avatar upload/consent (needs `sharp` re-encode; `sharp` is present via Next but not a declared dependency), Guess Family Birthday (admin-only private import + consent; NO real dates in the repo), /event-tv, admin Event Control Centre extras, PWA manifest/icons/service worker, certificate, tournament, replay, About, feedback/rating. Admin leaderboard tools only manage the pre-event (History) boards and matches.
