@@ -270,8 +270,11 @@ export async function POST(req) {
     }
     if (body.action === "dice-clear") {
       if (body.confirm !== "KOSONGKAN") return json({ error: "Pengesahan tidak betul." }, 400);
-      await d.del(GK.diceMatches);
-      return json({ ok: true });
+      const g = body.game === undefined ? "dice" : body.game; // a game's results only: other games are untouched
+      if (!["dice", "gifts", "number"].includes(g)) return json({ error: "Data tidak sah." }, 400);
+      const ids = Object.values((await d.hgetall(GK.diceMatches)) || {}).filter((m) => (m.game || "dice") === g).map((m) => m.id);
+      if (ids.length) await d.hdel(GK.diceMatches, ...ids);
+      return json({ ok: true, removed: ids.length });
     }
 
     return json({ error: "Tindakan tidak dikenali." }, 400);

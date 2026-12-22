@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     ok(play(pg)=="0" and pg.get_attribute("[data-testid=audio-toggle]","aria-pressed")=="false" and "Hidupkan" in (btn.get_attribute("aria-label") or ""),"one tap mutes everything; button label offers to turn sound on")
     ok(pg.evaluate("localStorage.getItem('ss26_audio')")=="off","choice remembered on this device")
     n0=pg.evaluate("window.__osc"); pg.wait_for_timeout(1000); ok(pg.evaluate("window.__osc")==n0,"no new sounds are scheduled while muted")
-    pg.goto(BASE+"/bermain"); pg.locator("button:has-text('Main Sekarang')").nth(1).click(); pg.click("button:has-text('Mudah')"); pg.wait_for_selector("[data-testid=grid] button")
+    pg.goto(BASE+"/bermain"); pg.locator("[data-testid=acard-memory]").click(); pg.locator("[data-testid=sheet-play]").click(); pg.click("button:has-text('Mudah')"); pg.wait_for_selector("[data-testid=grid] button")
     pg.wait_for_timeout(300); n1=pg.evaluate("window.__osc"); pg.locator("[data-testid=grid] button").nth(0).click(); pg.wait_for_timeout(300)
     ok(pg.evaluate("window.__osc")==n1 and play(pg)=="0","muted: game effects are silent too (card flip makes no sound)")
     ok("Mati" in pg.inner_text("main"),"the in-game sound button also shows 'Mati'")
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
     pg.reload(); pg.wait_for_selector("[data-testid=audio-toggle]"); pg.mouse.click(120,25); pg.wait_for_timeout(800)
     ok(play(pg)=="0" and pg.evaluate("window.__osc")==0,"after reload it stays muted and a tap does not start music")
     # unmute from in-game button
-    pg.locator("button:has-text('Main Sekarang')").nth(1).click(); pg.click("button:has-text('Mudah')"); pg.wait_for_selector("[data-testid=grid] button")
+    pg.locator("[data-testid=acard-memory]").click(); pg.locator("[data-testid=sheet-play]").click(); pg.click("button:has-text('Mudah')"); pg.wait_for_selector("[data-testid=grid] button")
     pg.click("button:has-text('Bunyi: Mati')"); pg.wait_for_function("document.querySelector('[data-testid=audio-toggle]').dataset.playing==='1'",timeout=5000)
     ok(pg.get_attribute("[data-testid=audio-toggle]","aria-pressed")=="true","in-game button and floating button share one switch; music resumes")
     n2=pg.evaluate("window.__osc"); pg.locator("[data-testid=grid] button").nth(0).click(); pg.wait_for_timeout(200)

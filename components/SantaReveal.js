@@ -6,6 +6,7 @@ import { fireConfetti } from "../lib/confetti";
 import { sfx } from "../lib/sound";
 import { fmtDur } from "../lib/format";
 import { t, getLang } from "../lib/i18n";
+import { useLang } from "./LangProvider";
 
 const AUTO_HIDE_MS = 2 * 60 * 1000;
 
@@ -14,6 +15,7 @@ const AUTO_HIDE_MS = 2 * 60 * 1000;
 // and the button is enabled only after the SERVER itself says "unlocked". The visible countdown runs on a monotonic
 // timer (performance.now) anchored to the server clock, so changing the phone's date or time cannot move it.
 export default function SantaReveal({ people }) {
+  useLang(); // re-render (without remounting) when the language changes
   const [info, setInfo] = useState(undefined); // undefined loading | false failed | { atMs, at }
   const [unlocked, setUnlocked] = useState(false); // true only when the server has said so
   const [, setTick] = useState(0);

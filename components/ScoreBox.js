@@ -3,9 +3,11 @@ import { useEffect, useState } from "react";
 import { saveDevice, submitScore, getDeviceBest } from "../lib/clientScores";
 import { t } from "../lib/i18n";
 import ParticipantSelect, { useRoster } from "./ParticipantSelect";
+import { useLang } from "./LangProvider";
 
 // Shown on a game-over / completion screen. The player picks their name from the family list (no typing, no PIN).
 export default function ScoreBox({ game, score, ms, mode }) {
+  useLang(); // re-render (without remounting) when the language changes
   const [pid, setPid] = useState("");
   const [state, setState] = useState({ busy: false, msg: "", kind: "" });
   const [best, setBest] = useState(0);

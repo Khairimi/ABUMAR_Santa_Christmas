@@ -2,16 +2,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadSession, saveSession, clearSession, post } from "../../lib/rooms/client";
 import ParticipantSelect from "../ParticipantSelect";
-import { FORMATS, LIMITS } from "../../lib/rooms/dice";
+import { META, roValue } from "../../lib/rooms/meta";
 import DiceBoard from "./DiceBoard";
+import GiftBoard from "./GiftBoard";
+import NumberBoard from "./NumberBoard";
 import { t } from "../../lib/i18n";
+import { useLang } from "../LangProvider";
 
 // One board component per game (add future games here).
-const BOARDS = { dice: DiceBoard };
+const BOARDS = { dice: DiceBoard, gifts: GiftBoard, number: NumberBoard };
 const POLL_MS = { lobby: 2500, playing: 1500, finished: 5000 };
 
 // Generic room shell: create/join, shared lobby, polling, reconnection. The game itself is drawn by BOARDS[room.game].
 export default function RoomApp({ game = "dice" }) {
+  useLang(); // re-render (without remounting) when the language changes
   const [session, setSession] = useState(null); // { code, token }
   const [room, setRoom] = useState(null);
   const [ready, setReady] = useState(false);
@@ -74,7 +78,7 @@ export default function RoomApp({ game = "dice" }) {
   }
 
   if (!ready) return null;
-  if (!session) return <Entry game={game} onCreate={(pid) => enter({ action: "create", game, pid })} onJoin={(code, pid) => enter({ action: "join", code, pid })} busy={busy} msg={msg} />;
+  if (!session) return <Entry game={game} icon={(META[game] || META.dice).icon} onCreate={(pid) => enter({ action: "create", game, pid })} onJoin={(code, pid) => enter({ action: "join", code, pid })} busy={busy} msg={msg} />;
   if (!room) return <section className="card center" role="status"><p>{t("Memuatkan bilik…")}</p><button className="btn ghost" onClick={() => leaveLocal()}>{t("Batal")}</button></section>;
 
   const Board = BOARDS[room.game];
@@ -88,7 +92,7 @@ export default function RoomApp({ game = "dice" }) {
   );
 }
 
-function Entry({ onCreate, onJoin, busy, msg }) {
+function Entry({ icon, onCreate, onJoin, busy, msg }) {
   const [pid, setPid] = useState(""); // the family member picked from the dropdown (no typed names)
   const [code, setCode] = useState("");
   return (
@@ -100,7 +104,7 @@ function Entry({ onCreate, onJoin, busy, msg }) {
       <section className="card">
         <h2>{t("Cipta Bilik Baharu")}</h2>
         <p className="small" style={{ marginTop: 0 }}>{t("Anda menjadi hos dan memilih tetapan permainan. Kongsi kod bilik dengan keluarga.")}</p>
-        <button className="btn block" disabled={busy || !pid} onClick={() => onCreate(pid)} data-testid="room-create">{t("🎲 Cipta Bilik")}</button>
+        <button className="btn block" disabled={busy || !pid} onClick={() => onCreate(pid)} data-testid="room-create">{icon} {t("Cipta Bilik")}</button>
       </section>
       <section className="card">
         <h2>{t("Sertai Bilik")}</h2>
@@ -128,6 +132,7 @@ function Lobby({ room, act, busy }) {
   const host = room.you.isHost;
   const [cfg, setCfg] = useState(room.cfg);
   useEffect(() => { setCfg(room.cfg); }, [room.cfg]);
+  const fields = (META[room.game] || META.dice).fields;
   const live = room.players.filter((p) => !p.left);
   const set = (k, v) => setCfg((c) => ({ ...c, [k]: v }));
   return (
@@ -143,16 +148,19 @@ function Lobby({ room, act, busy }) {
         <h2>{t("Tetapan")}</h2>
         {host ? (
           <>
-            <label htmlFor="s-target">{t("Mata sasaran")} ({LIMITS.target[0]}–{LIMITS.target[1]})</label>
-            <input id="s-target" className="field" type="number" inputMode="numeric" min={LIMITS.target[0]} max={LIMITS.target[1]} value={cfg.target} onChange={(e) => set("target", e.target.value)} />
-            <label htmlFor="s-max">{t("Bilangan pemain maksimum")} ({LIMITS.maxPlayers[0]}–{LIMITS.maxPlayers[1]})</label>
-            <input id="s-max" className="field" type="number" inputMode="numeric" min={LIMITS.maxPlayers[0]} max={LIMITS.maxPlayers[1]} value={cfg.maxPlayers} onChange={(e) => set("maxPlayers", e.target.value)} />
-            <label htmlFor="s-turn">{t("Masa setiap giliran (saat)")} ({LIMITS.turnSec[0]}–{LIMITS.turnSec[1]})</label>
-            <input id="s-turn" className="field" type="number" inputMode="numeric" min={LIMITS.turnSec[0]} max={LIMITS.turnSec[1]} value={cfg.turnSec} onChange={(e) => set("turnSec", e.target.value)} />
-            <label htmlFor="s-fmt">{t("Format pemenang")}</label>
-            <select id="s-fmt" className="field" value={cfg.format} onChange={(e) => set("format", e.target.value)}>
-              {Object.entries(FORMATS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
-            </select>
+            {fields.map((f) => f.type === "select" ? (
+              <div key={f.k}>
+                <label htmlFor={f.id}>{t(f.label)}</label>
+                <select id={f.id} className="field" value={cfg[f.k]} onChange={(e) => set(f.k, e.target.value)}>
+                  {Object.entries(f.options).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
+                </select>
+              </div>
+            ) : (
+              <div key={f.k}>
+                <label htmlFor={f.id}>{t(f.label)} ({f.lim[0]}–{f.lim[1]})</label>
+                <input id={f.id} className="field" type="number" inputMode="numeric" min={f.lim[0]} max={f.lim[1]} value={cfg[f.k]} onChange={(e) => set(f.k, e.target.value)} />
+              </div>
+            ))}
             <div className="toolbar" style={{ marginTop: 12 }}>
               <button className="btn ghost" disabled={busy} onClick={() => act({ action: "config", cfg })} data-testid="room-save">{t("Simpan Tetapan")}</button>
               <button className="btn" disabled={busy || live.length < 2} onClick={() => act({ action: "start" })} data-testid="room-start">{t("▶ Mula Permainan")}</button>
@@ -161,10 +169,7 @@ function Lobby({ room, act, busy }) {
           </>
         ) : (
           <ul className="plist">
-            <li><span>{t("Mata sasaran")}</span><b>{room.cfg.target}</b></li>
-            <li><span>{t("Pemain maksimum")}</span><b>{room.cfg.maxPlayers}</b></li>
-            <li><span>{t("Masa giliran")}</span><b>{room.cfg.turnSec} {t("saat")}</b></li>
-            <li><span>{t("Format pemenang")}</span><b>{t(FORMATS[room.cfg.format])}</b></li>
+            {fields.map((f) => <li key={f.k}><span>{t(f.ro)}</span><b>{roValue(f, room.cfg[f.k])}</b></li>)}
           </ul>
         )}
       </section>

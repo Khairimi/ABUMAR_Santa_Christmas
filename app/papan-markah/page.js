@@ -6,16 +6,19 @@ import { fetchBoard, getDeviceBoard, getDeviceBest } from "../../lib/clientScore
 import { GAMES } from "../../lib/scores";
 import { FORMATS } from "../../lib/rooms/dice";
 import { getLang, t } from "../../lib/i18n";
+import { useLang } from "../../components/LangProvider";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
-const ICON = { catcher: "🎅", memory: "🃏", dice: "🎲" };
-const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Santa Dice Race" };
-const ORDER = ["catcher", "memory", "dice"];
+const ICON = { catcher: "🎅", memory: "🃏", dice: "🎲", gifts: "🎁", number: "🔢" };
+const TITLE = { ...Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.label])), dice: "Santa Dice Race", gifts: "Mystery Gift Battle", number: "Guess the Secret Number" };
+const ORDER = ["catcher", "memory", "dice", "gifts", "number"];
+const MULTI = ["dice", "gifts", "number"]; // multiplayer games: ranked by wins / Top 3, never by summed raw scores
 const medal = (r) => (r >= 1 && r <= 3 ? MEDAL[r - 1] : String(r));
 const when = (ms) => new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
 
 // Unified family leaderboard: single-player best scores and multiplayer (Dice Race) rankings in one place.
 export default function Leaderboard() {
+  useLang(); // re-render (without remounting) when the language changes
   const [filter, setFilter] = useState("all"); // all | catcher | memory | dice
   const [pid, setPid] = useState("");
   const [data, setData] = useState({}); // game -> response
@@ -47,8 +50,8 @@ export default function Leaderboard() {
         <section className="card">
           <ParticipantSelect id="pidq" label="Saya ialah (pilihan)" value={pid} onChange={setPid} />
           <div className="mybest" data-testid="mybest">
-            {ORDER.filter((g) => g !== "dice").map((g) => <div key={g}>{TITLE[g]}: {t("skor terbaik pada peranti ini")} <strong>{getDeviceBest(g)}</strong>{data[g] && data[g].me ? <> · {t("papan markah")}: <strong>{data[g].me.score}</strong> (#{data[g].me.rank})</> : null}</div>)}
-            {pid && data.dice && data.dice.top && data.dice.top.find((e) => e.pid === pid) && (() => { const e = data.dice.top.find((x) => x.pid === pid); return <div>Santa Dice Race: {t("{w} kemenangan · {g} permainan", { w: e.wins, g: e.games })} (#{e.rank})</div>; })()}
+            {ORDER.filter((g) => !MULTI.includes(g)).map((g) => <div key={g}>{TITLE[g]}: {t("skor terbaik pada peranti ini")} <strong>{getDeviceBest(g)}</strong>{data[g] && data[g].me ? <> · {t("papan markah")}: <strong>{data[g].me.score}</strong> (#{data[g].me.rank})</> : null}</div>)}
+            {pid && MULTI.map((g) => { const e = data[g] && data[g].top && data[g].top.find((x) => x.pid === pid); return e ? <div key={g}>{TITLE[g]}: {t("{w} kemenangan · {g} permainan", { w: e.wins, g: e.games })} (#{e.rank})</div> : null; })}
           </div>
         </section>
 
@@ -65,7 +68,7 @@ export default function Leaderboard() {
         {shown.map((g) => {
           const d = data[g];
           if (!d) return null;
-          if (g === "dice") return <DiceSection key={g} d={d} pid={pid} />;
+          if (MULTI.includes(g)) return <MultiSection key={g} game={g} d={d} pid={pid} />;
           const rows = d.shared ? d.top : getDeviceBoard(g);
           return (
             <section className="card" key={g} data-testid={"section-" + g}>
@@ -99,15 +102,23 @@ export default function Leaderboard() {
   );
 }
 
-function DiceSection({ d, pid }) {
+// Each game's own settings line: rooms are never compared across different settings.
+function settingsText(game, m) {
+  if (game === "dice") return `${t(FORMATS[m.format] || m.format)} · ${t("Sasaran {n} mata", { n: m.target })}`;
+  const st = m.settings || {};
+  if (game === "gifts") return t("{n} pusingan", { n: st.rounds });
+  return t("Julat {a}–{b} · Menang {w} pusingan", { a: st.min, b: st.max, w: st.wins });
+}
+
+function MultiSection({ game, d, pid }) {
   const top = d.top || [], recent = d.recent || [];
   return (
-    <section className="card" data-testid="section-dice">
-      <h2>🎲 {TITLE.dice}</h2>
-      <p className="small" style={{ marginTop: 0 }}>{t("Kedudukan: kemenangan dahulu, kemudian Top 3 (termasuk kemenangan). Markah mentah tidak dicampur kerana sasaran setiap bilik berbeza.")} {t("Jumlah permainan selesai: {n}", { n: d.total || 0 })}</p>
+    <section className="card" data-testid={"section-" + game}>
+      <h2>{ICON[game]} {TITLE[game]}</h2>
+      <p className="small" style={{ marginTop: 0 }}>{t("Kedudukan: kemenangan dahulu, kemudian Top 3 (termasuk kemenangan). Markah mentah tidak dicampur kerana tetapan setiap bilik berbeza.")} {t("Jumlah permainan selesai: {n}", { n: d.total || 0 })}</p>
       {!d.shared && <p className="center">{t("Papan markah dikongsi tidak tersedia sekarang.")}</p>}
       {d.shared && top.length === 0 && <p className="center">{t("Belum ada permainan selesai.")}</p>}
-      <ol className="lb" data-testid="board-dice">
+      <ol className="lb" data-testid={"board-" + game}>
         {top.map((r) => (
           <li key={r.pid} className={"lbrow" + (r.rank <= 3 ? " top" + r.rank : "") + (pid && r.pid === pid ? " me" : "")} data-pid={r.pid}>
             <span className="rk" aria-label={t("Tempat {n}", { n: r.rank })}>{medal(r.rank)}</span>
@@ -120,12 +131,12 @@ function DiceSection({ d, pid }) {
       {recent.length > 0 && (
         <>
           <h3>{t("Padanan terkini")}</h3>
-          <ul className="recent" data-testid="recent-dice">
+          <ul className="recent" data-testid={"recent-" + game}>
             {recent.map((m) => (
               <li key={m.id} data-match={m.id}>
-                <div className="rmh"><b>{m.code}</b> · {when(m.at)} · {t(FORMATS[m.format] || m.format)} · {t("Sasaran {n} mata", { n: m.target })} · {t("{n} pemain", { n: m.n })}</div>
+                <div className="rmh"><b>{m.code}</b> · {when(m.at)} · {settingsText(game, m)} · {t("{n} pemain", { n: m.n })}</div>
                 <div className="rmr">
-                  {m.results.filter((r) => r.rank).map((r) => <span key={r.pid}>{medal(r.rank)} {r.name} <small>({r.score})</small></span>)}
+                  {m.results.filter((r) => r.rank && (game === "dice" || r.rank <= 3)).map((r) => <span key={r.pid}>{medal(r.rank)} {r.name} <small>({r.score}{game === "number" ? " " + t("menang") : ""})</small></span>)}
                   {!m.results.some((r) => r.rank) && <span>{t("Tiada pemain sampai sasaran.")}</span>}
                 </div>
               </li>

@@ -4,12 +4,14 @@ import { FORMATS } from "../../lib/rooms/dice";
 import { sfx } from "../../lib/sound";
 import { fireConfetti } from "../../lib/confetti";
 import { t } from "../../lib/i18n";
+import { useLang } from "../LangProvider";
 
 const FACE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 const MEDAL = ["🥇", "🥈", "🥉"];
 
 // Game board for Santa Dice Race: current turn, dice, live scores, and the final ranking.
 export default function DiceBoard({ room, act, busy, serverNow }) {
+  useLang(); // re-render (without remounting) when the language changes
   const you = room.you.id;
   const nameOf = (id) => (room.players.find((p) => p.id === id) || {}).name || "?";
   const playing = room.status === "playing";

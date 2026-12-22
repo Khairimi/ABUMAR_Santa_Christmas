@@ -4,6 +4,7 @@ import { W, H, DURATION, SANTA_W, SANTA_Y, GIFT, createState, step } from "../li
 import { sfx, useAudio } from "../lib/sound";
 import ScoreBox from "./ScoreBox";
 import { t } from "../lib/i18n";
+import { useLang } from "./LangProvider";
 
 function drawScene(ctx, s) {
   // night sky
@@ -42,6 +43,7 @@ function drawScene(ctx, s) {
 }
 
 export default function CatcherGame({ onExit }) {
+  useLang(); // re-render (without remounting) when the language changes
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sRef = useRef(null);

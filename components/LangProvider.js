@@ -1,12 +1,12 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useState, Fragment } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { LANG_KEY, getLang, isLang, setLangValue } from "../lib/i18n";
 
 const Ctx = createContext({ lang: "ms", setLang: () => {} });
 export const useLang = () => useContext(Ctx);
 
-// Wraps the whole app. Changing the language re-keys `children`, so every plain t() call re-renders in the new language.
-// The header controls sit outside the keyed part, so the music is never interrupted.
+// Components that call t() also call useLang(), so a language change re-renders them in place (no remount):
+// game, form, room and timer state is kept.
 export default function LangProvider({ controls, children }) {
   const [lang, set] = useState("ms");
   const apply = useCallback((l) => {
@@ -24,7 +24,7 @@ export default function LangProvider({ controls, children }) {
   return (
     <Ctx.Provider value={{ lang, setLang }}>
       {controls}
-      <Fragment key={lang}>{children}</Fragment>
+      {children}
     </Ctx.Provider>
   );
 }

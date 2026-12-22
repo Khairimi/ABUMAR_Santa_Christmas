@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     c=ctx(); pg=c.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.goto(BASE+"/bermain"); ok("PIN" not in pg.inner_text("main") or "Tidak perlu" in pg.inner_text("main"),"Playground reachable without a PIN")
     ok(overflow(pg)<=0,"hub: no horizontal overflow")
-    pg.goto(BASE+"/bermain?test=1"); pg.locator("button:has-text('Main Sekarang')").nth(0).click()
+    pg.goto(BASE+"/bermain?test=1"); pg.locator("[data-testid=acard-catcher]").click(); pg.locator("[data-testid=sheet-play]").click()
     pg.wait_for_selector("canvas"); pg.click("button:has-text('Mula Main')"); pg.wait_for_function("window.__SS_TEST__ && window.__SS_TEST__.state() && window.__SS_TEST__.state().t>0.2")
     pg.evaluate("document.querySelector('.game').scrollIntoView({block:'start'})"); gb=pg.evaluate("(()=>{const r=document.querySelector('.game').getBoundingClientRect(),n=document.querySelector('nav').getBoundingClientRect();return [r.height,n.top-0]})()"); ok(gb[0]<=gb[1]+2,f"Catcher (canvas + controls) fits above the bottom nav on 375x812: game {gb[0]:.0f}px of {gb[1]:.0f}px")
     ok(pg.locator("button[aria-label='Gerak ke kiri']").count()>0 and pg.locator("button[aria-label='Gerak ke kanan']").count()>0,"large on-screen left/right buttons present")
@@ -110,7 +110,7 @@ with sync_playwright() as pw:
 
     print("\n== Memory Match")
     for mode,label,n in [("mudah","Mudah",8),("biasa","Biasa",16)]:
-        c=ctx(); pg=c.new_page(); pg.goto(BASE+"/bermain"); pg.locator("button:has-text('Main Sekarang')").nth(1).click()
+        c=ctx(); pg=c.new_page(); pg.goto(BASE+"/bermain"); pg.locator("[data-testid=acard-memory]").click(); pg.locator("[data-testid=sheet-play]").click()
         pg.click(f"button:has-text('{label}')"); pg.wait_for_selector("[data-testid=grid] button")
         cards=pg.locator("[data-testid=grid] button"); ok(cards.count()==n,f"{label}: {n} cards")
         ok(overflow(pg)<=0,f"{label}: no horizontal overflow at 375px")
@@ -118,7 +118,7 @@ with sync_playwright() as pw:
         gb=pg.evaluate("(()=>{const r=document.querySelector('[data-testid=grid]').getBoundingClientRect();return [r.top,r.bottom,document.querySelector('nav').getBoundingClientRect().top]})()")
         ok(gb[0]>=0 and gb[1]<=gb[2]+2,f"{label}: whole grid visible at once above the nav (grid {gb[1]-gb[0]:.0f}px tall)")
         c.close()
-    c=ctx(); pg=c.new_page(); pg.goto(BASE+"/bermain"); pg.locator("button:has-text('Main Sekarang')").nth(1).click(); pg.click("button:has-text('Mudah')"); pg.wait_for_selector("[data-testid=grid] button")
+    c=ctx(); pg=c.new_page(); pg.goto(BASE+"/bermain"); pg.locator("[data-testid=acard-memory]").click(); pg.locator("[data-testid=sheet-play]").click(); pg.click("button:has-text('Mudah')"); pg.wait_for_selector("[data-testid=grid] button")
     def lab(i): return pg.evaluate("(i)=>document.querySelectorAll('[data-testid=grid] button')[i].getAttribute('aria-label')",i)
     known={}; done=set(); cards=pg.locator("[data-testid=grid] button"); n=cards.count(); ok(n==8,"Mudah: 8 cards")
     def typ(i): return re.sub(r"^Kad \d+: ","",lab(i)).replace(" (padan)","")

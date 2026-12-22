@@ -80,6 +80,17 @@ Di `/bermain/dadu`. Sesiapa boleh cipta bilik (kod 5 aksara) atau sertai dengan 
 - Data permainan disimpan berasingan (`ssgame:`), tamat tempoh 2 jam tanpa aktiviti (`GAME_ROOM_TTL_SEC` untuk ubah, pilihan). Tiada WebSocket; pelanggan membuat polling ringan hanya semasa bilik aktif.
 - Permainan baharu boleh ditambah melalui modul dalam `lib/rooms/` (lihat `dice.js`) dan papan dalam `components/rooms/`.
 
+## ABUMAR Arcade dan permainan bilik
+
+Menu "Arcade" (URL kekal `/bermain`) ialah katalog permainan: grid dua lajur di telefon, penapis Semua / Seorang / Berbilang, dan helaian bawah (bottom sheet) dengan penerangan, cara bermain, bilangan pemain, peraturan menang dan butang Main. Hanya permainan yang siap sepenuhnya dipaparkan.
+
+- **Santa Dice Race**, **Mystery Gift Battle** (2-23 pemain; kotak misteri, mata ditentukan pelayan, markah boleh negatif) dan **Teka Nombor Rahsia** (2-23 pemain; nombor rahsia dijana pelayan, petunjuk lebih tinggi/rendah, rahsia tidak pernah didedahkan sebelum tekaan betul) menggunakan enjin bilik yang sama (kod bilik, hos, giliran, tamat masa, sambung semula).
+- Seri: Mystery Gift Battle - mata, kemudian lebih banyak kotak bonus, lebih sedikit penalti, kemudian yang masuk bilik lebih awal. Teka Nombor - kemenangan pusingan, kemudian lebih sedikit tekaan, kemudian yang masuk lebih awal.
+- Padanan tamat direkodkan sekali sahaja di pelayan; Papan Markah ada bahagian berasingan untuk setiap permainan (kedudukan ikut kemenangan, tidak pernah menjumlah markah mentah antara permainan). Padanan yang dibatalkan tidak direkodkan.
+- Tukar bahasa BM/English tidak mengosongkan permainan, borang, bilik atau pemasa (komponen dikemas kini di tempat). Mesej ralat yang sudah dipaparkan kekal dalam bahasa lama sehingga mesej seterusnya.
+
+Ujian: `scripts/test-lang-state.py`, `test-arcade-ui.py` (`ARCADE_GAMES=catcher,memory,dice,gifts,number`), `test-newgames.mjs`, `test-newgames-units.mjs`, `test-newgames-ui.py` (semua pelayan baharu).
+
 ## Bahasa, nama peserta dan Papan Markah
 
 - **Dua bahasa:** ikon glob di penjuru atas memilih Bahasa Melayu (lalai) atau English; pilihan disimpan pada peranti (`ss26-lang`). Kamus tempatan di `lib/i18n-en.js` (kunci = teks Melayu). Nama peserta tidak pernah diterjemah. Mesej WhatsApp admin dan kata pengesahan taipan (SAHKAN, KOSONGKAN, UBAH, KELUARKAN, UNDI) kekal dalam Bahasa Melayu.

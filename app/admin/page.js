@@ -5,6 +5,7 @@ import { fmtDur } from "../../lib/format";
 import { formatKL, formatKLMalay, isoToKlInputs, parts } from "../../lib/countdown";
 import { GAMES } from "../../lib/scores";
 import { t, getLang } from "../../lib/i18n";
+import { useLang } from "../../components/LangProvider";
 
 const fmt = (t) =>
   new Date(t).toLocaleString("ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -99,6 +100,7 @@ function Modal({ title, children, onClose }) {
 }
 
 export default function Admin() {
+  useLang(); // re-render (without remounting) when the language changes
   const [phase, setPhase] = useState("loading"); // loading | login | dash
   const [pw, setPw] = useState("");
   const [loginErr, setLoginErr] = useState("");
@@ -722,20 +724,23 @@ export default function Admin() {
                 </tbody></table>
               </section>
             ))}
-            {boards && (
-              <section className="card" data-testid="admin-board-dice">
-                <div className="lbhead">
-                  <h2>Santa Dice Race</h2>
-                  <button className="btn small ghost" disabled={!matches.length} onClick={() => setConfirm({ title: t("Kosongkan papan {game}?", { game: "Santa Dice Race" }), text: t("Semua keputusan permainan ini akan dipadam. Tidak boleh dibatalkan."), run: async () => { await act({ action: "dice-clear", confirm: "KOSONGKAN" }, t("Papan markah dikosongkan.")); loadBoards(); } })}>{t("Kosongkan")}</button>
-                </div>
-                {!matches.length && <p className="center">{t("Belum ada permainan selesai.")}</p>}
-                <table className="lbadm"><tbody>
-                  {matches.map((m) => (
-                    <tr key={m.id} data-match={m.id}><td>{m.code}</td><td>{m.results.filter((r) => r.rank).map((r) => r.name + " #" + r.rank).join(", ") || "—"}</td><td>{t("{n} pemain", { n: m.n })}</td><td style={{ textAlign: "right" }}><button className="btn small ghost" onClick={async () => { await act({ action: "dice-delete", id: m.id }, t("Keputusan dipadam.")); loadBoards(); }}>{t("Padam")}</button></td></tr>
-                  ))}
-                </tbody></table>
-              </section>
-            )}
+            {boards && [["dice", "Santa Dice Race"], ["gifts", "Mystery Gift Battle"], ["number", "Guess the Secret Number"]].map(([mg, mname]) => {
+              const list = matches.filter((m) => (m.game || "dice") === mg);
+              return (
+                <section className="card" key={mg} data-testid={"admin-board-" + mg}>
+                  <div className="lbhead">
+                    <h2>{mname}</h2>
+                    <button className="btn small ghost" disabled={!list.length} onClick={() => setConfirm({ title: t("Kosongkan papan {game}?", { game: mname }), text: t("Semua keputusan permainan ini akan dipadam. Tidak boleh dibatalkan."), run: async () => { await act({ action: "dice-clear", game: mg, confirm: "KOSONGKAN" }, t("Papan markah dikosongkan.")); loadBoards(); } })}>{t("Kosongkan")}</button>
+                  </div>
+                  {!list.length && <p className="center">{t("Belum ada permainan selesai.")}</p>}
+                  <table className="lbadm"><tbody>
+                    {list.map((m) => (
+                      <tr key={m.id} data-match={m.id}><td>{m.code}</td><td>{m.results.filter((r) => r.rank).map((r) => r.name + " #" + r.rank).join(", ") || "—"}</td><td>{t("{n} pemain", { n: m.n })}</td><td style={{ textAlign: "right" }}><button className="btn small ghost" onClick={async () => { await act({ action: "dice-delete", id: m.id }, t("Keputusan dipadam.")); loadBoards(); }}>{t("Padam")}</button></td></tr>
+                    ))}
+                  </tbody></table>
+                </section>
+              );
+            })}
           </>
         )}
       </main>

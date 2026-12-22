@@ -16,7 +16,7 @@ with sync_playwright() as p:
     ch=ctx(); cp=ctx(); H=ch.new_page(); Pl=cp.new_page(); errs=[]
     for pg in (H,Pl): pg.on("pageerror",lambda e:errs.append(str(e)))
     print("== Hub and entry")
-    H.goto(BASE+"/bermain"); ok("Santa Dice Race" in H.inner_text("main") and H.locator("a[href='/bermain/dadu']").count()==1,"Playground hub lists Santa Dice Race (existing games still there: "+str("Gift Catcher" in H.inner_text("main") and "Memory Match" in H.inner_text("main"))+")")
+    H.goto(BASE+"/bermain"); H.locator("[data-testid=acard-dice]").click(); ok(H.locator("[data-testid=game-sheet] a[href='/bermain/dadu']").count()==1 and H.locator("[data-testid=acard-catcher]").count()==1 and H.locator("[data-testid=acard-memory]").count()==1,"Arcade lists Santa Dice Race (multiplayer sheet links to the room page); existing games still there"); H.keyboard.press("Escape")
     H.goto(BASE+"/bermain/dadu"); H.wait_for_selector("[data-testid=room-create]")
     ok("Designed & Developed by Emi" in H.inner_text("body"),"developer credit shown"); ok(overflow(H)<=0,"entry screen: no overflow at 375px")
     ok(H.locator("[data-testid=room-create]").is_disabled() and H.locator("[data-testid=room-join]").is_disabled(),"buttons disabled until a participant is chosen")

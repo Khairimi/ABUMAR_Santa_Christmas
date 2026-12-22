@@ -6,8 +6,10 @@ import { sfx, useAudio } from "../lib/sound";
 import { fireConfetti } from "../lib/confetti";
 import ScoreBox from "./ScoreBox";
 import { t } from "../lib/i18n";
+import { useLang } from "./LangProvider";
 
 export default function MemoryGame({ onExit }) {
+  useLang(); // re-render (without remounting) when the language changes
   const [mode, setMode] = useState(null); // null = choose difficulty
   const [g, setG] = useState(null);
   const [now, setNow] = useState(0);

@@ -4,41 +4,52 @@ import Link from "next/link";
 import PageHeader from "../../components/PageHeader";
 import CatcherGame from "../../components/CatcherGame";
 import MemoryGame from "../../components/MemoryGame";
+import Art from "../../components/arcade/Art";
+import GameSheet from "../../components/arcade/GameSheet";
+import { arcadeGames } from "../../lib/arcade";
 import { t } from "../../lib/i18n";
+import { useLang } from "../../components/LangProvider";
 
-// Santa Playground. No Secret Santa PIN is needed here and nothing on this page can reach Secret Santa data.
-export default function Playground() {
+// ABUMAR Arcade. No Secret Santa PIN is needed here and nothing on this page can reach Secret Santa data.
+// Single-player games open in place (their participant selection comes with the score box); multiplayer games open room create/join.
+export default function Arcade() {
+  useLang(); // re-render (without remounting) when the language changes
   const [view, setView] = useState("hub");
+  const [filter, setFilter] = useState("all");
+  const [sel, setSel] = useState(null); // game id shown in the bottom sheet
+  const games = arcadeGames();
+  const shown = games.filter((g) => filter === "all" || g.kind === filter);
+  const open = games.find((g) => g.id === sel);
+  const FILTERS = [["all", t("Semua")], ["single", t("Single Player")], ["multi", t("Multiplayer")]];
   return (
     <>
-      {view === "hub" && <PageHeader title={t("Santa Playground")} subtitle={t("Permainan mini untuk semua. Tidak perlu kod rahsia!")} />}
-      <main className="wrap">
+      {view === "hub" && <PageHeader title={t("ABUMAR Arcade")} subtitle={t("Pilih permainan, ajak keluarga. Tidak perlu kod rahsia!")} />}
+      <main className="wrap arcade">
         {view === "hub" && (
           <>
-            <section className="card gamecard">
-              <div className="gcico" aria-hidden="true">🎅</div>
-              <h2>{t("Santa Gift Catcher")}</h2>
-              <p>{t("Tangkap hadiah yang jatuh dengan Santa. 30 saat, makin lama makin laju!")}</p>
-              <button type="button" className="btn block" onClick={() => setView("catcher")}>{t("▶ Main Sekarang")}</button>
-            </section>
-            <section className="card gamecard">
-              <div className="gcico" aria-hidden="true">🃏</div>
-              <h2>{t("Christmas Memory Match")}</h2>
-              <p>{t("Cari pasangan gambar Krismas. Pilih mod Mudah (4 pasang) atau Biasa (8 pasang).")}</p>
-              <button type="button" className="btn green block" onClick={() => setView("memory")}>{t("▶ Main Sekarang")}</button>
-            </section>
-            <section className="card gamecard">
-              <div className="gcico" aria-hidden="true">🎲</div>
-              <h2>{t("Santa Dice Race")}</h2>
-              <p>{t("Permainan berbilang pemain. Cipta bilik, kongsi kod dan berlumba balas dadu sehingga sampai sasaran!")}</p>
-              <Link href="/bermain/dadu" className="btn block">{t("▶ Cipta atau Sertai Bilik")}</Link>
-            </section>
+            <div className="filters" role="group" aria-label={t("Tapis permainan")}>
+              {FILTERS.map(([k, label]) => (
+                <button key={k} type="button" className={"fchip" + (filter === k ? " on" : "")} aria-pressed={filter === k} data-testid={"afilter-" + k} onClick={() => setFilter(k)}>{label}</button>
+              ))}
+            </div>
+            <ul className="agrid" data-testid="agrid">
+              {shown.map((g) => (
+                <li key={g.id}>
+                  <button type="button" className="acard" data-testid={"acard-" + g.id} data-kind={g.kind} aria-haspopup="dialog" onClick={() => setSel(g.id)}>
+                    <span className="athumb"><Art id={g.id} /></span>
+                    <span className="atitle">{g.title}</span>
+                    <span className={"gtag " + (g.kind === "multi" ? "multi" : "single")}>{g.kind === "multi" ? t("Multiplayer") : t("Single Player")}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
             <p className="center"><Link href="/papan-markah" className="btnlink">{t("🏆 Lihat Papan Markah Keluarga")}</Link></p>
           </>
         )}
         {view === "catcher" && <CatcherGame onExit={() => setView("hub")} />}
         {view === "memory" && <MemoryGame onExit={() => setView("hub")} />}
       </main>
+      {open && view === "hub" && <GameSheet game={open} onClose={() => setSel(null)} onPlay={(g) => { setSel(null); setView(g.id); }} />}
     </>
   );
 }

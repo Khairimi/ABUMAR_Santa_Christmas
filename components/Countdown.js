@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react";
 import { parts, formatKL } from "../lib/countdown";
 import { t, getLang } from "../lib/i18n";
+import { useLang } from "./LangProvider";
 
 // Counts down to the gift exchange date the admin configured (Malaysia time).
 // No date configured -> a plain note, never an invented countdown.
 export default function Countdown() {
+  useLang(); // re-render (without remounting) when the language changes
   const [ev, setEv] = useState(undefined); // undefined = loading, null = none, {at, target, offset}
   const [now, setNow] = useState(0);
 

@@ -4,7 +4,7 @@ import { db, GK } from "../../../lib/store";
 import { GAMES, validateSubmission } from "../../../lib/scores";
 import { roster, whoIs, PID_RE } from "../../../lib/roster";
 import { allMatches } from "../../../lib/rooms/matches";
-import { standings, recent } from "../../../lib/rooms/results";
+import { standings, recent, forGame } from "../../../lib/rooms/results";
 import { json, fail, readBody, sameOriginJson, hit, clientIp } from "../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -30,8 +30,8 @@ export async function GET(req) {
     const game = u.searchParams.get("game");
     const people = await roster();
     const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
-    if (game === "dice") {
-      const ms = await allMatches();
+    if (game === "dice" || game === "gifts" || game === "number") { // multiplayer: ranked per game, never mixed
+      const ms = forGame(await allMatches(), game);
       return json({ game, shared: true, total: ms.length, top: standings(ms, names).slice(0, 50), recent: recent(ms, 10).map((m) => ({ ...m, results: m.results.map((r) => ({ ...r, name: names[r.pid] || r.name })) })) });
     }
     if (!GAMES[game]) return json({ error: "Permainan tidak sah." }, 400);

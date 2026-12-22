@@ -8,10 +8,12 @@ import { GiftBox, GiftIcon } from "../components/Decor";
 import { fireConfetti } from "../lib/confetti";
 import { fmtDur } from "../lib/format";
 import { t } from "../lib/i18n";
+import { useLang } from "../components/LangProvider";
 
 const AUTO_HIDE_MS = 2 * 60 * 1000;
 
 export default function Home() {
+  useLang(); // re-render (without remounting) when the language changes
   const [people, setPeople] = useState([]);
   const [loadErr, setLoadErr] = useState("");
   const [id, setId] = useState("");
