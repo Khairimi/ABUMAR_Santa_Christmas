@@ -24,7 +24,7 @@ with sync_playwright() as p:
     H=page(ctx()); Pl=page(ctx())
     print("== Arcade has all 7 games")
     H.goto(BASE+"/bermain"); H.wait_for_selector("[data-testid=agrid]")
-    ok(H.locator(".acard").count()==8 and H.locator(".acard[data-kind=multi]").count()==6 and H.locator(".acard[data-kind=single]").count()==2,"8 playable games: 2 single + 6 multiplayer")
+    ok(H.locator(".acard:not([data-testid=acard-malam])").count()==8 and H.locator(".acard:not([data-testid=acard-malam])[data-kind=multi]").count()==6 and H.locator(".acard:not([data-testid=acard-malam])[data-kind=single]").count()==2,"8 playable games: 2 single + 6 multiplayer")
     H.locator("[data-testid=acard-quiz]").click(); ok("ABUMAR Family Quiz" in H.inner_text("[data-testid=game-sheet]"),"quiz detail sheet"); H.locator("[data-testid=sheet-play]").click(); H.wait_for_selector("[data-testid=room-create]"); ok(H.url.endswith("/bermain/kuiz"),"quiz Play opens room create/join")
     print("== Family Quiz lobby: settings + family questions")
     choose(H,label="Aunty Teya"); H.locator("[data-testid=room-create]").dispatch_event("click"); H.wait_for_selector("[data-testid=room-code]"); code=H.inner_text("[data-testid=room-code]")

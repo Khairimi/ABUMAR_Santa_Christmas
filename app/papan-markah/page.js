@@ -18,6 +18,14 @@ const ICON = new Proxy({}, { get: (_, g) => gameIcon(String(g)) });
 const ORDER = ["catcher", "memory", "dice", "gifts", "number", "quiz", "emoji", "birthday"];
 const MULTI = ["dice", "gifts", "number", "quiz", "emoji", "birthday"]; // multiplayer games: ranked by wins / Top 3, never by summed raw scores
 const medal = (r) => (r >= 1 && r <= 3 ? MEDAL[r - 1] : String(r));
+const ORDW = ["Pertama", "Kedua", "Ketiga"];
+// Readable position badge: a medal and a localized place name for the podium, "Tempat n" beyond it. The rank itself always comes from the server (shared ranks stay shared).
+function RankBadge({ rank }) {
+  if (!rank) return null;
+  return <span className={"rbadge" + (rank <= 3 ? " rb" + rank : "")} data-rank={rank}><span aria-hidden="true">{rank <= 3 ? MEDAL[rank - 1] : ""}</span> {rank <= 3 ? t(ORDW[rank - 1]) : t("Tempat {n}", { n: rank })}</span>;
+}
+const whenDate = (ms) => new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", year: "numeric" }).format(new Date(ms));
+const whenTime = (ms) => new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "ms-MY", { timeZone: "Asia/Kuala_Lumpur", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
 const when = (ms) => new Intl.DateTimeFormat(getLang() === "en" ? "en-GB" : "ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
 
 // Unified family leaderboard: single-player best scores and multiplayer (Dice Race) rankings in one place.
@@ -83,8 +91,17 @@ export default function Leaderboard() {
         <section className="card">
           <ParticipantSelect id="pidq" label="Lihat rekod pemain" value={pid} onChange={setPid} />
           <div className="mybest" data-testid="mybest">
-            {ORDER.filter((g) => !MULTI.includes(g)).map((g) => <div key={g}>{TITLE[g]}: {t("skor terbaik pada peranti ini")} <strong>{getDeviceBest(g)}</strong>{data[g] && data[g].me ? <> · {t("papan markah")}: <strong>{data[g].me.score}</strong> (#{data[g].me.rank})</> : null}</div>)}
-            {pid && MULTI.map((g) => { const e = data[g] && data[g].top && data[g].top.find((x) => x.pid === pid); return e ? <div key={g}>{TITLE[g]}: {t("{w} kemenangan · {g} permainan", { w: e.wins, g: e.games })} (#{e.rank})</div> : null; })}
+            {ORDER.map((g) => {
+              const multi = MULTI.includes(g);
+              const e = multi ? (data[g] && data[g].top && data[g].top.find((x) => x.pid === pid)) : (data[g] && data[g].me); // server-recorded record for the chosen player in the chosen season
+              let body;
+              if (!pid && !multi) body = <>{t("skor terbaik pada peranti ini")}: <strong>{getDeviceBest(g)}</strong></>; // nobody chosen: only this device's own best is known
+              else if (!pid) return null;
+              else if (!e) body = <span className="norec">{t("Belum ada rekod")}</span>;
+              else if (multi) body = <><strong>{t("{w} kemenangan · {g} permainan", { w: e.wins, g: e.games })}</strong> <RankBadge rank={e.rank} /></>;
+              else body = <><strong>{e.score}</strong> <RankBadge rank={e.rank} /></>;
+              return <div className="recrow" key={g} data-testid={"rec-" + g}><span className="recg">{ICON[g]} {TITLE[g]}</span><span className="recv">{body}</span></div>;
+            })}
           </div>
         </section>
 
@@ -167,12 +184,13 @@ function MultiSection({ game, d, pid, ev, loading }) {
           <h3>{t("Padanan terkini")}</h3>
           <ul className="recent" data-testid={"recent-" + game}>
             {recent.map((m) => (
-              <li key={m.ref} data-match={m.ref}>
-                <div className="rmh"><b>{m.ref}</b> · {when(m.at)} · {settingsText(game, m)} · {t("{n} pemain", { n: m.n })}</div>
-                <div className="rmr">
-                  {m.results.filter((r) => r.rank && (game === "dice" || r.rank <= 3)).map((r) => <span key={r.pid}>{medal(r.rank)} {r.name} <small>({r.score}{game === "number" ? " " + t("menang") : game === "quiz" || game === "emoji" ? " " + t("betul") : ""})</small></span>)}
-                  {!m.results.some((r) => r.rank) && <span>{t("Tiada pemain sampai sasaran.")}</span>}
-                </div>
+              <li key={m.ref} data-match={m.ref} className="rmcard">
+                <div className="rmh"><b>{ICON[game]} {TITLE[game]}</b><span className="rmwhen">{whenDate(m.at)} · {whenTime(m.at)}</span></div>
+                <div className="rmmeta small">{settingsText(game, m)} · {t("{n} pemain", { n: m.n })}</div>
+                <ul className="rmr">
+                  {m.results.filter((r) => r.rank && (game === "dice" || r.rank <= 3)).map((r) => <li key={r.pid} className={"rmrow" + (r.rank <= 3 ? " top" + r.rank : "")}><RankBadge rank={r.rank} /><span className="rmn"><PlayerAvatar pid={r.pid} name={r.name} size={24} /> {r.name}</span><b className="rms">{r.score}{game === "number" ? " " + t("menang") : game === "quiz" || game === "emoji" ? " " + t("betul") : ""}</b></li>)}
+                  {!m.results.some((r) => r.rank) && <li className="small">{t("Tiada pemain sampai sasaran.")}</li>}
+                </ul>
               </li>
             ))}
           </ul>
