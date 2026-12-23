@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import PageHeader from "../../components/PageHeader";
 import { useAuth, openLogin } from "../../lib/auth-client";
-import { t } from "../../lib/i18n";
+import { t, getLang } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
 
 // Winner certificates: only from the signed-in player's own finalized, recorded podium results. Ties are shown as shared. Print = one certificate.
@@ -32,6 +32,7 @@ export default function Sijil() {
                 <p>{t("dengan bangganya dianugerahkan kepada")}</p>
                 <p className="certname">{d.name}</p>
                 <p>{c.rank === 1 ? t("kerana memenangi") : t("kerana mencapai {o} dalam", { o: t(ORD[c.rank]).toLowerCase() })} <b>{c.gameName}</b>{c.tied > 0 ? " " + t("(kedudukan dikongsi dengan {n} pemain lain)", { n: c.tied }) : ""}</p>
+                <p className="small" data-testid="cert-date">{new Date(c.at).toLocaleDateString(getLang() === "en" ? "en-GB" : "ms-MY", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuala_Lumpur" })}</p>
                 <p className="small">{t("{n} pemain · rujukan {r}", { n: c.players, r: c.ref })}</p>
                 <p className="certfoot">Designed &amp; Developed by Emi — Computer Science · Mobile Computing</p>
               </section>

@@ -65,7 +65,11 @@ with sync_playwright() as p:
     ok(X.locator(".nav a").count()==4,"navigation enabled again after the match ends")
     X.goto(BASE+"/papan-markah"); X.wait_for_selector("[data-testid=filter-select]")
     X.goto(BASE+"/bermain/kuiz"); X.wait_for_selector("[data-testid=room-create]"); ok(X.locator("[data-testid=game-new]").count()==0 and X.locator("[data-testid=lobby]").count()==0,"finished -> Leaderboard -> other game: fresh entry, old result NOT reopened")
-    X.locator("[data-testid=room-create]").dispatch_event("click"); X.wait_for_selector("[data-testid=lobby]"); ok(X.inner_text("[data-testid=room-code]")!=ec and "Family Quiz" in X.inner_text("body"),"creating the other game makes a new room of that game")
+    for _try in range(3):   # a click that lands before hydration attaches its handler is dropped (seen once as an intermittent timeout); retry only while no lobby exists
+        X.locator("[data-testid=room-create]").dispatch_event("click")
+        try: X.wait_for_selector("[data-testid=lobby]",timeout=5000); break
+        except Exception: pass
+    X.wait_for_selector("[data-testid=lobby]"); ok(X.inner_text("[data-testid=room-code]")!=ec and "Family Quiz" in X.inner_text("body"),"creating the other game makes a new room of that game")
     X.goto(BASE+"/bermain/emoji"); X.wait_for_selector("[data-testid=room-create]",timeout=8000); ok(X.locator("[data-testid=game-new]").count()==0,"finished emoji room not reopened while a live quiz room exists")
     X.goto(BASE+"/bermain/kuiz"); X.wait_for_selector("[data-testid=lobby]",timeout=8000)
     X.locator("[data-testid=room-exit]").click(); X.locator("[data-testid=exit-confirm]").click(); X.wait_for_selector("[data-testid=room-create]")

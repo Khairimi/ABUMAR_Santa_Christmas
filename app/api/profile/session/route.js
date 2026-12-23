@@ -2,14 +2,14 @@
 // HttpOnly profile cookie. No gift/recipient data is ever read or returned; PINs, draw and reveal state are untouched.
 import { authenticateParticipant } from "../../../../lib/auth";
 import { authenticateFamily, isFamilyId, whoFamily } from "../../../../lib/family";
-import { profCookie, clearProfCookie, profAny } from "../../../../lib/psession";
+import { profCookie, refreshedProfCookie, clearProfCookie, profAny } from "../../../../lib/psession";
 import { whoIs } from "../../../../lib/roster";
 import { json, fail, readBody, sameOriginJson } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
-  try { const pid = profAny(req); const who = pid ? (isFamilyId(pid) ? await whoFamily(pid) : await whoIs(pid)) : null; return json({ pid: who ? who.id : null, name: who ? who.name : null, family: !!(who && who.family) }); } catch (e) { return fail(e); }
+  try { const pid = profAny(req); const who = pid ? (isFamilyId(pid) ? await whoFamily(pid) : await whoIs(pid)) : null; const fresh = who ? refreshedProfCookie(req) : ""; /* sliding: activity extends the session, capped at 12 h from login */ return json({ pid: who ? who.id : null, name: who ? who.name : null, family: !!(who && who.family) }, 200, fresh ? { "Set-Cookie": fresh } : undefined); } catch (e) { return fail(e); }
 }
 export async function POST(req) {
   try {

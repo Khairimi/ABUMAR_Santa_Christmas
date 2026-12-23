@@ -699,7 +699,16 @@ main.wrap > .card:first-child { margin-top: 0; }
 .certlist { list-style: none; padding: 0; display: grid; gap: 8px; }
 .certificate { background: #fff3dc; border: 8px double #691a2c; border-radius: 8px; padding: 28px 18px; text-align: center; color: #1d2b24; margin: 14px 0; }
 .certificate h2 { color: #691a2c; font-size: 1.9rem; } .certname { font-size: 2rem; font-weight: 800; color: #691a2c; margin: 6px 0; } .certbrand { color: #8a6a1f; letter-spacing: .06em; text-transform: uppercase; font-size: .8rem; } .certfoot { margin-top: 18px; font-size: .8rem; opacity: .75; }
-@media print { body * { visibility: hidden; } .certificate, .certificate * { visibility: visible; } .certificate { position: absolute; left: 0; top: 0; width: 100%; } .no-print { display: none !important; } }
+/* Print / Save-as-PDF: exactly ONE clean landscape A4 page holding only the certificate (premium burgundy / gold double border, colours kept). */
+@page { size: A4 landscape; margin: 0; }
+@media print {
+  html, body { background: #fff3dc !important; margin: 0 !important; padding: 0 !important; }
+  body * { visibility: hidden; }
+  .certificate, .certificate * { visibility: visible; }
+  .certificate { position: fixed; left: 0; top: 0; width: 297mm; height: 210mm; box-sizing: border-box; margin: 0; border: 3mm double #691a2c; border-radius: 0; padding: 14mm 22mm; display: flex; flex-direction: column; justify-content: center; align-items: center; page-break-inside: avoid; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; outline: 1.2mm solid #b8892a; outline-offset: -5mm; }
+  .certificate h2 { font-size: 40pt; } .certificate p { font-size: 15pt; } .certificate .certname { font-size: 36pt; } .certbrand { font-size: 12pt !important; } .certificate .small { font-size: 11pt; } .certfoot { font-size: 10pt !important; }
+  .no-print { display: none !important; }
+}
 .credit a { display: inline-block; padding: 8px 10px; min-height: 36px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* Birthday Corner (burgundy / gold / ivory / forest) */
