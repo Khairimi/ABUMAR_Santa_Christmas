@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 import { t } from "../../lib/i18n";
@@ -63,7 +64,9 @@ export function QrScanner({ game, onFound }) {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
       stream.current = s; alive.current = true;
-      const v = vid.current; if (!v) { stop(); return; }
+      // the dialog is mounted by the render that setOpen(true) queued; wait (briefly) for the <video> instead of silently giving up
+      let v = vid.current; for (let i = 0; !v && i < 40; i++) { await new Promise((r) => setTimeout(r, 50)); v = vid.current; }
+      if (!v) { stop(); setErr(t("Kamera tidak dapat dibuka. Masukkan kod bilik secara manual.")); return; }
       v.srcObject = s; v.setAttribute("playsinline", "true"); v.muted = true; await v.play().catch(() => {});
       const det = typeof window.BarcodeDetector === "function" ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
       let jsQR = null; if (!det) jsQR = (await import("jsqr")).default;
@@ -93,8 +96,8 @@ export function QrScanner({ game, onFound }) {
   return (
     <>
       <button type="button" className="btn ghost block" onClick={start} data-testid="scan-open">{t("📷 Imbas QR")}</button>
-      {open && (
-        <div className="modal-back" role="dialog" aria-modal="true" aria-label={t("Imbas kod QR")} data-testid="scan-dialog">
+      {open && typeof document !== "undefined" && createPortal(
+        <div className="modal-back scanback" role="dialog" aria-modal="true" aria-label={t("Imbas kod QR")} data-testid="scan-dialog">
           <div className="modal-box">
             <h2>{t("Imbas kod QR")}</h2>
             <video ref={vid} className="scanvid" playsInline muted data-testid="scan-video" />
@@ -102,7 +105,7 @@ export function QrScanner({ game, onFound }) {
             <button type="button" className="btn ghost" onClick={close} data-testid="scan-close">{t("Tutup")}</button>
           </div>
         </div>
-      )}
+      , document.body)}
     </>
   );
 }

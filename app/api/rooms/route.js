@@ -23,7 +23,7 @@ export async function GET(req) {
     }
     if (sp.get("resolve") === "1") { // Universal Join: resolve a bare room code (rate-limited; minimal, non-secret answer)
       if ((await hit(GK.rate("rs:" + clientIp(req)), 600)) > 40) return json({ error: "Terlalu banyak percubaan. Cuba lagi sebentar.", limited: true }, 429);
-      const v = await resolveRoom(String(sp.get("code") || "").trim().toUpperCase());
+      const v = await resolveRoom(String(sp.get("code") || "").trim().toUpperCase(), profAny(req) || "");
       return json({ ok: true, valid: !!v.valid, reason: v.reason || null, game: v.game || null, gameName: v.gameName || null, ranked: v.ranked === undefined ? null : v.ranked });
     }
     if (sp.get("invite") === "1") { // is this invite still good? (no secrets returned)
@@ -62,7 +62,7 @@ export async function POST(req) {
       const fam = await famGate(req, b.pid); if (fam && fam.res) return fam.res;
       const who = fam ? fam.who : await whoIs(b.pid);
       if (!who) return json({ error: "Pilih nama anda daripada senarai." }, 400);
-      const r = await joinRoom(code, who, typeof b.inv === "string" ? b.inv.slice(0, 40) : undefined, fam ? false : authOptional() || profPid(req) === who.id); // family-only: never "verified" for a ranked room
+      const r = await joinRoom(code, who, typeof b.inv === "string" ? b.inv.slice(0, 40) : undefined, fam ? false : authOptional() || profPid(req) === who.id, profAny(req) === who.id); // family-only: never "verified" for a ranked room
       if (r.error && fam && r.needLogin) return json({ error: FAM_ONLY, familyOnly: true }, 403);
       if (r.error) return json({ error: r.error, needLogin: r.needLogin, started: r.started, full: r.full, nameTaken: r.nameTaken, expired: r.expired, locked: r.locked }, r.code);
       return json({ ok: true, code, token: r.token, room: viewFor(r.room, r.me) });

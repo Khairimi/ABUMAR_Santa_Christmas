@@ -846,3 +846,5 @@ body.tvmode .shell, body.tvmode nav.nav, body.tvmode .skip, body.tvmode .rbtn { 
 .bdbody input[type=date] { min-height: 48px; font-size: 1.05rem; }
 .fchip { padding: 6px 12px; border-radius: 999px; border: 2px solid var(--gold); background: var(--white); font-weight: 700; font-size: .8rem; }
 .fchip.on { background: var(--green); color: var(--cream); }
+
+.scanback { z-index: 1000; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }

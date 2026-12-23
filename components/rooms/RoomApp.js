@@ -106,7 +106,7 @@ export default function RoomApp({ game = "dice" }) {
     setBusy(true); setMsg("");
     const r = await post("/api/rooms", body);
     setBusy(false);
-    if (!r.ok) { if (r.needLogin) openLogin("Bilik bermarkah: log masuk dengan kod rahsia anda untuk menyertai atau mencipta."); return setMsg(t(r.error || t("Gagal."))); }
+    if (!r.ok) { if (r.needLogin) openLogin("Bilik bermarkah: log masuk dengan kod rahsia anda untuk menyertai atau mencipta."); return setMsg(t(r.error || t("Gagal.")) + (r.full || r.nameTaken ? " " + t("Jika anda sudah berada dalam bilik ini, kembali ke tab atau telefon asal. Tanpa log masuk, bilik ini tidak boleh dipulihkan dari peranti lain; cipta atau sertai bilik baharu.") : "")); }
     const ns = { code: r.code, token: r.token, game, pid: body.pid };
     saveSession(ns); restored.current = false; sref.current = ns;
     apply(r); setSession(ns);
