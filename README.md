@@ -209,3 +209,10 @@ RESUME NOTE (V4) — done: neutral Family Gathering branding; optional sign-in w
 - `/event-tv`: light cheerful theme, 7 s polling (paused when hidden), server-clock countdown, stale banner, one confetti/highlight per new match ref, TV-only snow/sleigh and synthesized Jingle Bells (user-started, independent toggles). Admin-only REHEARSAL/UJIAN mode reads one Practice room (`/api/admin/rehearsal`, read-only, never writes).
 - Tests: `scripts/test-v51.mjs` (API), `test-v51-ui.py` (screenshots to /tmp/v51shots), `test-v51-tv-live.py` (needs `GAME_AUTH_OPTIONAL=1`, plays synthetic matches via `scripts/tv-play.mjs`; never use against production).
 - Not verified: real phone camera/audio/PWA install, production Redis, deployment.
+
+## V5.2 (mobile dialog + PIN usability) — RESUME NOTE
+- `components/Dialog.js`: shared portal-on-body modal (fixed to the viewport, z 1000 above header z90/nav z60, focus trap, Escape, scroll restored). Used by admin confirmations, PIN result, unlock, Emi code regenerate, and the room exit dialog. Root cause of the invisible iPhone dialog: the old `.overlay` rendered inside the page tree, so its centered box could land off-screen when scrolled.
+- Stale "Terkunci · baki 1 saat": the countdown tick lagged the refresh time, producing negative elapsed time so every UNLOCKED row showed 1 second. Fixed + locks now reconcile with the server at expiry and on page wake.
+- Admin: Jana Semula/Unlock/Emi-regenerate need explicit confirmation; the new PIN is shown in a dialog with Copy PIN / Copy WhatsApp Message (memory only). Login sheet has forgotten-PIN guidance.
+- Not built: self-service PIN change (touches the PIN index/uniqueness and lockout; too risky right before the event).
+- Test: `scripts/test-v52-modal-ui.py` (screenshots in /tmp/v52shots).

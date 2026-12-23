@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadSession, saveSession, clearSession, post } from "../../lib/rooms/client";
 import ParticipantSelect from "../ParticipantSelect";
@@ -230,6 +231,7 @@ function ExitDialog({ room, onCancel, onConfirm, busy }) {
   const ref = useRef(null);
   useEffect(() => { ref.current && ref.current.focus(); const k = (e) => { if (e.key === "Escape") onCancel(); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [onCancel]);
   return (
+    createPortal(
     <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="exit-h" data-testid="exit-dialog">
       <div className="modal-box">
         <h2 id="exit-h">{t("Keluar dari bilik?")}</h2>
@@ -239,7 +241,8 @@ function ExitDialog({ room, onCancel, onConfirm, busy }) {
           <button type="button" className="btn" disabled={busy} onClick={onConfirm} data-testid="exit-confirm">{t("Ya, Keluar")}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body)
   );
 }
 

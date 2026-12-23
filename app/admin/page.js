@@ -7,6 +7,7 @@ import { GAMES } from "../../lib/scores";
 import { t, getLang } from "../../lib/i18n";
 import { useLang } from "../../components/LangProvider";
 import AdminFamily from "../../components/AdminFamily";
+import Dialog from "../../components/Dialog";
 
 const fmt = (t) =>
   new Date(t).toLocaleString("ms-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -89,16 +90,7 @@ async function copyText(text) {
   }
 }
 
-function Modal({ title, children, onClose }) {
-  return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h2>{title}</h2>
-        {children}
-      </div>
-    </div>
-  );
-}
+function Modal({ title, children, onClose, testid }) { return <Dialog title={title} onClose={onClose} testid={testid}>{children}</Dialog>; }
 
 export default function Admin() {
   useLang(); // re-render (without remounting) when the language changes
@@ -115,6 +107,7 @@ export default function Admin() {
   const [showRecipients, setShowRecipients] = useState(false);
   const [note, setNote] = useState(null);
   const [confirm, setConfirm] = useState(null);
+  const [pinShow, setPinShow] = useState(null); // {id,name,pin}: the freshly generated code, shown in a dialog until closed (memory only, never persisted)
   const [manual, setManual] = useState(null);
   const [rename, setRename] = useState(null);
   const [tab, setTab] = useState("ringkasan");
@@ -172,7 +165,7 @@ export default function Admin() {
     offset.current = r.serverNow - Date.now();
     setData(r);
     setStale(false);
-    setUpdatedAt(Date.now());
+    setUpdatedAt(Date.now()); setTick(Date.now());
     setEvDate((d) => d || isoToKlInputs(r.event || "").date);
     setEvTime((t) => t || isoToKlInputs(r.event || "").time);
     setSd((x) => (x.date ? x : { ...x, ...isoToKlInputs(r.santa.at) }));
@@ -205,6 +198,20 @@ export default function Admin() {
     const t = setInterval(() => setTick(Date.now()), 1000);
     return () => clearInterval(t);
   }, [anyLocked]);
+
+  // Reconcile expired locks with the server: refresh at the moment the soonest lock runs out, and whenever the page wakes up
+  // (iOS freezes timers in the background, which left a stale "Terkunci · baki 1 saat" on screen).
+  const lockLeftMin = data ? Math.min(...data.rows.map((r) => (r.lockedSec > 0 ? Math.max(0, r.lockedSec - Math.max(0, Math.floor((tick - updatedAt) / 1000))) : Infinity))) : Infinity;
+  useEffect(() => {
+    if (!isFinite(lockLeftMin)) return;
+    const to = setTimeout(() => refresh(true), Math.max(300, lockLeftMin * 1000 + 600));
+    return () => clearTimeout(to);
+  }, [lockLeftMin, updatedAt, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const wake = () => { if (!document.hidden) { setTick(Date.now()); refresh(true); } };
+    window.addEventListener("pageshow", wake); window.addEventListener("focus", wake);
+    return () => { window.removeEventListener("pageshow", wake); window.removeEventListener("focus", wake); };
+  }, [refresh]);
 
   const loadIntegrity = useCallback(async () => {
     const r = await call("/api/admin/integrity");
@@ -332,7 +339,7 @@ export default function Admin() {
     text: t("Kod lama (jika ada) akan tidak sah dan akaun dibuka kuncinya. Penerima hadiah tidak berubah."),
     run: async () => {
       const r = await act({ action: "pin", id: row.id }, t("Kod baharu untuk {name} dijana.", { name: row.name }));
-      if (r) setPins((p) => ({ ...p, ...r.pins }));
+      if (r) { setPins((p) => ({ ...p, ...r.pins })); if (r.pins && r.pins[row.id]) setPinShow({ id: row.id, name: row.name, pin: r.pins[row.id] }); }
     },
   });
 
@@ -409,7 +416,9 @@ export default function Admin() {
   }
 
   const d = data;
-  const lockedLeft = (r) => Math.max(0, r.lockedSec - Math.floor((tick - updatedAt) / 1000));
+  // Root cause of the stale "Terkunci · baki 1 saat": tick only runs while something is locked, so after a refresh tick < updatedAt, elapsed went NEGATIVE
+  // and every UNLOCKED row (lockedSec 0) computed 0 - (-1) = 1. Never count a lock that the server did not report, and never use negative elapsed time.
+  const lockedLeft = (r) => (r.lockedSec > 0 ? Math.max(0, r.lockedSec - Math.max(0, Math.floor((tick - updatedAt) / 1000))) : 0);
   const notViewed = d.rows.filter((r) => !r.viewedAt);
 
   return (
@@ -606,10 +615,10 @@ export default function Admin() {
                       {row.viewedAt ? <span className="badge yes">{t("Sudah buka · {when}", { when: fmt(row.viewedAt) })}</span> : <span className="badge no">{t("Belum buka")}</span>}
                     </td>
                     <td data-label="Tindakan"><div className="actions">
-                      <button className="btn small green" onClick={() => genOne(row)} disabled={busy}>{row.hasPin ? t("Jana Semula") : t("Jana Kod")}</button>
+                      <button className="btn small green" data-testid={"gen-" + row.id} onClick={() => genOne(row)} disabled={busy}>{row.hasPin ? t("Jana Semula") : t("Jana Kod")}</button>
                       <button className="btn small" onClick={() => copy(waMessage(row.name, pins[row.id]), t("Mesej untuk {name} disalin. Tampal dalam WhatsApp peribadi.", { name: row.name }))} disabled={!pins[row.id]} title={pins[row.id] ? "" : t("Jana kod dahulu")}>{t("Salin Mesej")}</button>
                       {!row.viewedAt && <button className="btn small ghost" onClick={() => copy(reminderMsg(row.name), t("Peringatan untuk {name} disalin.", { name: row.name }))}>{t("Peringatan")}</button>}
-                      {lockedLeft(row) > 0 && <button className="btn small ghost" onClick={() => act({ action: "unlock", id: row.id }, t("{name} dibuka kunci.", { name: row.name }))}>{t("Buka Kunci")}</button>}
+                      {lockedLeft(row) > 0 && <button className="btn small ghost" data-testid={"unlock-" + row.id} onClick={() => setConfirm({ title: t("Buka kunci {name}?", { name: row.name }), text: t("Akaun ini boleh cuba log masuk semula serta-merta. Kod tidak berubah."), run: () => act({ action: "unlock", id: row.id }, t("{name} dibuka kunci.", { name: row.name })) })}>{t("Buka Kunci")}</button>}
                       <button className="btn small ghost" onClick={() => setRename({ id: row.id, name: row.name })}>{t("Ubah Nama")}</button>
                     </div></td>
                   </tr>
@@ -850,12 +859,24 @@ export default function Admin() {
       </main>
 
       {confirm && (
-        <Modal title={confirm.title} onClose={() => setConfirm(null)}>
+        <Modal title={confirm.title} onClose={() => setConfirm(null)} testid="confirm">
           <p>{confirm.text}</p>
           <div className="row">
-            <button className="btn ghost" onClick={() => setConfirm(null)}>{t("Batal")}</button>
-            <button className="btn" onClick={() => { const c = confirm; setConfirm(null); c.run(); }}>{t("Ya, Teruskan")}</button>
+            <button type="button" className="btn ghost" data-autofocus data-testid="confirm-cancel" onClick={() => setConfirm(null)}>{t("Batal")}</button>
+            <button type="button" className="btn" data-testid="confirm-ok" onClick={() => { const c = confirm; setConfirm(null); c.run(); }}>{t("Ya, Teruskan")}</button>
           </div>
+        </Modal>
+      )}
+
+      {pinShow && (
+        <Modal title={t("Kod baharu untuk {name}", { name: pinShow.name })} onClose={() => setPinShow(null)} testid="pin-result">
+          <p>{t("Kod ini dipaparkan sekarang sahaja. Salin dan hantar secara peribadi. Kod lama sudah tidak sah.")}</p>
+          <div className="pinshow" data-testid="pin-result-code" aria-label={t("Kod rahsia")}>{pinShow.pin}</div>
+          <div className="row">
+            <button type="button" className="btn green" data-testid="pin-copy" onClick={() => copy(pinShow.pin, t("Kod disalin."))}>{t("Salin Kod")}</button>
+            <button type="button" className="btn" data-testid="pin-copy-wa" onClick={() => copy(waMessage(pinShow.name, pinShow.pin), t("Mesej untuk {name} disalin. Tampal dalam WhatsApp peribadi.", { name: pinShow.name }))}>{t("Salin Mesej WhatsApp")}</button>
+          </div>
+          <div className="row"><button type="button" className="btn ghost" data-autofocus data-testid="pin-close" onClick={() => setPinShow(null)}>{t("Tutup")}</button></div>
         </Modal>
       )}
 

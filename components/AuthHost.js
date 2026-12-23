@@ -39,6 +39,10 @@ export default function AuthHost() {
         <label htmlFor="login-pin">{t("Kod rahsia (4 digit)")}</label>
         <input id="login-pin" ref={pinRef} className="field" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} />
         {msg && <div className="msg err" role="alert" data-testid="login-msg">{msg}</div>}
+        <details className="small" data-testid="login-help"><summary>{t("Lupa kod rahsia?")}</summary>
+          <p>{t("Sistem tidak boleh memulihkan kod lama. Hubungi Emi (pentadbir): kod baharu akan dijana dan dihantar secara peribadi melalui WhatsApp, dan kod lama tidak sah lagi. Selepas 5 percubaan salah akaun dikunci seketika; tunggu sehingga masa tamat atau minta Emi membuka kunci.")}</p>
+          <p>{t("Peranti ini tidak menyimpan kod anda. Sesi log masuk tamat sendiri selepas 2 jam; tekan Log keluar pada menu akaun jika menggunakan telefon orang lain.")}</p>
+        </details>
         <button type="submit" className="btn block" disabled={busy} data-testid="login-submit">{busy ? t("Sila tunggu…") : t("Log masuk")}</button>
         <button type="button" className="btn ghost block" onClick={() => setOpen(false)} data-testid="login-skip">{t("Teruskan tanpa log masuk")}</button>
       </form>
