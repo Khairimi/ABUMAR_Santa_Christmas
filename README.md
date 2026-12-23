@@ -246,3 +246,11 @@ RESUME NOTE (V4) — done: neutral Family Gathering branding; optional sign-in w
 - Bila Malam Menjelma opens in a new tab by default; iframe embedding is unverified (`NEXT_PUBLIC_EXT_EMBED_MALAM=1` enables the wrapper).
 - No self-service PIN change; the admin regenerates a PIN after the person asks.
 - Deferred after the freeze: tournaments, replays, friends, other new features.
+
+## V5.4 (final hotfix) — RESUME NOTE
+- A1 Universal Join QR: the camera dialog is now portalled to `document.body` (same fix pattern as V5.2), waits for the video element instead of giving up silently, and `Permissions-Policy` is `camera=(self)` (it was `camera=()`, which blocks `getUserMedia` on Chromium browsers). The component is shared with the per-game scanner. NOT reproduced on a real iPhone: the exact cause of the owner's failure is unconfirmed; real-iPhone camera is unverified.
+- A2 Safe resume: a login-bound member of a live (not finished) room can re-enter even if the lobby is full or the match started (`joinRoom(..., bound)` rotates that member's token; old token stops working). `resolveRoom(code, viewerId)` lets the Universal Join accept them. Never from a typed name or room code alone; kicked, departed or finished rooms are never recovered. Anonymous Practice has no proof, so it fails closed with guidance (return to the original tab, or create/join a new room). Token lifetime: the room token lives in `localStorage` (`ssgame-room-session`) until the room finishes/closes or the player leaves; the login cookie is 2 h sliding (12 h cap). Same-browser tabs already shared that token.
+- B1 Host lobby: big code, large QR with quiet zone, game/mode/occupancy/ready, withdrawn when full. Server withholds `invite` when full.
+- B2 (linked Auto Presentation on Event TV): NOT built. A room-scoped, expiring, revocable display authorisation needs new server state and endpoints; too risky for a freeze. The public TV dashboard and admin rehearsal are unchanged.
+- C: equal Arcade card heights per row. The Sijil footer is the mandated developer credit line, left unchanged.
+- Tests: `test-v54-qr-ui.py` (21), `test-v54-resume.mjs` (19), `test-v54-lobby-ui.py` (19).

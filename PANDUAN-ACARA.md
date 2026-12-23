@@ -28,7 +28,7 @@ Sebelum 4:00 petang, permainan lain dalam ABUMAR Arcade sudah boleh dimain untuk
 1. Buka **ABUMAR Arcade** dan pilih satu permainan.
 2. Tekan **Cipta Bilik**. Anda menjadi **Hos**.
 3. Pilih jenis bilik: **persendirian** (kod sahaja) atau **awam** (muncul dalam *Bilik Terbuka*). Pilih tetapan jika perlu, kemudian **Simpan Tetapan**.
-4. Kongsi bilik: **Salin Kod**, hantar pautan WhatsApp, atau tunjukkan kod QR kepada pemain lain.
+4. Kongsi bilik: kod 5 huruf/nombor yang besar dan kod QR terpapar terus di lobi (sesuai ditunjukkan kepada orang di sebelah). Atau tekan **Kongsi ke WhatsApp** / **Salin Mesej Jemputan**. Apabila bilik penuh, kod dan QR disembunyikan.
 5. Bila semua pemain sudah **Bersedia** (sekurang-kurangnya 2 pemain), hos menekan **Mula Permainan**.
 
 ## 4. Menyertai bilik
@@ -72,6 +72,7 @@ Pemenang 3 teratas dalam perlawanan bermarkah boleh melihat sijil di **Profil > 
 | "Log masuk diperlukan" semasa mencipta bilik bermarkah | Log masuk semula, kemudian cipta bilik. |
 | Kod bilik tidak dijumpai | Semak huruf dan nombor dengan hos. Bilik mungkin sudah tamat. |
 | Bilik sudah bermula | Minta hos cipta bilik baharu. |
+| Tertutup tab atau telefon, mahu masuk semula ke bilik yang sama | Log masuk dengan akaun yang sama, kemudian sertai bilik dengan kod yang sama. Anda akan kembali ke tempat anda (hos, markah dan giliran kekal). Dalam Mod Latihan tanpa log masuk ini tidak boleh dilakukan dari peranti lain: kembali ke tab asal, atau cipta bilik baharu. |
 | Permainan terkunci | Dibuka tepat 4:00 petang. Tunggu pengiraan masa tamat. |
 | Tiada bunyi di TV | Tekan **Main Muzik**, semak kelantangan TV dan pelayar. |
 | Telefon tidak mengimbas QR | Benarkan kamera, atau taip kod. |

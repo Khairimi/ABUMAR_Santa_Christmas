@@ -848,3 +848,11 @@ body.tvmode .shell, body.tvmode nav.nav, body.tvmode .skip, body.tvmode .rbtn { 
 .fchip.on { background: var(--green); color: var(--cream); }
 
 .scanback { z-index: 1000; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+
+/* V5.4 B1: host lobby share panel - big code and QR readable from across the room */
+.lobbyshare { text-align: center; margin-bottom: 8px; }
+.bigcode { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; font-size: clamp(2.6rem, 14vw, 4.6rem); letter-spacing: .18em; padding-left: .18em; color: #1a4d38; background: #fff8e4; border: 3px solid var(--gold); border-radius: 16px; margin: 8px auto; max-width: 560px; line-height: 1.15; }
+.lobbyqr { background: #fff; border-radius: 14px; border: 3px solid var(--green); padding: 4px; width: min(300px, 78vw); margin: 8px auto; }
+.lobbyqr svg { display: block; width: 100%; height: auto; }
+@media (min-width: 900px) { .lobbyqr { width: min(360px, 40vw); } }
+.agrid { grid-auto-rows: 1fr; } /* V5.4 C: equal card heights per row */

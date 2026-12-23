@@ -12,14 +12,23 @@ function useEsc(onClose) { useEffect(() => { const k = (e) => { if (e.key === "E
 export function InviteBar({ room }) {
   useLang();
   const [qr, setQr] = useState(false), [msg, setMsg] = useState("");
-  if (!room.you.isHost || !room.invite) return null;
+  if (!room.you.isHost) return null;
+  if (!room.invite) return room.full && room.status === "lobby" ? <section className="card center" data-testid="invite-full"><p className="msg info" style={{ margin: 0 }}>{t("Bilik sudah penuh. Jemputan dan kod QR disembunyikan.")}</p></section> : null;
   const link = buildInvite(window.location.origin, room.game, room.code, room.invite);
   const text = `✨ ABUMAR Arcade · ${t(room.gameName)}\n${t("Kod bilik")}: ${room.code}\n${t("Sertai di sini")}: ${link}`;
   async function copyMsg() { try { await navigator.clipboard.writeText(text); setMsg(t("✔ Mesej jemputan disalin. Tampal di WhatsApp.")); } catch { setMsg(t("Tidak dapat menyalin. Cuba lagi.")); } setTimeout(() => setMsg(""), 3500); }
   async function nativeShare(e) { if (navigator.share) { e.preventDefault(); try { await navigator.share({ text }); } catch {} } }
+  const live = room.players.filter((p) => !p.left), guests = live.filter((p) => !p.isHost), rdy = guests.filter((p) => p.ready).length;
+  const iq = qrcode(0, "M"); iq.addData(link); iq.make(); const isvg = iq.createSvgTag({ cellSize: 6, margin: 4, scalable: true }); // margin 4 = the standard quiet zone
   return (
     <section className="card" data-testid="invite-bar">
       <h2>{t("Jemput Keluarga")}</h2>
+      <div className="lobbyshare" data-testid="lobby-share">
+        <p className="small center" style={{ margin: 0 }}><b>{t(room.gameName)}</b> · {room.ranked ? t("Bermarkah") : t("Latihan")} · {t("{n}/{m} pemain", { n: live.length, m: room.cfg.maxPlayers })} · {t("Bersedia: {r}/{g}", { r: rdy, g: guests.length })}</p>
+        <div className="bigcode" data-testid="lobby-bigcode" aria-label={t("Kod bilik {c}", { c: room.code.split("").join(" ") })}>{room.code}</div>
+        <div className="lobbyqr" data-testid="lobby-qr" role="img" aria-label={t("Kod QR jemputan")} dangerouslySetInnerHTML={{ __html: isvg }} />
+        <p className="small center" style={{ margin: "4px 0 0" }} data-testid="lobby-wait">{t("Menunggu pemain menyertai… Imbas QR atau masukkan kod di atas.")}</p>
+      </div>
       <div className="toolbar">
         <a className="btn green" href={"https://wa.me/?text=" + encodeURIComponent(text)} target="_blank" rel="noopener noreferrer" onClick={nativeShare} data-testid="invite-wa">{t("📲 Kongsi ke WhatsApp")}</a>
         <button type="button" className="btn ghost" onClick={() => setQr(true)} data-testid="invite-qr">{t("▦ Tunjuk QR")}</button>
