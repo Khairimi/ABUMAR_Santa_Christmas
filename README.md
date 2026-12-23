@@ -216,3 +216,33 @@ RESUME NOTE (V4) — done: neutral Family Gathering branding; optional sign-in w
 - Admin: Jana Semula/Unlock/Emi-regenerate need explicit confirmation; the new PIN is shown in a dialog with Copy PIN / Copy WhatsApp Message (memory only). Login sheet has forgotten-PIN guidance.
 - Not built: self-service PIN change (touches the PIN index/uniqueness and lockout; too risky right before the event).
 - Test: `scripts/test-v52-modal-ui.py` (screenshots in /tmp/v52shots).
+
+## V5.3 (stabilization, feature freeze) — RESUME NOTE
+- Admin: compact Birthday Management (`components/AdminBirthdays.js`: search, filters, one expandable record, `type=date` correction box that never shows stored dates, guardian badge). Pending avatars now use ONE definition (`isPendingAvatar` in `lib/avatar.js`, photo + shared + not approved + not blocked) over gift participants AND family accounts in every admin view.
+- Adult birthday sharing needs only the owner's consent (known birth year, 18+). Minors and unknown ages stay closed until an admin records guardian consent.
+- Session: `ss_prof` is now INACTIVITY-based (2 h from last activity, refreshed by `GET /api/profile/session` on focus/visible/every 10 min) with an ABSOLUTE cap of 12 h from the PIN login (`iat` never moves). A room is authorised by its own room token, so an expired login never ejects a player from a live room; creating or joining a NEW ranked room after expiry asks for login again.
+- Certificates: date added, one-page landscape A4 print/PDF. Source is unchanged: recorded ranked podium finishes only.
+- Arcade: Bila Malam Menjelma moved to a separate "Permainan Bonus / Bonus Games" section (8 native cards in the main grid).
+- Family guide: `PANDUAN-ACARA.md` (Malay).
+- Tests: `scripts/test-v53-admin-ui.py`, `test-v53-session.mjs` (server with `PSESSION_TTL_S=4`), `test-v53-cert.py`, `test-v53-locked-ui.py`.
+
+## Deployment verification (do this on the live URL after every deploy)
+1. Vercel shows the deployment as Ready for the commit you expect; open the live URL (no certificate warning).
+2. `/api/health` answers ok; `/api/participants` lists the participants. In production, storage must be Upstash Redis (the app refuses in-memory storage).
+3. Log in with a REAL PIN on a phone, open `/profil`, `/bermain`, `/sijil`. Do not create test scores on production; use Practice mode for checks.
+4. Open `/event-tv` on the TV browser; confirm it loads, the stale banner is absent and Main Muzik works.
+5. Admin: log in, check Ringkasan counts (participants 23, draw locked), Avatar tab pending count equals the Acara tab count.
+6. Confirm the schedule gates: games locked until 4:00 PM MYT on 26 Dec 2026; the reveal at 6:00 PM MYT.
+7. Reload the installed PWA twice to pick up a new version; authenticated pages and `/api` are never cached (`public/sw.js` caches versioned static files only).
+
+## Rollback
+- Vercel dashboard: Deployments > pick the last known-good deployment > Promote to Production (instant, no data change). Data lives in Upstash and is untouched by a rollback.
+- Known-good commits: `e4304cb` (V5.2), then this V5.3 release commit. Roll back with `git revert <sha>` and push; never force-push.
+- Never reset the database, redraw, or regenerate PINs as part of a rollback.
+
+## Known limitations (V5.3)
+- Not verified on real devices: camera QR scanning, audio on real speakers, multiplayer on several phones at once, PWA install/update (only Emi PIN recovery was tested by the owner on an iPhone).
+- Local tests use in-memory storage; production Redis behaviour is not proven by them.
+- Bila Malam Menjelma opens in a new tab by default; iframe embedding is unverified (`NEXT_PUBLIC_EXT_EMBED_MALAM=1` enables the wrapper).
+- No self-service PIN change; the admin regenerates a PIN after the person asks.
+- Deferred after the freeze: tournaments, replays, friends, other new features.

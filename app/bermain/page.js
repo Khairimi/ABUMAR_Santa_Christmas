@@ -26,7 +26,8 @@ export default function Arcade() {
   const FIRST = ["quiz", "emoji", "birthday"]; // newest games: grouped as "upcoming" while locked, first in the catalog after release
   const ok = (g) => filter === "all" || g.kind === filter;
   const upcoming = byId(FIRST).filter((g) => sch.locked(g.id) && ok(g));
-  const shown = [...byId(FIRST).filter((g) => !sch.locked(g.id)), ...games.filter((g) => !FIRST.includes(g.id))].filter(ok);
+  const shown = [...byId(FIRST).filter((g) => !sch.locked(g.id)), ...games.filter((g) => !FIRST.includes(g.id) && !g.external)].filter(ok);
+  const bonus = games.filter((g) => g.external && ok(g)); // external games live apart from the 8 native ones
   const open = games.find((g) => g.id === sel);
   const FILTERS = [["all", t("Semua")], ["single", t("Single Player")], ["multi", t("Multiplayer")]];
   return (
@@ -52,6 +53,13 @@ export default function Arcade() {
             <ul className="agrid" data-testid="agrid">
               {shown.map((g) => <Card key={g.id} g={g} locked={false} isNew={sch.isNew(g.id)} onOpen={setSel} />)}
             </ul>
+            {bonus.length > 0 && (
+              <section data-testid="bonus" aria-label={t("Permainan Bonus")}>
+                <h2 className="uphead">{t("🎁 Permainan Bonus")}</h2>
+                <p className="small" style={{ marginTop: 0 }}>{t("Permainan luar daripada pembangun lain. Markah di sana tidak masuk papan markah, XP atau TV acara ABUMAR.")}</p>
+                <ul className="agrid" data-testid="bonus-grid">{bonus.map((g) => <Card key={g.id} g={g} locked={false} isNew={sch.isNew(g.id)} onOpen={setSel} />)}</ul>
+              </section>
+            )}
             <p className="center"><Link href="/papan-markah" className="btnlink">{t("🏆 Lihat Papan Markah Keluarga")}</Link></p>
           </>
         )}

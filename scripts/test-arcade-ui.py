@@ -14,7 +14,7 @@ with sync_playwright() as p:
     print("== Catalog (375px)")
     pg.goto(BASE+"/"); ok("Arcade" in pg.inner_text("nav") and "Playground" not in pg.inner_text("nav") and pg.locator("nav a[href='/bermain']").count()==1,"navigation says Arcade and still links to /bermain")
     pg.goto(BASE+"/bermain"); pg.wait_for_selector("[data-testid=agrid]")
-    pg.wait_for_function("document.querySelectorAll('[data-testid=agrid] .acard').length>=%d"%len(GAMES),timeout=8000) if os.environ.get("GAME_SCHEDULE_NOW_MS") else None; cards=pg.locator("[data-testid=agrid] .acard"); ok(cards.count()==len(GAMES)+1,f"{len(GAMES)} native games + 1 external card listed")
+    pg.wait_for_function("document.querySelectorAll('[data-testid=agrid] .acard').length>=%d"%len(GAMES),timeout=8000) if os.environ.get("GAME_SCHEDULE_NOW_MS") else None; cards=pg.locator("[data-testid=agrid] .acard"); ok(cards.count()==len(GAMES) and pg.locator("[data-testid=bonus-grid] .acard").count()==1,f"{len(GAMES)} native games in the grid + 1 external card in the separate Bonus section listed")
     for g in GAMES: ok(pg.locator(f"[data-testid=acard-{g}]").count()==1,f"card: {g}")
     xs=sorted({round(b["x"]) for b in [cards.nth(i).bounding_box() for i in range(cards.count())]}); ok(len(xs)==2,f"two-column grid on a phone (column x: {xs})")
     ok(all(cards.nth(i).locator(".atitle").inner_text().strip() and cards.nth(i).locator(".gtag").first.inner_text() in ("Single Player","Multiplayer") for i in range(cards.count())),"each card has a title and a Single Player / Multiplayer label")
