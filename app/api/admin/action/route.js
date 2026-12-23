@@ -8,6 +8,7 @@ import { klToIso } from "../../../../lib/countdown";
 import { GAMES } from "../../../../lib/scores";
 import { whoIs } from "../../../../lib/roster";
 import { familyList, provisionFamily, isFamilyId, whoFamily, FAMILY } from "../../../../lib/family";
+import { isPendingAvatar } from "../../../../lib/avatar";
 import { json, fail, readBody, sameOriginJson, isAdmin, randomPin, pinFp, makePinRecord, newToken } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -272,7 +273,7 @@ export async function POST(req) {
       for (const id of ids) {
         if (want && !want.has(id)) continue;
         const pr = await d.get(GK.profile(id));
-        if (pr && pr.photo && pr.share && !pr.approved && !pr.blk) { await d.set(GK.profile(id), { ...pr, approved: true, av: (pr.av || 0) + 1, at: Date.now() }); n++; }
+        if (isPendingAvatar(pr)) { await d.set(GK.profile(id), { ...pr, approved: true, av: (pr.av || 0) + 1, at: Date.now() }); n++; }
       }
       return json({ ok: true, approved: n });
     }

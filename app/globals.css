@@ -827,3 +827,13 @@ body.tvmode .shell, body.tvmode nav.nav, body.tvmode .skip, body.tvmode .rbtn { 
 .dlgbox .row .btn { flex: 1 1 140px; }
 .dlgbox textarea { width: 100%; min-height: 160px; font-size: 1rem; padding: 10px; border-radius: 12px; border: 2px solid #7a8a82; }
 .dlgbox .pinshow { font: 800 2.2rem/1.1 ui-monospace, Menlo, monospace; letter-spacing: .25em; text-align: center; padding: 12px; margin: 10px 0; background: #fff7e8; border: 2px dashed var(--gold); border-radius: 14px; }
+
+/* Admin birthday manager */
+.bdlist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.bdlist li { border: 2px solid #eadfc4; border-radius: 12px; background: var(--white); overflow: hidden; }
+.bdhead { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; text-align: left; padding: 10px 12px; min-height: 48px; background: transparent; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.bdhead b { grid-column: 1; } .bdhead .small { grid-column: 1; } .bdbadges { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.bdbody { padding: 4px 12px 12px; border-top: 1px solid #eadfc4; }
+.bdbody input[type=date] { min-height: 48px; font-size: 1.05rem; }
+.fchip { padding: 6px 12px; border-radius: 999px; border: 2px solid var(--gold); background: var(--white); font-weight: 700; font-size: .8rem; }
+.fchip.on { background: var(--green); color: var(--cream); }

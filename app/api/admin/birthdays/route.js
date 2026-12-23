@@ -2,6 +2,7 @@ import { db, GK } from "../../../../lib/store";
 import { getActiveIds, getNames } from "../../../../lib/data";
 import { FAMILY, isFamilyId } from "../../../../lib/family";
 import { cleanRows, loadSubjects, parseDobCsv, planUpsert, foldName } from "../../../../lib/rooms/birthday";
+import { ageOn } from "../../../../lib/bdcorner";
 import { json, fail, isAdmin, readBody, sameOriginJson } from "../../../../lib/security";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,11 @@ export async function GET(req) {
     const who = (pid) => (pid ? (FAMILY[pid] ? FAMILY[pid].name : names[pid] || null) : null);
     const norm = (x) => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
     // nameMatch=false flags a linked subject whose name differs from the account name (e.g. Rayyan vs Ryan): the admin must confirm it, nothing is guessed.
-    return json({ count: list.length, withYear: list.filter((s) => s.y).length, items: list.map((s) => ({ id: s.id, name: s.n, hasYear: !!s.y, player: !!s.pid, pid: s.pid || null, linkedName: who(s.pid), nameMatch: s.pid ? norm(who(s.pid)) === norm(s.n) : null })) });
+    const d = db(), now = Date.now(), profs = {};
+    for (const s of list) if (s.pid) profs[s.pid] = (await d.get(GK.profile(s.pid))) || {};
+    // ageClass is derived (never a date): adult (known year, 18+), minor (known year, under 18) or unverified (no year: fails closed).
+    const ageClass = (s) => { const a = ageOn(s, now); return a === null ? "unverified" : a >= 18 ? "adult" : "minor"; };
+    return json({ count: list.length, withYear: list.filter((s) => s.y).length, items: list.map((s) => ({ id: s.id, name: s.n, hasYear: !!s.y, ageClass: ageClass(s), guardian: s.pid ? !!(profs[s.pid] && profs[s.pid].bdGuard) : false, player: !!s.pid, pid: s.pid || null, linkedName: who(s.pid), nameMatch: s.pid ? norm(who(s.pid)) === norm(s.n) : null })) });
   } catch (e) { return fail(e); }
 }
 
