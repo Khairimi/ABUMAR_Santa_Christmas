@@ -26,7 +26,7 @@ with sync_playwright() as p:
             ok(all(pg.locator(f"[data-testid=new-{g}]").count()==1 for g in ("dice","gifts","number")) and pg.locator("[data-testid=new-quiz]").count()==0 and pg.locator("[data-testid=new-emoji]").count()==0,f"{w}px: NEW on dice, gifts, number only")
             ok(pg.locator("[data-testid=soon-quiz]").count()==1 and pg.locator("[data-testid=upcoming-count]").inner_text().strip()[:2]=="00",f"{w}px: locked cards show a countdown and Coming soon")
         else:
-            ok(pg.locator("[data-testid=upcoming]").count()==0 and pg.locator("[data-testid=agrid] .acard").count()==8,f"{w}px: nothing locked at 4 PM, 8 games in the grid")
+            ok(pg.locator("[data-testid=upcoming]").count()==0 and pg.locator("[data-testid=agrid] .acard").count()==9,f"{w}px: nothing locked at 4 PM, 8 native games + 1 external card in the grid")
             ok(all(pg.locator(f"[data-testid=new-{g}]").count()==1 for g in ("quiz","emoji","dice","gifts","number")),f"{w}px: NEW badges on all five (quiz/emoji switched on at 4 PM)")
             ok(pg.evaluate("[...document.querySelectorAll('[data-testid=agrid] .acard')].slice(0,2).map(x=>x.dataset.testid).join()")=="acard-quiz,acard-emoji",f"{w}px: quiz and emoji first")
         ok(ov(pg)<=0,f"{w}px: catalog no horizontal overflow"); c.close()

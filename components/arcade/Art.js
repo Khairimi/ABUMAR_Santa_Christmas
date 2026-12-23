@@ -10,6 +10,10 @@ const Gift = ({ x, y, s = 1, body = R, rib = Y }) => (
 const bg = (id, a, b) => (<defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient></defs>);
 const Snow = () => [[14, 14], [52, 30], [96, 12], [140, 26], [28, 60], [124, 66]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 2 ? 1.6 : 2.2} fill="#fff" opacity=".8" />);
 
+function Malam() { return (<>{bg("gm", "#1c1a33", "#3b2a4a")}<rect width="160" height="110" fill="url(#gm)" />
+  <circle cx="120" cy="30" r="16" fill={C} opacity=".92" /><circle cx="126" cy="26" r="14" fill="#2a2440" /><Star x={28} y={22} s={0.9} /><Star x={64} y={14} s={0.6} /><Star x={92} y={34} s={0.5} />
+  <path d="M0 96c20-14 40-14 62-6s60 8 98-6v26H0z" fill="#12101f" /><path d="M24 96l10-20 10 20zM48 96l8-14 8 14z" fill="#251f3a" />
+  <path d="M70 86c0-22 10-32 22-32s22 10 22 32l-6-5-5 5-5-5-5 5-5-5-5 5-5-5z" fill={C} /><circle cx="86" cy="66" r="3" fill="#12101f" /><circle cx="100" cy="66" r="3" fill="#12101f" /><ellipse cx="93" cy="75" rx="3" ry="4" fill="#12101f" /></>); }
 function Catcher() { return (<>{bg("ga", GD, G)}<rect width="160" height="110" fill="url(#ga)" /><Snow />
   <Gift x={40} y={26} s={0.8} /><Gift x={118} y={42} s={0.7} body={C} rib={R} />
   <path d="M20 108c0-24 14-34 30-34s30 10 30 34z" fill={R} /><circle cx="50" cy="66" r="14" fill="#f3d3b3" /><path d="M36 62c2-16 26-16 28 0z" fill={C} />
@@ -35,7 +39,7 @@ function Emoji() { return (<>{bg("gg", "#f4b942", "#e08a1e")}<rect width="160" h
 function Cake() { return (<>{bg("gh", "#691A2C", "#4f1221")}<rect width="160" height="110" fill="url(#gh)" /><Star x={24} y={20} s={1} /><Star x={136} y={26} s={0.9} />
   <rect x="44" y="56" width="72" height="34" rx="6" fill={C} /><rect x="44" y="56" width="72" height="12" rx="6" fill={Y} />
   {[62, 80, 98].map((x) => <g key={x}><rect x={x - 2} y="40" width="4" height="16" fill={Y} /><ellipse cx={x} cy="36" rx="3.5" ry="5" fill="#ffcf5a" /></g>)}</>); }
-const ART = { catcher: Catcher, memory: Memory, dice: Dice, gifts: Boxes, number: Secret, quiz: Quiz, emoji: Emoji, birthday: Cake };
+const ART = { catcher: Catcher, memory: Memory, dice: Dice, gifts: Boxes, number: Secret, quiz: Quiz, emoji: Emoji, birthday: Cake, malam: Malam };
 export default function Art({ id }) {
   const A = ART[id] || Catcher;
   return <svg viewBox="0 0 160 110" className="artsvg" aria-hidden="true" focusable="false"><A /></svg>;

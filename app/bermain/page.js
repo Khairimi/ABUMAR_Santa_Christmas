@@ -68,9 +68,9 @@ function Card({ g, locked, isNew, onOpen }) {
   return (
     <li>
       <button type="button" className={"acard" + (locked ? " locked" : "")} data-testid={"acard-" + g.id} data-kind={g.kind} data-locked={locked ? "1" : "0"} aria-haspopup="dialog" onClick={() => onOpen(g.id)}>
-        <span className="athumb"><Art id={g.id} />{isNew && <span className="newbadge" data-testid={"new-" + g.id}>{t("BAHARU")}</span>}{locked && <span className="soonbadge" data-testid={"soon-" + g.id}>🔒 {t("Akan datang")}</span>}</span>
+        <span className="athumb"><Art id={g.id} />{(isNew || g.external) && <span className="newbadge" data-testid={"new-" + g.id}>{t("BAHARU")}</span>}{locked && <span className="soonbadge" data-testid={"soon-" + g.id}>🔒 {t("Akan datang")}</span>}</span>
         <span className="atitle">{g.title}</span>
-        <span className={"gtag " + (g.kind === "multi" ? "multi" : "single")}>{g.kind === "multi" ? t("Multiplayer") : t("Single Player")}</span>
+        <span className="gtags"><span className={"gtag " + (g.kind === "multi" ? "multi" : "single")}>{g.kind === "multi" ? t("Multiplayer") : t("Single Player")}</span>{g.external && <span className="gtag ext" data-testid={"ext-" + g.id}>{t("Game Luar")}</span>}</span>
       </button>
     </li>
   );
